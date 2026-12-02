@@ -41,8 +41,8 @@ android {
         applicationId "eu.kodanetwork.mchost"
         minSdk 26
         targetSdk 36
-        versionCode 8527
-        versionName "v0.147beta"
+        versionCode 8528
+        versionName "v0.148beta"
         buildConfigField "String", "CURSEFORGE_API_KEY", "\"${curseForgeKeyEscaped}\""
         ndkVersion "27.0.12077973"
         ndk {

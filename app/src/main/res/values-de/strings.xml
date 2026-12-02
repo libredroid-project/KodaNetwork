@@ -148,17 +148,6 @@
     <string name="connection">VERBINDUNG</string>
     <string name="join_address_java">JOIN ADRESSE (JAVA)</string>
     <string name="bedrock_port">BEDROCK PORT</string>
-    <string name="bedrock_diag_status">%1$s · %2$s · %3$s · zum Prüfen tippen</string>
-    <string name="bedrock_diag_tcp_open">Lokales TCP offen</string>
-    <string name="bedrock_diag_tcp_closed">Lokales TCP geschlossen</string>
-    <string name="bedrock_diag_udp_open">Lokales UDP offen</string>
-    <string name="bedrock_diag_udp_closed">Lokales UDP geschlossen</string>
-    <string name="bedrock_diag_tunnel">Tunnel läuft</string>
-    <string name="bedrock_diag_no_tunnel">Tunnel läuft nicht</string>
-    <string name="bedrock_diag_offline">Server offline · zum Prüfen starten</string>
-    <string name="bedrock_unavailable_title">Bedrock ist vorübergehend nicht verfügbar</string>
-    <string name="bedrock_unavailable_text">Geyser stellt auf NetherNet um, und die native Bibliothek dafür läuft noch nicht auf Android. Java-Server sind nicht betroffen. Wir arbeiten daran, aber Bedrock bleibt erstmal aus. Entschuldigung!</string>
-    <string name="bedrock_diag_no_geyser">Geyser-Plugin fehlt · Bedrock neu aktivieren</string>
 
     <string name="bedrock_address">BEDROCK-ADRESSE</string>
     <string name="installing">INSTALLIERT...</string>
@@ -1655,6 +1644,7 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="con_tab_bundled">\u0020\u0020🔌 TAB (mitgeliefert)</string>
     <string name="con_bedrock_download">\u0020\u0020🛡️ Lade Bedrock-Unterstützung (Geyser &amp; Floodgate)...</string>
     <string name="con_bedrock_download_done">\u0020\u0020🛡️ Download abgeschlossen!</string>
+    <string name="con_nethernet_native_missing">NetherNet-Bibliothek fehlt, Bedrock startet möglicherweise nicht</string>
     <string name="con_voicechat_download">\u0020\u0020🎤 Lade Voicechat-Unterstützung...</string>
     <string name="con_voicechat_download_done">\u0020\u0020🎤 Download abgeschlossen!</string>
     <string name="con_plugin_download_failed">\u0020\u0020✗ Plugin konnte nicht geladen werden: %1$s</string>

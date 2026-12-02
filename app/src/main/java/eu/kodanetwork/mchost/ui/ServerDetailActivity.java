@@ -28,17 +28,21 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.text.Editable;
 import android.text.Spannable;
 import android.text.SpannableString;
+import android.text.TextWatcher;
 import android.text.style.ForegroundColorSpan;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.ListPopupWindow;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -95,7 +99,7 @@ public class ServerDetailActivity extends AppCompatActivity {
     private int[] consoleClearPaddings = null;
 
     // dashboard
-    private TextView tvBadge, tvUptime, tvPlayers, tvJoinAddr, tvRamInfo, tvVerInfo, tvJavaInfo, tvBedrockPortDash, tvBedrockDiag;
+    private TextView tvBadge, tvUptime, tvPlayers, tvJoinAddr, tvRamInfo, tvVerInfo, tvJavaInfo, tvBedrockPortDash;
     private MaterialButton btnStart, btnStop, btnRestart;
     private android.view.View btnKill;
     private View dlProgress;
@@ -113,6 +117,14 @@ public class ServerDetailActivity extends AppCompatActivity {
     private ScrollView scrollLog;
     private EditText etCmd;
     private LinearLayout layoutChips;
+    private eu.kodanetwork.mchost.util.ConsoleCompleter consoleCompleter;
+    private ListPopupWindow consoleCompletionPopup;
+    private ConsoleSuggestionAdapter consoleCompletionAdapter;
+    private android.view.View consoleCompletionAnchor;
+    private Runnable consoleCompletionPending;
+    private boolean consoleCompletionApplying = false;
+    private int consoleCompletionFrom = 0;
+    private int consoleCompletionTo = 0;
 
     // files
     private LinearLayout layoutFileList;
@@ -433,21 +445,6 @@ public class ServerDetailActivity extends AppCompatActivity {
         tvVerInfo = findViewById(R.id.tv_ver_info);
         tvJavaInfo = findViewById(R.id.tv_java_info);
         tvBedrockPortDash = findViewById(R.id.tv_bedrock_port_dash);
-
-        android.view.ViewGroup bedrockBox = findViewById(R.id.layout_bedrock_port);
-        if (bedrockBox != null && tvBedrockDiag == null) {
-            tvBedrockDiag = new TextView(this);
-            float diagD = getResources().getDisplayMetrics().density;
-            tvBedrockDiag.setTextSize(11);
-            tvBedrockDiag.setTextColor(0xFF8A8A9A);
-            tvBedrockDiag.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(this, R.font.font_koda));
-            tvBedrockDiag.setPadding(0, (int) (12 * diagD), 0, (int) (4 * diagD));
-            tvBedrockDiag.setBackgroundResource(R.drawable.bg_row_press);
-            tvBedrockDiag.setClickable(true);
-            tvBedrockDiag.setFocusable(true);
-            tvBedrockDiag.setOnClickListener(v -> refreshBedrockDiagnostics());
-            bedrockBox.addView(tvBedrockDiag);
-        }
 
         // bedrock players need the full address, a bare port number confused people
 
@@ -2603,6 +2600,7 @@ public class ServerDetailActivity extends AppCompatActivity {
             }
             return false;
         });
+        setupConsoleCompletion();
 
         java.util.List<String> cmds = new java.util.ArrayList<>(java.util.Arrays.asList(
             "/stop", "/help", "/list", "/tps", "/say", "/time set day", "/weather clear", "/op"
@@ -2704,11 +2702,188 @@ public class ServerDetailActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * full command completion for the app console: KodaDash answers with the same brigadier
+     * and command-map suggestions a PC console gets. the popup never takes focus, so typing
+     * keeps working while it is open.
+     */
+    private void setupConsoleCompletion() {
+        if (etCmd == null) return;
+        consoleCompleter = new eu.kodanetwork.mchost.util.ConsoleCompleter();
+        consoleCompletionAdapter = new ConsoleSuggestionAdapter();
+        consoleCompletionAnchor = etCmd.getParent() instanceof android.view.View
+                ? (android.view.View) etCmd.getParent() : etCmd;
+
+        consoleCompletionPopup = new ListPopupWindow(this);
+        consoleCompletionPopup.setAdapter(consoleCompletionAdapter);
+        consoleCompletionPopup.setAnchorView(consoleCompletionAnchor);
+        consoleCompletionPopup.setModal(false);
+        consoleCompletionPopup.setInputMethodMode(ListPopupWindow.INPUT_METHOD_NOT_NEEDED);
+        consoleCompletionPopup.setHeight(dp(280));
+        consoleCompletionPopup.setVerticalOffset(-dp(12));
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        boolean light = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this);
+        // the list reads as one piece with the command field: same colour, same radius
+        background.setColor(light ? 0xFFFFFFFF : 0xFF1A1412);
+        background.setCornerRadius(dp(20));
+        background.setStroke(dp(1), light ? 0xFFE0E0E0 : 0xFF2B221E);
+        consoleCompletionPopup.setBackgroundDrawable(background);
+        consoleCompletionPopup.setOnItemClickListener((parent, view, position, id) -> {
+            String choice = consoleCompletionAdapter.getItem(position);
+            if (choice != null) applyConsoleCompletion(choice);
+        });
+
+        etCmd.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (consoleCompletionApplying) {
+                    consoleCompletionApplying = false;
+                    return;
+                }
+                if (consoleCompletionPending != null) {
+                    etCmd.removeCallbacks(consoleCompletionPending);
+                    consoleCompletionPending = null;
+                }
+                if (consoleCompletionPopup != null) consoleCompletionPopup.dismiss();
+                String raw = s == null ? "" : s.toString();
+                if (raw.trim().isEmpty()) return;
+
+                int cursor = etCmd.getSelectionStart();
+                if (cursor < 0 || cursor > raw.length()) cursor = raw.length();
+                boolean slash = raw.startsWith("/");
+                String input = slash ? raw.substring(1) : raw;
+                int adjusted = Math.max(0, Math.min(cursor - (slash ? 1 : 0), input.length()));
+                final boolean hadSlash = slash;
+                consoleCompletionPending = () -> requestConsoleCompletion(input, adjusted, hadSlash);
+                etCmd.postDelayed(consoleCompletionPending, 140);
+            }
+        });
+
+        // hardware keyboards: TAB accepts the first suggestion, like a real console
+        etCmd.setOnKeyListener((v, keyCode, event) -> {
+            if (keyCode == KeyEvent.KEYCODE_TAB && event.getAction() == KeyEvent.ACTION_DOWN) {
+                if (consoleCompletionPopup != null && consoleCompletionPopup.isShowing()
+                        && consoleCompletionAdapter != null && consoleCompletionAdapter.getCount() > 0) {
+                    applyConsoleCompletion(consoleCompletionAdapter.getItem(0));
+                } else {
+                    String raw = etCmd.getText() == null ? "" : etCmd.getText().toString();
+                    boolean slash = raw.startsWith("/");
+                    String input = slash ? raw.substring(1) : raw;
+                    int cursor = etCmd.getSelectionStart();
+                    if (cursor < 0) cursor = raw.length();
+                    requestConsoleCompletion(input,
+                            Math.max(0, Math.min(cursor - (slash ? 1 : 0), input.length())), slash);
+                }
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private void requestConsoleCompletion(String input, int cursor, boolean hadSlash) {
+        if (consoleCompleter == null) return;
+        consoleCompleter.request(readKodadashToken(), input, cursor, result -> {
+            if (isFinishing() || isDestroyed()) return;
+            java.util.List<String> values = new java.util.ArrayList<>();
+            if (result != null) values.addAll(result.suggestions);
+            if (values.isEmpty()) {
+                eu.kodanetwork.mchost.util.ConsoleCompleter.Result local =
+                        eu.kodanetwork.mchost.util.ConsoleCompleter.localFallback(
+                                input, cursor, server == null ? null : server.onlinePlayerNames);
+                values.addAll(local.suggestions);
+                consoleCompletionFrom = local.from;
+                consoleCompletionTo = local.to;
+            } else {
+                consoleCompletionFrom = result.from;
+                consoleCompletionTo = result.to;
+            }
+            if (values.isEmpty()) {
+                if (consoleCompletionPopup != null) consoleCompletionPopup.dismiss();
+                return;
+            }
+            if (hadSlash) {
+                consoleCompletionFrom++;
+                consoleCompletionTo++;
+            }
+            showConsoleCompletion(values);
+        });
+    }
+
+    private void showConsoleCompletion(java.util.List<String> values) {
+        if (consoleCompletionPopup == null || consoleCompletionAdapter == null || etCmd == null) return;
+        if (!etCmd.hasFocus()) return;
+        consoleCompletionAdapter.setValues(values);
+        int width = consoleCompletionAnchor != null && consoleCompletionAnchor.getWidth() > 0
+                ? consoleCompletionAnchor.getWidth() : etCmd.getWidth();
+        consoleCompletionPopup.setWidth(Math.max(width, dp(220)));
+        // grow with the result instead of showing a tall empty card, capped for long lists
+        consoleCompletionPopup.setHeight(Math.min(dp(280), values.size() * dp(48) + dp(8)));
+        try {
+            consoleCompletionPopup.show();
+        } catch (Exception ignored) {
+            // the view was detached between the request and the answer
+        }
+    }
+
+    private void applyConsoleCompletion(String choice) {
+        if (etCmd == null || choice == null) return;
+        String text = etCmd.getText() == null ? "" : etCmd.getText().toString();
+        int from = Math.max(0, Math.min(consoleCompletionFrom, text.length()));
+        int to = Math.max(from, Math.min(consoleCompletionTo, text.length()));
+        String value = choice.indexOf(' ') >= 0 ? "\"" + choice + "\"" : choice;
+        String next = text.substring(0, from) + value + text.substring(to);
+        consoleCompletionApplying = true;
+        etCmd.setText(next);
+        etCmd.setSelection(Math.min(next.length(), from + value.length()));
+        consoleCompletionApplying = false;
+        etCmd.requestFocus();
+        if (consoleCompletionPopup != null) consoleCompletionPopup.dismiss();
+    }
+
+    private final class ConsoleSuggestionAdapter extends android.widget.BaseAdapter {
+        private final java.util.List<String> values = new java.util.ArrayList<>();
+
+        void setValues(java.util.List<String> next) {
+            values.clear();
+            values.addAll(next);
+            notifyDataSetChanged();
+        }
+
+        @Override public int getCount() { return values.size(); }
+        @Override public String getItem(int position) { return values.get(position); }
+        @Override public long getItemId(int position) { return position; }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            View row = convertView != null ? convertView
+                    : getLayoutInflater().inflate(R.layout.item_console_suggestion, parent, false);
+            TextView icon = row.findViewById(R.id.tv_suggestion_icon);
+            TextView text = row.findViewById(R.id.tv_suggestion_text);
+            String value = getItem(position);
+            boolean player = value.startsWith("@")
+                    || (server != null && server.onlinePlayerNames != null && server.onlinePlayerNames.contains(value));
+            boolean namespaced = !player && value.indexOf(':') >= 0;
+            icon.setText(player ? "@" : (namespaced ? "#" : ">"));
+            text.setText(value);
+            boolean light = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(ServerDetailActivity.this);
+            text.setTextColor(light ? 0xFF333333 : 0xFFF0F0F0);
+            icon.setTextColor(light ? 0xFFD9701A : 0xFFFF6B00);
+            return row;
+        }
+    }
+
     private void sendCmd() {
         if (etCmd == null || etCmd.getText() == null) return;
+        if (consoleCompletionPopup != null) consoleCompletionPopup.dismiss();
+        if (consoleCompleter != null) consoleCompleter.cancel();
         String cmd = etCmd.getText().toString().trim();
         if (cmd.isEmpty()) return;
+        consoleCompletionApplying = true;
         etCmd.setText("");
+        consoleCompletionApplying = false;
         sendCmd(cmd);
     }
 
@@ -4329,12 +4504,6 @@ public class ServerDetailActivity extends AppCompatActivity {
         if (swBedrock != null) {
             swBedrock.setChecked(server.isBedrockSupport());
             swBedrock.setOnClickListener(v -> {
-                // NetherNet is not usable on Android yet; block turning it on, allow turning it off
-                if (!server.isBedrockSupport() && swBedrock.isChecked()) {
-                    swBedrock.setChecked(false);
-                    showBedrockUnavailable();
-                    return;
-                }
                 if (!eu.kodanetwork.mchost.security.PraetorSystem.checkNetwork(this)) {
                     swBedrock.setChecked(false); // back off, no network
                     return;
@@ -9169,6 +9338,8 @@ public class ServerDetailActivity extends AppCompatActivity {
 
     @Override protected void onDestroy() {
         super.onDestroy();
+        if (consoleCompleter != null) consoleCompleter.cancel();
+        if (consoleCompletionPopup != null) consoleCompletionPopup.dismiss();
         h.removeCallbacks(ticker);
         h.removeCallbacks(autoCloseRunnable);
         io.shutdownNow();
@@ -10036,83 +10207,6 @@ public class ServerDetailActivity extends AppCompatActivity {
         android.widget.TextView addr = findViewById(R.id.tv_bedrock_address);
         if (addr != null) addr.setText(bedrockDomain());
         if (tvBedrockPortDash != null) tvBedrockPortDash.setText(String.valueOf(server.getBedrockPort()));
-        refreshBedrockDiagnostics();
-    }
-
-    /**
-     * A small live check for Bedrock: is the UDP port bound by the server, and is the
-     * tunnel process alive. The bind test fails while the server holds the port, which
-     * is exactly the state we want to show. Runs off the main thread.
-     */
-    private void refreshBedrockDiagnostics() {
-        if (tvBedrockDiag == null) return;
-        if (!server.isBedrockSupport() || server.getBedrockPort() <= 0) {
-            tvBedrockDiag.setVisibility(View.GONE);
-            return;
-        }
-        tvBedrockDiag.setVisibility(View.VISIBLE);
-        tvBedrockDiag.setText("…");
-        boolean running = server.state == eu.kodanetwork.mchost.model.ServerInstance.State.ONLINE
-                || server.state == eu.kodanetwork.mchost.model.ServerInstance.State.STARTING;
-        if (!running) {
-            tvBedrockDiag.setText(R.string.bedrock_diag_offline);
-            return;
-        }
-        File plugins = new File(server.getServerDir(), "plugins");
-        boolean geyser = new File(plugins, "Geyser.jar").isFile()
-                || new File(plugins, "Geyser-Spigot.jar").isFile();
-        if (!geyser) {
-            tvBedrockDiag.setText(R.string.bedrock_diag_no_geyser);
-            return;
-        }
-        final int port = server.getBedrockPort();
-        new Thread(() -> {
-            boolean tcpBound;
-            try (java.net.ServerSocket socket = new java.net.ServerSocket()) {
-                socket.setReuseAddress(false);
-                socket.bind(new java.net.InetSocketAddress("127.0.0.1", port));
-                tcpBound = true;
-            } catch (Exception e) {
-                tcpBound = false;
-            }
-            boolean udpBound;
-            try (java.net.DatagramSocket socket = new java.net.DatagramSocket(null)) {
-                socket.setReuseAddress(false);
-                socket.bind(new java.net.InetSocketAddress("127.0.0.1", port));
-                udpBound = true;
-            } catch (Exception e) {
-                udpBound = false;
-            }
-            boolean tunnel = isFrpcRunning();
-            String text = getString(R.string.bedrock_diag_status,
-                    getString(!tcpBound ? R.string.bedrock_diag_tcp_open : R.string.bedrock_diag_tcp_closed),
-                    getString(!udpBound ? R.string.bedrock_diag_udp_open : R.string.bedrock_diag_udp_closed),
-                    getString(tunnel ? R.string.bedrock_diag_tunnel : R.string.bedrock_diag_no_tunnel));
-            runOnUiThread(() -> {
-                if (tvBedrockDiag != null) tvBedrockDiag.setText(text);
-            });
-        }, "BedrockDiag").start();
-    }
-
-    private void showBedrockUnavailable() {
-        eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
-                this, getString(R.string.bedrock_unavailable_title));
-        sheet.text(getString(R.string.bedrock_unavailable_text), 0xFFBCBCC6);
-        sheet.primary(getString(android.R.string.ok), v -> sheet.sheet.dismiss());
-        sheet.show();
-    }
-
-    private boolean isFrpcRunning() {
-        try {
-            Process p = new ProcessBuilder("/system/bin/sh", "-c", "pidof frpc || pgrep -f frpc").start();
-            java.io.BufferedReader reader = new java.io.BufferedReader(
-                    new java.io.InputStreamReader(p.getInputStream()));
-            String line = reader.readLine();
-            p.waitFor(1, java.util.concurrent.TimeUnit.SECONDS);
-            return line != null && !line.trim().isEmpty();
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     private void patchServerPorts() {

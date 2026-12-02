@@ -158,17 +158,6 @@
     <string name="connection">POŁĄCZENIE</string>
     <string name="join_address_java">ADRES DOŁĄCZENIA (JAVA)</string>
     <string name="bedrock_port">PORT BEDROCK</string>
-    <string name="bedrock_diag_status">%1$s · %2$s · %3$s · dotknij, aby sprawdzić</string>
-    <string name="bedrock_diag_tcp_open">Lokalny TCP otwarty</string>
-    <string name="bedrock_diag_tcp_closed">Lokalny TCP zamknięty</string>
-    <string name="bedrock_diag_udp_open">Lokalny UDP otwarty</string>
-    <string name="bedrock_diag_udp_closed">Lokalny UDP zamknięty</string>
-    <string name="bedrock_diag_tunnel">tunel działa</string>
-    <string name="bedrock_diag_no_tunnel">tunel nie działa</string>
-    <string name="bedrock_diag_offline">Serwer offline · uruchom go, aby sprawdzić</string>
-    <string name="bedrock_unavailable_title">Bedrock jest tymczasowo niedostępny</string>
-    <string name="bedrock_unavailable_text">Geyser przechodzi na NetherNet, a jego biblioteka natywna nie działa jeszcze na Androidzie. Serwery Java nie są dotknięte. Pracujemy nad tym, ale Bedrock pozostaje na razie wyłączony. Przepraszamy!</string>
-    <string name="bedrock_diag_no_geyser">Brak pluginu Geyser · włącz Bedrock ponownie</string>
 
     <string name="bedrock_address">ADRES BEDROCK</string>
     <string name="installing">INSTALOWANIE...</string>
@@ -1594,6 +1583,7 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="con_tab_bundled">\u0020\u0020🔌 TAB (wbudowany)</string>
     <string name="con_bedrock_download">\u0020\u0020🛡️ Pobieram wsparcie Bedrock (Geyser i Floodgate)...</string>
     <string name="con_bedrock_download_done">\u0020\u0020🛡️ Pobieranie zakończone!</string>
+    <string name="con_nethernet_native_missing">Brakuje biblioteki NetherNet, Bedrock może się nie uruchomić</string>
     <string name="con_voicechat_download">\u0020\u0020🎤 Pobieram wsparcie Voicechat...</string>
     <string name="con_voicechat_download_done">\u0020\u0020🎤 Pobieranie zakończone!</string>
     <string name="con_plugin_download_failed">\u0020\u0020✗ Nie udało się pobrać wtyczki: %1$s</string>

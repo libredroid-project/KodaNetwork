@@ -664,15 +664,72 @@ function loadSuggestions() {
 }
 
 /**
- * shell-like completion: TAB cycles the candidates for the token under the cursor and
- * Shift+TAB walks back. the list is printed once per cycle so the user sees the options.
+ * shell-like completion: TAB asks the server for the same suggestions a local Minecraft
+ * console would give (brigadier arguments, subcommands, item/entity ids, plugin TabCompleters),
+ * then cycles them. Shift+TAB walks back. Repeated TABs reuse the current list.
  */
 function completeConsoleInput(input, backwards) {
     var text = input.value;
     var cursor = input.selectionStart == null ? text.length : input.selectionStart;
     var before = text.slice(0, cursor);
+    var slash = before.charAt(0) === '/';
     var token = (before.match(/[^\s]*$/) || [''])[0];
     var isCommand = before.trim().indexOf(' ') < 0;
+    var prefix = token.toLowerCase();
+    var cycleKey = prefix + '|' + (isCommand ? 'cmd' : 'arg');
+
+    if (state.completion.base === cycleKey && state.completion.list.length) {
+        cycleCompletion(input, backwards, text, cursor, token);
+        return;
+    }
+
+    var url = '/api/console/complete?input=' + encodeURIComponent(before)
+        + '&cursor=' + cursor + '&limit=60';
+    api(url).then(function (d) {
+        var list = (d.suggestions || []).map(function (entry) {
+            return typeof entry === 'string' ? entry : entry.text;
+        }).filter(function (value) { return value && value.length; });
+        if (!list.length) return;
+        // the endpoint strips the leading slash, the input keeps it
+        var offset = slash ? 1 : 0;
+        state.completion = {
+            base: cycleKey, list: list, index: -1,
+            from: typeof d.from === 'number' ? d.from + offset : null,
+            to: typeof d.to === 'number' ? d.to + offset : null
+        };
+        appendLocalLine('  ' + list.join('   '), 'cmd-hint');
+        cycleCompletion(input, backwards, text, cursor, token);
+    }).catch(function () {
+        localCompleteConsoleInput(input, backwards);
+    });
+}
+
+/** applies the next candidate to the token range returned by the server. */
+function cycleCompletion(input, backwards, text, cursor, token) {
+    var total = state.completion.list.length;
+    state.completion.index = (state.completion.index + (backwards ? -1 : 1) + total) % total;
+    var choice = state.completion.list[state.completion.index];
+    var from = state.completion.from == null ? cursor - token.length : state.completion.from;
+    var to = state.completion.to == null ? cursor : state.completion.to;
+    if (from < 0) from = 0;
+    if (to < from) to = from;
+    var head = text.slice(0, from);
+    var tail = text.slice(to);
+    if (choice.indexOf(' ') >= 0) choice = '"' + choice + '"';
+    input.value = head + choice + tail;
+    var caret = (head + choice).length;
+    input.setSelectionRange(caret, caret);
+}
+
+/** offline/old-plugin fallback: the previously loaded command and player list. */
+function localCompleteConsoleInput(input, backwards) {
+    var text = input.value;
+    var cursor = input.selectionStart == null ? text.length : input.selectionStart;
+    var before = text.slice(0, cursor);
+    var slash = before.charAt(0) === '/';
+    var match = slash ? before.substring(1) : before;
+    var token = (match.match(/[^\s]*$/) || [''])[0];
+    var isCommand = match.trim().indexOf(' ') < 0;
     var prefix = token.toLowerCase();
 
     var candidates;
@@ -681,7 +738,7 @@ function completeConsoleInput(input, backwards) {
             return name.toLowerCase().indexOf(prefix) === 0;
         });
     } else {
-        var command = before.trim().split(/\s+/)[0].toLowerCase();
+        var command = match.trim().split(/\s+/)[0].toLowerCase();
         var hint = state.suggestions.arguments[command] || [];
         var names = state.suggestions.players.slice();
         candidates = names.concat(hint).filter(function (value) {
@@ -694,19 +751,10 @@ function completeConsoleInput(input, backwards) {
 
     var cycleKey = prefix + '|' + (isCommand ? 'cmd' : 'arg');
     if (state.completion.base !== cycleKey) {
-        state.completion = { base: cycleKey, list: candidates, index: -1 };
+        state.completion = { base: cycleKey, list: candidates, index: -1, from: null, to: null };
         appendLocalLine('  ' + candidates.join('   '), 'cmd-hint');
     }
-    var total = state.completion.list.length;
-    state.completion.index = (state.completion.index + (backwards ? -1 : 1) + total) % total;
-
-    var choice = state.completion.list[state.completion.index];
-    var head = text.slice(0, cursor - token.length);
-    var tail = text.slice(cursor);
-    if (choice.indexOf(' ') >= 0) choice = '"' + choice + '"';
-    input.value = head + choice + tail;
-    var caret = (head + choice).length;
-    input.setSelectionRange(caret, caret);
+    cycleCompletion(input, backwards, text, cursor, token);
 }
 
 /** jump back to the newest output and re-enable following */

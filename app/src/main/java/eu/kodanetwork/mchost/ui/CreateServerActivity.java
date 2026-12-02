@@ -273,12 +273,6 @@ public class CreateServerActivity extends AppCompatActivity {
         android.widget.CompoundButton bedrockSwitch = findViewById(R.id.sw_bedrock);
         if (bedrockSwitch != null) {
             bedrockSwitch.setChecked(false);
-            bedrockSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                if (isChecked) {
-                    buttonView.setChecked(false);
-                    showBedrockUnavailable();
-                }
-            });
         }
         if (isCyber) {
             findViewById(android.R.id.content).getRootView().setBackgroundResource(R.drawable.bg_cyber_grid);
@@ -2882,15 +2876,6 @@ public class CreateServerActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() { super.onDestroy(); executor.shutdownNow(); }
-
-    /** NetherNet is not usable on Android yet, so the Bedrock switch explains instead of enabling. */
-    private void showBedrockUnavailable() {
-        eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
-                this, getString(R.string.bedrock_unavailable_title));
-        sheet.text(getString(R.string.bedrock_unavailable_text), 0xFFBCBCC6);
-        sheet.primary(getString(android.R.string.ok), v -> sheet.sheet.dismiss());
-        sheet.show();
-    }
 
     /** resolves the VPS ip at runtime from the build config, no hardcoded ip in the source. */
     private static String vpsIp() {

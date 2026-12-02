@@ -87,6 +87,7 @@ public class LicensesActivity extends AppCompatActivity {
         addLicense(container, "ProtocolLib", "protocollib.txt");
         addLicense(container, "Simple Voice Chat", "voicechat.txt");
         addLicense(container, "Geyser", "geyser.txt");
+        addLicense(container, "libdatachannel (NetherNet)", "libdatachannel.txt");
         addLicense(container, "Floodgate", "floodgate.txt");
         addLicense(container, "Pojav JRE (PojavLauncher)", "pojav.txt");
         addLicense(container, "Paper, Folia & Velocity (PaperMC)", "papermc.txt");

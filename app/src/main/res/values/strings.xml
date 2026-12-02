@@ -130,17 +130,6 @@
     <string name="connection">CONNECTION</string>
     <string name="join_address_java">JOIN ADDRESS (JAVA)</string>
     <string name="bedrock_port">BEDROCK PORT</string>
-    <string name="bedrock_diag_status">%1$s · %2$s · %3$s · tap to check again</string>
-    <string name="bedrock_diag_tcp_open">Local TCP open</string>
-    <string name="bedrock_diag_tcp_closed">Local TCP closed</string>
-    <string name="bedrock_diag_udp_open">Local UDP open</string>
-    <string name="bedrock_diag_udp_closed">Local UDP closed</string>
-    <string name="bedrock_diag_tunnel">tunnel running</string>
-    <string name="bedrock_diag_no_tunnel">tunnel not running</string>
-    <string name="bedrock_diag_offline">Server offline · start it to check Bedrock</string>
-    <string name="bedrock_unavailable_title">Bedrock is temporarily unavailable</string>
-    <string name="bedrock_unavailable_text">Geyser is moving to NetherNet, and its native library does not run on Android yet. Java servers are unaffected. We are working on it, but Bedrock stays off for now. Sorry!</string>
-    <string name="bedrock_diag_no_geyser">Geyser plugin missing · re-enable Bedrock</string>
 
     <string name="bedrock_address">BEDROCK ADDRESS</string>
     <string name="installing">INSTALLING...</string>
@@ -1644,6 +1633,7 @@ Just write what is on your mind. There is no right or wrong here, and nobody see
     <string name="con_tab_bundled">\u0020\u0020🔌 TAB (bundled)</string>
     <string name="con_bedrock_download">\u0020\u0020🛡️ Downloading Bedrock Support (Geyser &amp; Floodgate)...</string>
     <string name="con_bedrock_download_done">\u0020\u0020🛡️ Download Complete!</string>
+    <string name="con_nethernet_native_missing">NetherNet native missing, Bedrock may not start</string>
     <string name="con_voicechat_download">\u0020\u0020🎤 Downloading Voicechat Support...</string>
     <string name="con_voicechat_download_done">\u0020\u0020🎤 Download Complete!</string>
     <string name="con_plugin_download_failed">\u0020\u0020✗ Failed to download plugin: %1$s</string>

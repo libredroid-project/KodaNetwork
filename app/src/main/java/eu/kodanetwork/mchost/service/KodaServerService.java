@@ -1582,6 +1582,20 @@ public class KodaServerService extends Service {
                 } catch (Exception ignored) {}
             }
 
+            // the embedded JVM reads koda_jvm_args.txt itself (EmbeddedJvm.cpp), so the
+            // NetherNet path has to be written here as one option per line, after the
+            // Forge unix_args block truncated the file.
+            if (srv.isBedrockSupport()) {
+                String netherArgs = netherNetJvmArgs(srv, id);
+                if (!netherArgs.isEmpty()) {
+                    try (java.io.FileOutputStream fos = new java.io.FileOutputStream(jvmArgsFile, true)) {
+                        for (String arg : netherArgs.trim().split("\\s+")) {
+                            if (!arg.isEmpty()) fos.write((arg + "\n").getBytes());
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+
             RT rt = new RT();
             rt.isNative = false;
             runtimes.put(id, rt);
@@ -1991,9 +2005,10 @@ public class KodaServerService extends Service {
                     "mkfifo " + inFifo + "\n";
                     
                 String aikarNative = "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=100 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true";
+                String netherNetArgs = netherNetJvmArgs(srv, id);
                 String baseCmd = javaBin.getAbsolutePath() + 
                     " -Djava.awt.headless=true -Djava.io.tmpdir=\"" + dp + "/tmp\" -DPaper.IgnoreJavaVersion=true -Xmx" + srv.getRamMB() + "M -Xms" + srv.getRamMB() + "M " + aikarNative + " " +
-                    "-Dorg.jline.terminal.dumb.color=true -Dpaper.console.color=true ";
+                    "-Dorg.jline.terminal.dumb.color=true -Dpaper.console.color=true " + netherNetArgs;
                     
                 if (srv.getType() == ServerInstance.Type.FORGE || srv.getType() == ServerInstance.Type.NEOFORGE) {
                     script += "if [ ! -f \"run.sh\" ] && ! ls *forge-*.jar 1> /dev/null 2>&1; then\n" +
@@ -2001,7 +2016,7 @@ public class KodaServerService extends Service {
                               "  " + javaBin.getAbsolutePath() + " -Djava.awt.headless=true -jar \"" + jar.getAbsolutePath() + "\" --installServer\n" +
                               "fi\n" +
                               "if [ -f \"run.sh\" ]; then\n" +
-                              "  echo \"-Djava.awt.headless=true -Djava.io.tmpdir=" + dp + "/tmp -Dorg.jline.terminal.dumb.color=true -Xmx" + srv.getRamMB() + "M -Xms" + srv.getRamMB() + "M " + aikarNative + "\" > user_jvm_args.txt\n" +
+                              "  echo \"-Djava.awt.headless=true -Djava.io.tmpdir=" + dp + "/tmp -Dorg.jline.terminal.dumb.color=true -Xmx" + srv.getRamMB() + "M -Xms" + srv.getRamMB() + "M " + aikarNative + " " + netherNetArgs + "\" > user_jvm_args.txt\n" +
                               "  tail -f " + inFifo + " | sh -c 'echo $$ > server.pid; exec sh run.sh nogui' &\n" +
                               "  wait\n" +
                               "else\n" +
@@ -3907,7 +3922,19 @@ public class KodaServerService extends Service {
             if (srv.isBedrockSupport()) {
                 File geyserJar = new File(pDir, "Geyser.jar");
                 File floodgateJar = new File(pDir, "Floodgate.jar");
-                if (!geyserJar.exists() || !floodgateJar.exists()) {
+                // existing installs may still carry a pre-NetherNet Geyser jar. the marker
+                // records the build our Android native was generated against, so those
+                // servers get a fresh download instead of failing silently.
+                File marker = new File(srv.getServerDir(), "plugins/KodaDash/geyser-native.txt");
+                String pinned = "2.12.1/1317";
+                boolean currentNative = false;
+                if (marker.isFile()) {
+                    try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(marker))) {
+                        String line = reader.readLine();
+                        currentNative = line != null && pinned.equals(line.trim());
+                    } catch (Exception ignored) {}
+                }
+                if (!geyserJar.exists() || !floodgateJar.exists() || !currentNative) {
                     log(srv.getId(), getString(R.string.con_bedrock_download));
                     if (!downloadFromGeyserCdn(srv.getId(), "geyser", geyserJar, srv)) {
                         downloadFromModrinth(srv.getId(), "geyser", srv, geyserJar);
@@ -3917,6 +3944,12 @@ public class KodaServerService extends Service {
                         downloadFromModrinth(srv.getId(), "floodgate", srv, floodgateJar);
                     }
                     stripNativeLibsFromJar(floodgateJar);
+                    if (geyserJar.isFile() && floodgateJar.isFile()) {
+                        try {
+                            marker.getParentFile().mkdirs();
+                            write(marker, pinned + "\n");
+                        } catch (Exception ignored) {}
+                    }
                     log(srv.getId(), getString(R.string.con_bedrock_download_done));
                 }
             }
@@ -3974,6 +4007,56 @@ public class KodaServerService extends Service {
             Log.w(TAG, "Could not store the bedrock key", e);
         }
         return key;
+    }
+
+    /**
+     * Geyser's NetherNet transport needs a native libdatachannel build for the phone.
+     * The jar only carries desktop natives, so we ship our own arm64 build in the assets
+     * and extract it once per app version. The path is handed to the JVM through
+     * libdatachannel.native.datachannel-java.path, which the library loads before it
+     * tries System.loadLibrary.
+     */
+    private File ensureNetherNetNative() {
+        try {
+            File dir = new File(getFilesDir(), "nethernet");
+            File out = new File(dir, "libdatachannel-java.so");
+            int version = eu.kodanetwork.mchost.BuildConfig.VERSION_CODE;
+            boolean stale = getSharedPreferences("koda_prefs", MODE_PRIVATE)
+                    .getInt("nethernet_native_version", 0) != version;
+            if (!out.isFile() || out.length() < 1024 * 1024 || stale) {
+                dir.mkdirs();
+                try (java.io.InputStream in = getAssets().open("nethernet/arm64-v8a/libdatachannel-java.so");
+                     java.io.FileOutputStream os = new java.io.FileOutputStream(out)) {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                }
+                out.setReadable(true, false);
+                out.setExecutable(true, false);
+                getSharedPreferences("koda_prefs", MODE_PRIVATE).edit()
+                        .putInt("nethernet_native_version", version).apply();
+            }
+            return out;
+        } catch (Exception e) {
+            Log.e(TAG, "Could not install the NetherNet native", e);
+            return null;
+        }
+    }
+
+    /**
+     * the JVM flags that make Geyser use our Android libdatachannel build. libc=glibc is
+     * only the selector name for the linux-aarch64 slot; the actual file is the Android
+     * build above. geyserTransport pins the transport even on older config files.
+     */
+    private String netherNetJvmArgs(ServerInstance srv, String id) {
+        if (!srv.isBedrockSupport()) return "";
+        File nativeLib = ensureNetherNetNative();
+        if (nativeLib == null) {
+            log(id, getString(R.string.con_nethernet_native_missing));
+            return "";
+        }
+        return "-Dlibdatachannel.libc=glibc -Dlibdatachannel.native.datachannel-java.path="
+                + nativeLib.getAbsolutePath() + " -DgeyserTransport=nethernet ";
     }
 
     private void stripNativeLibsFromJar(File jarFile) {
@@ -4157,12 +4240,38 @@ public class KodaServerService extends Service {
             org.json.JSONArray versions = new org.json.JSONObject(body).optJSONArray("versions");
             if (versions == null || versions.length() == 0) return false;
             String newest = versions.getString(versions.length() - 1);
+            // our shipped NetherNet native matches the 2.12.1 JNI interface. a newer Geyser
+            // can change those methods, so stay on the pinned version until the native is rebuilt.
+            if ("geyser".equals(project)) {
+                for (int i = versions.length() - 1; i >= 0; i--) {
+                    if ("2.12.1".equals(versions.getString(i))) {
+                        newest = "2.12.1";
+                        break;
+                    }
+                }
+            }
 
             // the newest build number, its metadata carries the sha256 of the artifact
             String base = "https://download.geysermc.org/v2/projects/" + project + "/versions/" + newest;
             org.json.JSONArray builds = new org.json.JSONObject(fetchText(base + "/builds")).optJSONArray("builds");
             if (builds == null || builds.length() == 0) return false;
             int buildNumber = builds.getJSONObject(builds.length() - 1).getInt("build");
+            // build 1317 is the one our Android libdatachannel interface was generated
+            // against; a later build may rename or add JNI methods and break NetherNet.
+            if ("geyser".equals(project)) {
+                boolean pinnedFound = false;
+                for (int i = builds.length() - 1; i >= 0; i--) {
+                    if (builds.getJSONObject(i).optInt("build", 0) == 1317) {
+                        buildNumber = 1317;
+                        pinnedFound = true;
+                        break;
+                    }
+                }
+                if (!pinnedFound) {
+                    log(id, "Geyser 2.12.1 build 1317 is not available, keeping the installed jar");
+                    return false;
+                }
+            }
             String sha256 = "";
             try {
                 org.json.JSONObject meta = new org.json.JSONObject(fetchText(base + "/builds/" + buildNumber));

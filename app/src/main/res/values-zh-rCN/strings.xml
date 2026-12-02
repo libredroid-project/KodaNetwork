@@ -162,17 +162,6 @@
     <string name="connection">连接</string>
     <string name="join_address_java">加入地址 (JAVA)</string>
     <string name="bedrock_port">基岩版端口</string>
-    <string name="bedrock_diag_status">%1$s · %2$s · %3$s · 点击重新检查</string>
-    <string name="bedrock_diag_tcp_open">本地 TCP 已开放</string>
-    <string name="bedrock_diag_tcp_closed">本地 TCP 已关闭</string>
-    <string name="bedrock_diag_udp_open">本地 UDP 已开放</string>
-    <string name="bedrock_diag_udp_closed">本地 UDP 已关闭</string>
-    <string name="bedrock_diag_tunnel">隧道运行中</string>
-    <string name="bedrock_diag_no_tunnel">隧道未运行</string>
-    <string name="bedrock_diag_offline">服务器离线 · 启动后检查</string>
-    <string name="bedrock_unavailable_title">Bedrock 暂时不可用</string>
-    <string name="bedrock_unavailable_text">Geyser 正在迁移到 NetherNet，其原生库目前还无法在 Android 上运行。Java 服务器不受影响。我们正在处理，但 Bedrock 暂时关闭。抱歉！</string>
-    <string name="bedrock_diag_no_geyser">缺少 Geyser 插件 · 请重新启用 Bedrock</string>
 
     <string name="bedrock_address">基岩版地址</string>
     <string name="installing">正在安装...</string>
@@ -1624,6 +1613,7 @@
     <string name="con_tab_bundled">\u0020\u0020🔌 TAB（内置）</string>
     <string name="con_bedrock_download">\u0020\u0020🛡️ 正在下载 Bedrock 支持（Geyser 和 Floodgate）...</string>
     <string name="con_bedrock_download_done">\u0020\u0020🛡️ 下载完成！</string>
+    <string name="con_nethernet_native_missing">缺少 NetherNet 原生库，Bedrock 可能无法启动</string>
     <string name="con_voicechat_download">\u0020\u0020🎤 正在下载语音聊天支持...</string>
     <string name="con_voicechat_download_done">\u0020\u0020🎤 下载完成！</string>
     <string name="con_plugin_download_failed">\u0020\u0020✗ 下载插件失败：%1$s</string>

@@ -26,13 +26,21 @@ import de.kodahosting.kodadash.KodaDash;
 import de.kodahosting.kodadash.server.RouteHandler;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.lang.reflect.Method;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 /**
  * reads the console, streams it over SSE and takes commands.
@@ -70,6 +78,8 @@ public class ConsoleRoute extends RouteHandler {
                 handleStream(exchange);
             } else if (path.endsWith("/commands") && "GET".equalsIgnoreCase(method)) {
                 handleCommandList(exchange);
+            } else if (path.endsWith("/complete") && "GET".equalsIgnoreCase(method)) {
+                handleComplete(exchange);
             } else if (path.endsWith("/command") && "POST".equalsIgnoreCase(method)) {
                 handleCommand(exchange);
             } else if ("GET".equalsIgnoreCase(method)) {
@@ -191,6 +201,222 @@ public class ConsoleRoute extends RouteHandler {
      * stripped, plus the online player names. a few common commands also get argument hints so
      * the browser can complete the second word.
      */
+    /**
+     * full tab completion for one input line. brigadier gives vanilla arguments, subcommands,
+     * selectors and entity/item ids; the command map adds the plugin TabCompleters. both run
+     * on the main thread and the result is capped so a stuck completer cannot hold the request.
+     */
+    private void handleComplete(HttpExchange exchange) throws IOException {
+        String input = readQueryParam(exchange, "input");
+        if (input == null) input = "";
+        if (input.startsWith("/")) input = input.substring(1);
+        if (input.length() > 512) input = input.substring(0, 512);
+
+        int cursor = readIntParam(exchange, "cursor", input.length());
+        if (cursor < 0) cursor = 0;
+        if (cursor > input.length()) cursor = input.length();
+        int limit = Math.max(1, Math.min(100, readIntParam(exchange, "limit", 50)));
+
+        final String completeInput = input;
+        final int completeCursor = cursor;
+        final int completeLimit = limit;
+
+        JsonObject response;
+        try {
+            Future<JsonObject> future = Bukkit.getScheduler().callSyncMethod(plugin,
+                    () -> completeOnMain(completeInput, completeCursor, completeLimit));
+            response = future.get(400, TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            // a slow plugin completer must not block the console; the client falls back locally
+            response = new JsonObject();
+            response.add("suggestions", new JsonArray());
+            response.addProperty("from", tokenStart(completeInput, completeCursor));
+            response.addProperty("to", completeCursor);
+            response.addProperty("source", "timeout");
+        }
+        sendJson(exchange, 200, response);
+    }
+
+    /** runs on the server thread: brigadier first, then the command map for plugin completers. */
+    private JsonObject completeOnMain(String input, int cursor, int limit) {
+        Set<String> values = new LinkedHashSet<>();
+        int from = tokenStart(input, cursor);
+        int to = cursor;
+        String source = "commandmap";
+
+        try {
+            JsonObject brigadier = completeWithBrigadier(input, cursor, values);
+            if (brigadier != null) {
+                from = brigadier.get("from").getAsInt();
+                to = brigadier.get("to").getAsInt();
+                source = "brigadier";
+            }
+        } catch (Throwable ignored) {
+            // not a brigadier server, or the mappings changed; the command map below still works
+        }
+
+        try {
+            List<String> raw = completeWithCommandMap(input, cursor);
+            if (raw != null) {
+                for (String value : raw) {
+                    if (value != null && !value.isEmpty()) values.add(value);
+                }
+            }
+        } catch (Throwable ignored) {
+            // suggestions are best effort, an empty result is still a valid answer
+        }
+
+        List<String> sorted = new ArrayList<>(values);
+        Collections.sort(sorted, String.CASE_INSENSITIVE_ORDER);
+        JsonArray suggestions = new JsonArray();
+        for (int i = 0; i < sorted.size() && i < limit; i++) {
+            JsonObject entry = new JsonObject();
+            entry.addProperty("text", sorted.get(i));
+            suggestions.add(entry);
+        }
+
+        JsonObject response = new JsonObject();
+        response.add("suggestions", suggestions);
+        response.addProperty("from", Math.max(0, Math.min(from, to)));
+        response.addProperty("to", Math.max(0, Math.min(to, input.length())));
+        response.addProperty("source", source);
+        return response;
+    }
+
+    /**
+     * brigadier through reflection: spigot has no compile-time dependency on the mapped
+     * server classes, and paper keeps the dispatcher on the NMS server instance.
+     */
+    private JsonObject completeWithBrigadier(String input, int cursor, Set<String> values) throws Exception {
+        Object craftServer = Bukkit.getServer();
+        Object nmsServer = findMethod(craftServer.getClass(), "getServer", 0).invoke(craftServer);
+        if (nmsServer == null) return null;
+        Object commands = findMethod(nmsServer.getClass(), "getCommands", 0).invoke(nmsServer);
+        if (commands == null) return null;
+        Object dispatcher = findMethod(commands.getClass(), "getDispatcher", 0).invoke(commands);
+        if (dispatcher == null) return null;
+
+        Object commandSource = null;
+        for (Method method : nmsServer.getClass().getMethods()) {
+            if (method.getName().equals("createCommandSourceStack") && method.getParameterCount() == 0) {
+                commandSource = method.invoke(nmsServer);
+                break;
+            }
+        }
+        if (commandSource == null) return null;
+
+        Method parse = null;
+        for (Method method : dispatcher.getClass().getMethods()) {
+            if (method.getName().equals("parse") && method.getParameterCount() == 2
+                    && method.getParameterTypes()[0] == String.class
+                    && method.getParameterTypes()[1].isInstance(commandSource)) {
+                parse = method;
+                break;
+            }
+        }
+        if (parse == null) return null;
+        Object parseResult = parse.invoke(dispatcher, input, commandSource);
+
+        Method completions = null;
+        for (Method method : dispatcher.getClass().getMethods()) {
+            if (method.getName().equals("getCompletionSuggestions") && method.getParameterCount() == 2) {
+                completions = method;
+                break;
+            }
+        }
+        if (completions == null) return null;
+        Object suggestions = completions.invoke(dispatcher, parseResult, cursor);
+        if (suggestions == null) return null;
+
+        Object range = suggestions.getClass().getMethod("getRange").invoke(suggestions);
+        int from = (Integer) range.getClass().getMethod("getStart").invoke(range);
+        int to = (Integer) range.getClass().getMethod("getEnd").invoke(range);
+
+        Object list = suggestions.getClass().getMethod("getList").invoke(suggestions);
+        if (list instanceof List) {
+            for (Object suggestion : (List<?>) list) {
+                Object text = suggestion.getClass().getMethod("getText").invoke(suggestion);
+                if (text != null) values.add(String.valueOf(text));
+            }
+        }
+
+        JsonObject result = new JsonObject();
+        result.addProperty("from", from);
+        result.addProperty("to", to);
+        return result;
+    }
+
+    /** bukkit command map: command names and every plugin TabCompleter. */
+    private List<String> completeWithCommandMap(String input, int cursor) {
+        String before = input.substring(0, cursor);
+        CommandSender sender = Bukkit.getConsoleSender();
+        Object map = null;
+        try {
+            map = findMethod(Bukkit.getServer().getClass(), "getCommandMap", 0).invoke(Bukkit.getServer());
+        } catch (Throwable ignored) {}
+        if (map == null) return null;
+
+        try {
+            Method tabComplete = map.getClass().getMethod("tabComplete", CommandSender.class, String.class);
+            Object raw = tabComplete.invoke(map, sender, before);
+            if (raw instanceof List) {
+                @SuppressWarnings("unchecked")
+                List<String> list = (List<String>) raw;
+                return list;
+            }
+        } catch (Throwable ignored) {}
+
+        // older command maps do not expose tabComplete(CommandSender, String): resolve the
+        // first token and call its own tab completer with the arguments split the bukkit way
+        try {
+            String[] parts = before.split(" ", -1);
+            if (parts.length == 0 || parts[0].isEmpty()) return null;
+            Object command = map.getClass().getMethod("getCommand", String.class).invoke(map, parts[0]);
+            if (command == null) return null;
+            String[] args = new String[Math.max(0, parts.length - 1)];
+            System.arraycopy(parts, 1, args, 0, args.length);
+            Object raw = command.getClass().getMethod("tabComplete", CommandSender.class, String.class, String[].class)
+                    .invoke(command, sender, parts[0], args);
+            if (raw instanceof List) {
+                @SuppressWarnings("unchecked")
+                List<String> list = (List<String>) raw;
+                return list;
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static Method findMethod(Class<?> type, String name, int parameters) throws NoSuchMethodException {
+        for (Method method : type.getMethods()) {
+            if (method.getName().equals(name) && method.getParameterCount() == parameters) {
+                return method;
+            }
+        }
+        return type.getMethod(name);
+    }
+
+    private static int tokenStart(String input, int cursor) {
+        int start = Math.max(0, Math.min(cursor, input.length()));
+        while (start > 0 && !Character.isWhitespace(input.charAt(start - 1))) start--;
+        return start;
+    }
+
+    private String readQueryParam(HttpExchange exchange, String name) {
+        String query = exchange.getRequestURI().getRawQuery();
+        if (query == null) return null;
+        for (String param : query.split("&")) {
+            String[] pair = param.split("=", 2);
+            if (pair.length > 1 && name.equals(pair[0])) {
+                try {
+                    return URLDecoder.decode(pair[1], StandardCharsets.UTF_8.name());
+                } catch (Exception ignored) {
+                    return pair[1];
+                }
+            }
+        }
+        return null;
+    }
+
     private void handleCommandList(HttpExchange exchange) throws IOException {
         JsonArray commands = new JsonArray();
         java.util.TreeSet<String> names = new java.util.TreeSet<>();
