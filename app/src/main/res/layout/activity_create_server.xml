@@ -113,6 +113,16 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:padding="20dp">
 
+            <TextView android:id="@+id/tv_auto_status"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/bg_settings_card"
+                android:padding="14dp"
+                android:textColor="#F2F2F4" android:textSize="12sp"
+                android:fontFamily="@font/font_koda"
+                android:lineSpacingExtra="3dp"
+                android:layout_marginBottom="16dp"
+                android:visibility="gone"/>
+
             <!-- import buttons, pull a server in from somewhere else -->
             <LinearLayout android:id="@+id/layout_import_row"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -164,14 +174,6 @@
                     android:paddingStart="16dp" android:paddingEnd="16dp"
                     android:inputType="text"             android:layout_marginBottom="16dp"/>
             </LinearLayout>
-
-            <TextView android:id="@+id/tv_quick_summary"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textColor="#B7AE9F" android:textSize="13sp"
-                android:fontFamily="@font/font_koda"
-                android:lineSpacingExtra="3dp"
-                android:layout_marginBottom="16dp"
-                android:visibility="gone"/>
 
             <!-- address preview, shows the domain the server will get -->
             <LinearLayout android:id="@+id/layout_address_section"

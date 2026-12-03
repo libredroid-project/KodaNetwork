@@ -159,6 +159,12 @@ public final class KodaSheet {
         return this;
     }
 
+    /** short content, so the action button stays above the keyboard. */
+    public KodaSheet compact() {
+        maxHeightFactor = 0.30f;
+        return this;
+    }
+
     /**
      * keeps the sheet at its expanded height and stops the sheet drag, so a long
      * text can scroll without pulling the whole bottom sheet up or down.

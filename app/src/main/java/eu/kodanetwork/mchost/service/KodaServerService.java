@@ -3954,14 +3954,17 @@ public class KodaServerService extends Service {
                 }
             }
 
-            if (srv.isVoicechat()) {
-                File vcJar = new File(pDir, "Voicechat.jar");
-                if (!vcJar.exists()) {
-                    log(srv.getId(), getString(R.string.con_voicechat_download));
-                    downloadFromModrinth(srv.getId(), "simple-voice-chat", srv, vcJar);
-                    stripNativeLibsFromJar(vcJar);
-                    log(srv.getId(), getString(R.string.con_voicechat_download_done));
-                }
+        }
+
+        // voice chat is a plugin on Paper and a mod on Fabric/Forge, so it is installed
+        // for both; Modrinth serves the matching loader for this server type.
+        if (srv.isVoicechat()) {
+            File vcJar = new File(pDir, "Voicechat.jar");
+            if (!vcJar.exists()) {
+                log(srv.getId(), getString(R.string.con_voicechat_download));
+                downloadFromModrinth(srv.getId(), "simple-voice-chat", srv, vcJar);
+                stripNativeLibsFromJar(vcJar);
+                log(srv.getId(), getString(R.string.con_voicechat_download_done));
             }
         }
     }

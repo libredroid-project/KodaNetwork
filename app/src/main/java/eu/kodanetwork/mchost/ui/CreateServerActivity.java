@@ -151,7 +151,7 @@ public class CreateServerActivity extends AppCompatActivity {
 
     private int ramMB = 1024;
     private int selectedTypeIndex = 0;
-    private boolean quickSetup = false;
+    private eu.kodanetwork.mchost.util.KodaSheet firstServerSheet;
     
     // AI chat state
     private org.json.JSONArray aiChatHistory = new org.json.JSONArray();
@@ -615,33 +615,49 @@ public class CreateServerActivity extends AppCompatActivity {
      */
     private void maybeShowFirstServerSheet() {
         android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
-        if (prefs.getInt("first_server_sheet_revision", 0) >= 2) return;
+        if (prefs.getInt("first_server_sheet_revision", 0) >= 4) return;
 
+        showAutoStatus(getString(R.string.auto_status_wait));
         final eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
-                this, getString(R.string.first_server_title), getString(R.string.first_server_intro));
-        sheet.text(getString(R.string.first_server_body), 0xFFBCBCC6);
-        final TextView countdown = sheet.label(getString(R.string.first_server_wait, 3));
-        final com.google.android.material.switchmaterial.SwitchMaterial voicechat =
-                sheet.toggle(getString(R.string.first_server_voicechat), false);
-
-        final boolean[] unlocked = {false};
-        final MaterialButton auto = sheet.primary(getString(R.string.first_server_auto), v -> {
-            prefs.edit().putBoolean("first_server_sheet_seen", true)
-                    .putInt("first_server_sheet_revision", 2).apply();
-            sheet.sheet.dismiss();
-            enterQuickSetup(voicechat.isChecked());
+                this, getString(R.string.first_server_first_title), null);
+        sheet.text(getString(R.string.first_server_first_body), 0xFFFFFFFF);
+        sheet.primary(getString(R.string.first_server_help_yes), v -> {
+            dismissFirstSheet(sheet);
+            nextFirstSheet(this::showModsQuestion);
         });
-        final MaterialButton manual = sheet.secondary(getString(R.string.first_server_manual), v -> {
-            if (!unlocked[0]) return;
-            prefs.edit().putBoolean("first_server_sheet_seen", true)
-                    .putInt("first_server_sheet_revision", 2).apply();
-            sheet.sheet.dismiss();
+        sheet.secondary(getString(R.string.first_server_help_no), v -> {
+            markFirstServerSeen();
+            hideAutoStatus();
+            dismissFirstSheet(sheet);
         });
-        auto.setEnabled(false);
-        auto.setAlpha(0.4f);
-        manual.setEnabled(false);
-        manual.setAlpha(0.4f);
+        lockFirstSheet(sheet);
+        showFirstSheet(sheet);
+    }
 
+    /** only one help sheet at a time, so a fast tap cannot stack two dialogs. */
+    private void showFirstSheet(eu.kodanetwork.mchost.util.KodaSheet sheet) {
+        if (firstServerSheet != null && firstServerSheet != sheet) {
+            try { firstServerSheet.sheet.dismiss(); } catch (Exception ignored) { }
+        }
+        firstServerSheet = sheet;
+        sheet.sheet.setOnDismissListener(dialog -> {
+            if (firstServerSheet == sheet) firstServerSheet = null;
+        });
+        sheet.show();
+    }
+
+    private void dismissFirstSheet(eu.kodanetwork.mchost.util.KodaSheet sheet) {
+        if (firstServerSheet == sheet) firstServerSheet = null;
+        try { sheet.sheet.dismiss(); } catch (Exception ignored) { }
+    }
+
+    /** the next question waits for the tap to finish, otherwise it lands on the new row. */
+    private void nextFirstSheet(Runnable action) {
+        mainHandler.postDelayed(action, 350);
+    }
+
+    /** the help flow cannot be dismissed with back, outside taps or a swipe. */
+    private void lockFirstSheet(eu.kodanetwork.mchost.util.KodaSheet sheet) {
         sheet.sheet.setCancelable(false);
         sheet.sheet.setCanceledOnTouchOutside(false);
         sheet.sheet.setOnShowListener(dialog -> {
@@ -654,87 +670,199 @@ public class CreateServerActivity extends AppCompatActivity {
             behavior.setSkipCollapsed(true);
             behavior.setDraggable(false);
         });
-
-        final android.os.CountDownTimer[] timerRef = new android.os.CountDownTimer[1];
-        sheet.sheet.setOnDismissListener(dialog -> {
-            prefs.edit().putBoolean("first_server_sheet_seen", true)
-                    .putInt("first_server_sheet_revision", 2).apply();
-            if (timerRef[0] != null) timerRef[0].cancel();
-        });
-        timerRef[0] = new android.os.CountDownTimer(3000, 1000) {
-            @Override
-            public void onTick(long left) {
-                countdown.setText(getString(R.string.first_server_wait, (int) (left / 1000)));
-            }
-
-            @Override
-            public void onFinish() {
-                unlocked[0] = true;
-                countdown.setText(R.string.first_server_can_close);
-                auto.setEnabled(true);
-                auto.setAlpha(1f);
-                manual.setEnabled(true);
-                manual.setAlpha(1f);
-                sheet.sheet.setCancelable(true);
-                sheet.sheet.setCanceledOnTouchOutside(true);
-                android.view.View bottom = sheet.sheet.findViewById(
-                        com.google.android.material.R.id.design_bottom_sheet);
-                if (bottom != null) {
-                    com.google.android.material.bottomsheet.BottomSheetBehavior.from(bottom)
-                            .setDraggable(true);
-                }
-            }
-        };
-
-        sheet.show();
-        timerRef[0].start();
     }
 
-    /**
-     * the short path: Paper, the suggested version, the RAM the device can spare, online
-     * mode and the KodaHosting design are preselected. only the name stays editable.
-     */
-    private void enterQuickSetup(boolean voicechatEnabled) {
-        quickSetup = true;
-        hideView(R.id.wizard_steps);
-        hideView(R.id.layout_import_row);
-        hideView(R.id.layout_address_section);
+    private void markFirstServerSeen() {
+        eu.kodanetwork.mchost.App.getPrefs(this).edit()
+                .putBoolean("first_server_sheet_seen", true)
+                .putInt("first_server_sheet_revision", 4)
+                .apply();
+    }
 
+    private void showAutoStatus(String text) {
+        TextView status = findViewById(R.id.tv_auto_status);
+        if (status == null) return;
+        status.setText(text);
+        status.setVisibility(View.VISIBLE);
+    }
+
+    private void hideAutoStatus() {
+        TextView status = findViewById(R.id.tv_auto_status);
+        if (status != null) status.setVisibility(View.GONE);
+    }
+
+    private void updateAutoStatus() {
+        android.widget.CompoundButton voice = findViewById(R.id.sw_voicechat);
+        android.widget.CompoundButton bedrock = findViewById(R.id.sw_bedrock);
+        String on = getString(R.string.first_server_on);
+        String off = getString(R.string.first_server_off);
+        String ram = ramMB >= 1024 ? (ramMB / 1024) + " GB" : ramMB + " MB";
+        boolean paperLike = TYPE_VALS[selectedTypeIndex] == ServerInstance.Type.PAPER
+                || TYPE_VALS[selectedTypeIndex] == ServerInstance.Type.PURPUR
+                || TYPE_VALS[selectedTypeIndex] == ServerInstance.Type.FOLIA;
+
+        StringBuilder text = new StringBuilder(getString(R.string.auto_status_title));
+        text.append('\n').append(getString(R.string.auto_status_type, TYPE_NAMES[selectedTypeIndex]));
+        text.append('\n').append(getString(R.string.auto_status_voice,
+                voice != null && voice.isChecked() ? on : off));
+        if (paperLike) {
+            text.append('\n').append(getString(R.string.auto_status_bedrock,
+                    bedrock != null && bedrock.isChecked() ? on : off));
+        } else {
+            text.append('\n').append(getString(R.string.auto_status_bedrock_paper));
+        }
+        text.append('\n').append(getString(R.string.auto_status_online, ram));
+        showAutoStatus(text.toString());
+    }
+
+    private void showModsQuestion() {
+        final eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
+                this, getString(R.string.first_server_mods_title), null);
+        sheet.label(getString(R.string.first_server_question, 1, 3));
+        sheet.row(getString(R.string.first_server_plugins), getString(R.string.first_server_plugins_desc),
+                false, v -> {
+                    dismissFirstSheet(sheet);
+                    applyPlugins();
+                    nextFirstSheet(this::showVoiceQuestion);
+                });
+        sheet.row(getString(R.string.first_server_mods), getString(R.string.first_server_mods_desc),
+                false, v -> {
+                    dismissFirstSheet(sheet);
+                    applyMods();
+                    nextFirstSheet(this::showVoiceQuestion);
+                });
+        lockFirstSheet(sheet);
+        showFirstSheet(sheet);
+    }
+
+    private void showVoiceQuestion() {
+        final eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
+                this, getString(R.string.first_server_voice_title), null);
+        sheet.label(getString(R.string.first_server_question, 2, 3));
+        sheet.row(getString(R.string.first_server_voice_yes), getString(R.string.first_server_voice_yes_desc),
+                false, v -> {
+                    dismissFirstSheet(sheet);
+                    applyVoice(true);
+                    nextFirstSheet(this::showBedrockOrName);
+                });
+        sheet.row(getString(R.string.first_server_voice_no), null, false, v -> {
+            dismissFirstSheet(sheet);
+            applyVoice(false);
+            nextFirstSheet(this::showBedrockOrName);
+        });
+        lockFirstSheet(sheet);
+        showFirstSheet(sheet);
+    }
+
+    private void showBedrockOrName() {
+        boolean paperLike = TYPE_VALS[selectedTypeIndex] == ServerInstance.Type.PAPER
+                || TYPE_VALS[selectedTypeIndex] == ServerInstance.Type.PURPUR
+                || TYPE_VALS[selectedTypeIndex] == ServerInstance.Type.FOLIA;
+        if (paperLike) showBedrockQuestion();
+        else showNameQuestion();
+    }
+
+    private void showBedrockQuestion() {
+        final eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
+                this, getString(R.string.first_server_bedrock_title), null);
+        sheet.label(getString(R.string.first_server_question, 3, 3));
+        sheet.text(getString(R.string.first_server_bedrock_desc), 0xFFB8B8C0);
+        sheet.row(getString(R.string.first_server_bedrock_yes), getString(R.string.first_server_bedrock_yes_desc),
+                false, v -> {
+                    dismissFirstSheet(sheet);
+                    applyBedrock(true);
+                    nextFirstSheet(this::showNameQuestion);
+                });
+        sheet.row(getString(R.string.first_server_bedrock_no), null, false, v -> {
+            dismissFirstSheet(sheet);
+            applyBedrock(false);
+            nextFirstSheet(this::showNameQuestion);
+        });
+        lockFirstSheet(sheet);
+        showFirstSheet(sheet);
+    }
+
+    private void showNameQuestion() {
+        final eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
+                this, getString(R.string.first_server_name_title), null).compact();
+        sheet.label(getString(R.string.first_server_name_step));
+        final android.widget.EditText field = sheet.field("", getString(R.string.server_name_hint), false);
+        field.setSingleLine(true);
+        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        field.setImeActionLabel(getString(R.string.first_server_create_action),
+                android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        // do not grab focus on open, so the create button stays visible above the keyboard
+        field.setFocusableInTouchMode(false);
+        field.setOnClickListener(v -> {
+            field.setFocusableInTouchMode(true);
+            field.requestFocus();
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(
+                            android.content.Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showSoftInput(field,
+                    android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        });
+        sheet.add(field, 48);
+        final Runnable create = () -> {
+            String name = field.getText() == null ? "" : field.getText().toString().trim();
+            if (name.length() < 2) {
+                field.setError(getString(R.string.first_server_name_error));
+                return;
+            }
+            markFirstServerSeen();
+            etName.setText(name);
+            dismissFirstSheet(sheet);
+            startCreate();
+        };
+        sheet.primary(getString(R.string.first_server_create), v -> create.run());
+        field.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                create.run();
+                return true;
+            }
+            return false;
+        });
+        lockFirstSheet(sheet);
+        showFirstSheet(sheet);
+    }
+
+    /** the create button honours the optional biometric gate, the sheet uses the same path. */
+    private void startCreate() {
+        if (eu.kodanetwork.mchost.util.BiometricHelper.isBioEnabledFor(this, "bio_on_create_server")) {
+            android.content.Intent intent = new android.content.Intent(this,
+                    eu.kodanetwork.mchost.ui.BiometricAuthActivity.class);
+            startActivityForResult(intent, eu.kodanetwork.mchost.util.BiometricHelper.REQ_BIO_AUTH);
+        } else {
+            createServer();
+        }
+    }
+
+    private void applyPlugins() {
         selectType(0);
         if (rgSetupType != null) rgSetupType.check(R.id.rb_setup_koda);
         android.widget.CompoundButton online = findViewById(R.id.sw_online_mode);
         if (online != null) online.setChecked(true);
-        android.widget.CompoundButton voice = findViewById(R.id.sw_voicechat);
-        if (voice != null) voice.setChecked(voicechatEnabled);
-
-        hideView(R.id.layout_type_section);
-        hideView(R.id.layout_version_section);
-        hideView(R.id.layout_setup_section);
-        hideView(R.id.layout_theme_color);
-        hideView(R.id.layout_world_section);
-
-        TextView summary = findViewById(R.id.tv_quick_summary);
-        if (summary != null) {
-            String ram = ramMB >= 1024 ? (ramMB / 1024) + " GB" : ramMB + " MB";
-            summary.setText(getString(R.string.first_server_quick_summary, ram,
-                    getString(voicechatEnabled ? R.string.first_server_on : R.string.first_server_off)));
-            summary.setVisibility(View.VISIBLE);
-        }
-
-        if (btnWizardBack != null) btnWizardBack.setVisibility(View.GONE);
-        if (btnWizardNext != null) {
-            btnWizardNext.setText(R.string.btn_create_server);
-            btnWizardNext.setOnClickListener(v -> createServer());
-            btnWizardNext.setEnabled(false);
-            btnWizardNext.setAlpha(0.4f);
-        }
-        applyWizardStep();
-        if (etName != null) etName.requestFocus();
+        updateAutoStatus();
     }
 
-    private void hideView(int id) {
-        android.view.View view = findViewById(id);
-        if (view != null) view.setVisibility(View.GONE);
+    private void applyMods() {
+        selectType(4);
+        if (rgSetupType != null) rgSetupType.check(R.id.rb_setup_manual);
+        android.widget.CompoundButton online = findViewById(R.id.sw_online_mode);
+        if (online != null) online.setChecked(true);
+        updateAutoStatus();
+    }
+
+    private void applyVoice(boolean enabled) {
+        android.widget.CompoundButton voice = findViewById(R.id.sw_voicechat);
+        if (voice != null) voice.setChecked(enabled);
+        updateAutoStatus();
+    }
+
+    private void applyBedrock(boolean enabled) {
+        android.widget.CompoundButton bedrock = findViewById(R.id.sw_bedrock);
+        if (bedrock != null) bedrock.setChecked(enabled);
+        updateAutoStatus();
     }
 
     private void enterImportMode() {
@@ -1707,7 +1835,6 @@ public class CreateServerActivity extends AppCompatActivity {
             if (updateDevJava != null) updateDevJava.run();
             updatePregenerationAvailability();
         }
-        if (quickSetup) updateWizardGate();
     }
 
     private List<String> fetchPaperMcVersions(String project) {
@@ -2022,15 +2149,9 @@ public class CreateServerActivity extends AppCompatActivity {
 
     private void updateWizardGate() {
         if (btnWizardNext == null) return;
-        boolean ready;
-        if (quickSetup) {
-            // the auto path has no step gate, only the name and the loaded version matter
-            ready = wizardNameFilled() && selectedVersion != null;
-        } else {
-            boolean filled = wizardStep != 1 || wizardNameFilled();
-            boolean waited = android.os.SystemClock.elapsedRealtime() - wizardStepOpenedAt >= 3000;
-            ready = filled && waited;
-        }
+        boolean filled = wizardStep != 1 || wizardNameFilled();
+        boolean waited = android.os.SystemClock.elapsedRealtime() - wizardStepOpenedAt >= 3000;
+        boolean ready = filled && waited;
         if (btnWizardNext.isEnabled() != ready) {
             btnWizardNext.setEnabled(ready);
             btnWizardNext.animate().alpha(ready ? 1f : 0.4f).setDuration(180).start();
@@ -3014,7 +3135,14 @@ public class CreateServerActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onDestroy() { super.onDestroy(); executor.shutdownNow(); }
+    protected void onDestroy() {
+        if (firstServerSheet != null) {
+            try { firstServerSheet.sheet.dismiss(); } catch (Exception ignored) { }
+            firstServerSheet = null;
+        }
+        super.onDestroy();
+        executor.shutdownNow();
+    }
 
     /** resolves the VPS ip at runtime from the build config, no hardcoded ip in the source. */
     private static String vpsIp() {
