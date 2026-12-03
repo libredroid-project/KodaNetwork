@@ -615,7 +615,7 @@ public class CreateServerActivity extends AppCompatActivity {
      */
     private void maybeShowFirstServerSheet() {
         android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
-        if (prefs.getInt("first_server_sheet_revision", 0) >= 1) return;
+        if (prefs.getInt("first_server_sheet_revision", 0) >= 2) return;
 
         final eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
                 this, getString(R.string.first_server_title), getString(R.string.first_server_intro));
@@ -627,14 +627,14 @@ public class CreateServerActivity extends AppCompatActivity {
         final boolean[] unlocked = {false};
         final MaterialButton auto = sheet.primary(getString(R.string.first_server_auto), v -> {
             prefs.edit().putBoolean("first_server_sheet_seen", true)
-                    .putInt("first_server_sheet_revision", 1).apply();
+                    .putInt("first_server_sheet_revision", 2).apply();
             sheet.sheet.dismiss();
             enterQuickSetup(voicechat.isChecked());
         });
         final MaterialButton manual = sheet.secondary(getString(R.string.first_server_manual), v -> {
             if (!unlocked[0]) return;
             prefs.edit().putBoolean("first_server_sheet_seen", true)
-                    .putInt("first_server_sheet_revision", 1).apply();
+                    .putInt("first_server_sheet_revision", 2).apply();
             sheet.sheet.dismiss();
         });
         auto.setEnabled(false);
@@ -658,7 +658,7 @@ public class CreateServerActivity extends AppCompatActivity {
         final android.os.CountDownTimer[] timerRef = new android.os.CountDownTimer[1];
         sheet.sheet.setOnDismissListener(dialog -> {
             prefs.edit().putBoolean("first_server_sheet_seen", true)
-                    .putInt("first_server_sheet_revision", 1).apply();
+                    .putInt("first_server_sheet_revision", 2).apply();
             if (timerRef[0] != null) timerRef[0].cancel();
         });
         timerRef[0] = new android.os.CountDownTimer(3000, 1000) {
