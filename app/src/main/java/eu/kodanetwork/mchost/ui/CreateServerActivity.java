@@ -151,6 +151,7 @@ public class CreateServerActivity extends AppCompatActivity {
 
     private int ramMB = 1024;
     private int selectedTypeIndex = 0;
+    private boolean quickSetup = false;
     
     // AI chat state
     private org.json.JSONArray aiChatHistory = new org.json.JSONArray();
@@ -603,6 +604,137 @@ public class CreateServerActivity extends AppCompatActivity {
                 }
             }).start();
         }
+
+        maybeShowFirstServerSheet();
+    }
+
+    /**
+     * first run: one sheet explains the two ways in. Auto setup is the short path, manual
+     * setup opens the full wizard. the sheet cannot be dismissed for three seconds, and the
+     * countdown is visible, so it is not skipped by an accidental tap.
+     */
+    private void maybeShowFirstServerSheet() {
+        android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
+        if (prefs.getInt("first_server_sheet_revision", 0) >= 1) return;
+
+        final eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
+                this, getString(R.string.first_server_title), getString(R.string.first_server_intro));
+        sheet.text(getString(R.string.first_server_body), 0xFFBCBCC6);
+        final TextView countdown = sheet.label(getString(R.string.first_server_wait, 3));
+        final com.google.android.material.switchmaterial.SwitchMaterial voicechat =
+                sheet.toggle(getString(R.string.first_server_voicechat), false);
+
+        final boolean[] unlocked = {false};
+        final MaterialButton auto = sheet.primary(getString(R.string.first_server_auto), v -> {
+            prefs.edit().putBoolean("first_server_sheet_seen", true)
+                    .putInt("first_server_sheet_revision", 1).apply();
+            sheet.sheet.dismiss();
+            enterQuickSetup(voicechat.isChecked());
+        });
+        final MaterialButton manual = sheet.secondary(getString(R.string.first_server_manual), v -> {
+            if (!unlocked[0]) return;
+            prefs.edit().putBoolean("first_server_sheet_seen", true)
+                    .putInt("first_server_sheet_revision", 1).apply();
+            sheet.sheet.dismiss();
+        });
+        auto.setEnabled(false);
+        auto.setAlpha(0.4f);
+        manual.setEnabled(false);
+        manual.setAlpha(0.4f);
+
+        sheet.sheet.setCancelable(false);
+        sheet.sheet.setCanceledOnTouchOutside(false);
+        sheet.sheet.setOnShowListener(dialog -> {
+            android.view.View bottom = sheet.sheet.findViewById(
+                    com.google.android.material.R.id.design_bottom_sheet);
+            if (bottom == null) return;
+            com.google.android.material.bottomsheet.BottomSheetBehavior<android.view.View> behavior =
+                    com.google.android.material.bottomsheet.BottomSheetBehavior.from(bottom);
+            behavior.setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+            behavior.setSkipCollapsed(true);
+            behavior.setDraggable(false);
+        });
+
+        final android.os.CountDownTimer[] timerRef = new android.os.CountDownTimer[1];
+        sheet.sheet.setOnDismissListener(dialog -> {
+            prefs.edit().putBoolean("first_server_sheet_seen", true)
+                    .putInt("first_server_sheet_revision", 1).apply();
+            if (timerRef[0] != null) timerRef[0].cancel();
+        });
+        timerRef[0] = new android.os.CountDownTimer(3000, 1000) {
+            @Override
+            public void onTick(long left) {
+                countdown.setText(getString(R.string.first_server_wait, (int) (left / 1000)));
+            }
+
+            @Override
+            public void onFinish() {
+                unlocked[0] = true;
+                countdown.setText(R.string.first_server_can_close);
+                auto.setEnabled(true);
+                auto.setAlpha(1f);
+                manual.setEnabled(true);
+                manual.setAlpha(1f);
+                sheet.sheet.setCancelable(true);
+                sheet.sheet.setCanceledOnTouchOutside(true);
+                android.view.View bottom = sheet.sheet.findViewById(
+                        com.google.android.material.R.id.design_bottom_sheet);
+                if (bottom != null) {
+                    com.google.android.material.bottomsheet.BottomSheetBehavior.from(bottom)
+                            .setDraggable(true);
+                }
+            }
+        };
+
+        sheet.show();
+        timerRef[0].start();
+    }
+
+    /**
+     * the short path: Paper, the suggested version, the RAM the device can spare, online
+     * mode and the KodaHosting design are preselected. only the name stays editable.
+     */
+    private void enterQuickSetup(boolean voicechatEnabled) {
+        quickSetup = true;
+        hideView(R.id.wizard_steps);
+        hideView(R.id.layout_import_row);
+        hideView(R.id.layout_address_section);
+
+        selectType(0);
+        if (rgSetupType != null) rgSetupType.check(R.id.rb_setup_koda);
+        android.widget.CompoundButton online = findViewById(R.id.sw_online_mode);
+        if (online != null) online.setChecked(true);
+        android.widget.CompoundButton voice = findViewById(R.id.sw_voicechat);
+        if (voice != null) voice.setChecked(voicechatEnabled);
+
+        hideView(R.id.layout_type_section);
+        hideView(R.id.layout_version_section);
+        hideView(R.id.layout_setup_section);
+        hideView(R.id.layout_theme_color);
+        hideView(R.id.layout_world_section);
+
+        TextView summary = findViewById(R.id.tv_quick_summary);
+        if (summary != null) {
+            String ram = ramMB >= 1024 ? (ramMB / 1024) + " GB" : ramMB + " MB";
+            summary.setText(getString(R.string.first_server_quick_summary, ram,
+                    getString(voicechatEnabled ? R.string.first_server_on : R.string.first_server_off)));
+            summary.setVisibility(View.VISIBLE);
+        }
+
+        if (btnWizardBack != null) btnWizardBack.setVisibility(View.GONE);
+        if (btnWizardNext != null) {
+            btnWizardNext.setText(R.string.btn_create_server);
+            btnWizardNext.setOnClickListener(v -> createServer());
+            btnWizardNext.setEnabled(false);
+            btnWizardNext.setAlpha(0.4f);
+        }
+        applyWizardStep();
+        if (etName != null) etName.requestFocus();
+    }
+
+    private void hideView(int id) {
+        android.view.View view = findViewById(id);
+        if (view != null) view.setVisibility(View.GONE);
     }
 
     private void enterImportMode() {
@@ -1575,6 +1707,7 @@ public class CreateServerActivity extends AppCompatActivity {
             if (updateDevJava != null) updateDevJava.run();
             updatePregenerationAvailability();
         }
+        if (quickSetup) updateWizardGate();
     }
 
     private List<String> fetchPaperMcVersions(String project) {
@@ -1889,9 +2022,15 @@ public class CreateServerActivity extends AppCompatActivity {
 
     private void updateWizardGate() {
         if (btnWizardNext == null) return;
-        boolean filled = wizardStep != 1 || wizardNameFilled();
-        boolean waited = android.os.SystemClock.elapsedRealtime() - wizardStepOpenedAt >= 3000;
-        boolean ready = filled && waited;
+        boolean ready;
+        if (quickSetup) {
+            // the auto path has no step gate, only the name and the loaded version matter
+            ready = wizardNameFilled() && selectedVersion != null;
+        } else {
+            boolean filled = wizardStep != 1 || wizardNameFilled();
+            boolean waited = android.os.SystemClock.elapsedRealtime() - wizardStepOpenedAt >= 3000;
+            ready = filled && waited;
+        }
         if (btnWizardNext.isEnabled() != ready) {
             btnWizardNext.setEnabled(ready);
             btnWizardNext.animate().alpha(ready ? 1f : 0.4f).setDuration(180).start();

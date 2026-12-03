@@ -613,6 +613,8 @@ public class SettingsActivity extends Activity {
                         // resetting these the first-open dialog never comes back
                         .putBoolean("tos_accepted_v3", false)
                         .putLong("accepted_tos_version_ts", 0L)
+                        .putBoolean("first_server_sheet_seen", false)
+                        .putInt("first_server_sheet_revision", 0)
                         .apply();
                 Toast.makeText(this, getString(eu.kodanetwork.mchost.R.string.tutorial_replay_hint), Toast.LENGTH_LONG).show();
             });
