@@ -64,7 +64,9 @@
     <string name="min_2">2 分钟</string>
     <string name="min_5">5 分钟</string>
     <string name="network_security">网络与安全</string>
+    <string name="network_alarm">网络警报</string>
     <string name="network_alarm_off">网络警报：关闭</string>
+    <string name="lobby_remote">大厅远程</string>
     <string name="lobby_remote_on">大厅远程：开启</string>
     <string name="beta_jni_off">测试：JNI 内置 JVM：关闭</string>
     <string name="twofa_disabled">双重认证：已禁用</string>
@@ -130,6 +132,7 @@
     <string name="support">支持</string>
     <string name="report_server">举报服务器</string>
     <string name="report_bug">报告错误</string>
+    <string name="my_tickets">我的工单</string>
     <string name="report_server_desc">举报违反服务条款的服务器。</string>
     <string name="report_bug_desc">在应用中发现了错误？请告诉我们！</string>
     <string name="server_subdomain">服务器子域名/ID</string>
@@ -440,6 +443,7 @@
     <string name="btn_create_database">创建数据库</string>
     <string name="new_server">新服务器</string>
     <string name="wizard_next">下一步</string>
+    <string name="wizard_first_hint">第一次使用？选择 Paper、建议的版本和 2 GB 内存。之后都可以修改。</string>
     <string name="wizard_back">返回</string>
     <string name="wizard_summary_label">摘要</string>
     <string name="security_game_label">安全与游戏</string>
@@ -486,6 +490,7 @@
     <string name="tap_to_change">点击更改</string>
     <string name="btn_create_server">创建服务器</string>
     <string name="preparing_java">正在准备Java...</string>
+    <string name="preparing_java_files">正在准备 Java...（%1$d 个文件）</string>
     <string name="err_server_create_cooldown">请等待 %1$d 秒后再创建新服务器。</string>
     <string name="err_server_limit_reached">您已达到 %1$d 个活跃服务器的限制。</string>
     <string name="err_wakeup_limit_reached">达到服务器限制。您最多可以同时运行 %1$d 个活跃服务器。请先休眠另一个服务器。</string>

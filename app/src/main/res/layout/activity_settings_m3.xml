@@ -224,30 +224,60 @@
                         android:layout_height="wrap_content"
                         app:dividerColor="?attr/colorOutlineVariant" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_haptics_toggle"
+                    <LinearLayout
+                        android:id="@+id/row_haptics"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
                         android:padding="16dp"
-                        android:text="Haptics: ON"
-                        android:textAlignment="viewStart"
-                        android:textColor="?attr/colorOnSurface"
-                        style="@style/Widget.Material3.Button.TextButton" />
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/haptic_feedback"
+                            android:textAppearance="?attr/textAppearanceBodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switch_haptics"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="false"
+                            android:focusable="false" />
+                    </LinearLayout>
 
                     <com.google.android.material.divider.MaterialDivider
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         app:dividerColor="?attr/colorOutlineVariant" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_animations_toggle"
+                    <LinearLayout
+                        android:id="@+id/row_animations"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
                         android:padding="16dp"
-                        android:text="Animations: ON"
-                        android:textAlignment="viewStart"
-                        android:textColor="?attr/colorOnSurface"
-                        style="@style/Widget.Material3.Button.TextButton" />
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="UI Animations"
+                            android:textAppearance="?attr/textAppearanceBodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switch_animations"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="false"
+                            android:focusable="false" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -424,30 +454,60 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
                     
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_network_alarm"
+                    <LinearLayout
+                        android:id="@+id/row_network_alarm"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
                         android:padding="16dp"
-                        android:text="Network Alarm"
-                        android:textAlignment="viewStart"
-                        android:textColor="?attr/colorOnSurface"
-                        style="@style/Widget.Material3.Button.TextButton" />
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/network_alarm"
+                            android:textAppearance="?attr/textAppearanceBodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switch_network_alarm"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="false"
+                            android:focusable="false" />
+                    </LinearLayout>
 
                     <com.google.android.material.divider.MaterialDivider
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         app:dividerColor="?attr/colorOutlineVariant" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_dev_termux"
+                    <LinearLayout
+                        android:id="@+id/row_lobby_remote"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
                         android:padding="16dp"
-                        android:text="Dev Termux"
-                        android:textAlignment="viewStart"
-                        android:textColor="?attr/colorOnSurface"
-                        style="@style/Widget.Material3.Button.TextButton" />
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/lobby_remote"
+                            android:textAppearance="?attr/textAppearanceBodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switch_lobby_remote"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="false"
+                            android:focusable="false" />
+                    </LinearLayout>
 
                     <com.google.android.material.divider.MaterialDivider
                         android:layout_width="match_parent"
@@ -725,7 +785,7 @@
                             style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="My Tickets"/>
+                            android:text="@string/my_tickets"/>
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

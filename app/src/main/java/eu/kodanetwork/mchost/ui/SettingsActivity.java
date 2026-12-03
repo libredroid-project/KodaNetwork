@@ -2184,23 +2184,9 @@ public class SettingsActivity extends Activity {
     }
 
     private void setupLobbyRemote() {
-        Button btn = findViewById(R.id.btn_dev_termux);
-        boolean on = prefs.getBoolean("lobby_remote_control", true);
-        updateLobbyRemoteBtn(btn, on);
-        
-        btn.setOnClickListener(v -> {
-            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
-            boolean current = prefs.getBoolean("lobby_remote_control", true);
-            prefs.edit().putBoolean("lobby_remote_control", !current).apply();
-            updateLobbyRemoteBtn(btn, !current);
-        });
-    }
-
-    private void updateLobbyRemoteBtn(Button btn, boolean on) {
-        btn.setAllCaps(false);
-        btn.setText(on ? "Lobby Remote: ON" : "Lobby Remote: OFF");
-        tintBtn(btn, on ? 0xFF00E676 : btnBgNormal(),
-                     on ? 0xFF000000 : btnTextNormal());
+        bindSwitchRow(R.id.row_lobby_remote, R.id.switch_lobby_remote,
+                "lobby_remote_control", true,
+                () -> eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80));
     }
 
     private void setupBetaJni() {
@@ -2888,8 +2874,6 @@ public class SettingsActivity extends Activity {
             int textCol = textPrimary();
             tintBtn((Button)findViewById(R.id.btn_2fa_toggle), btnBg, textCol);
             tintBtn((Button)findViewById(R.id.btn_2fa_set_password), btnBg, textCol);
-            tintBtn((Button)findViewById(R.id.btn_network_alarm), btnBg, textCol);
-            tintBtn((Button)findViewById(R.id.btn_dev_termux), btnBg, textCol);
             com.google.android.material.switchmaterial.SwitchMaterial legacySw =
                     findViewById(R.id.switch_legacy_mode);
             if (legacySw != null) legacySw.setTrackTintList(
@@ -3188,68 +3172,42 @@ public class SettingsActivity extends Activity {
         // the btn_lang_selector handles this
     }
 
-    private void setupHapticsOptions() {
-        Button btnToggle = findViewById(R.id.btn_haptics_toggle);
-        if (btnToggle == null) return;
-
-        updateHapticsUI(btnToggle);
-
-        btnToggle.setOnClickListener(v -> {
-            boolean current = prefs.getBoolean("haptics_enabled", true);
-            prefs.edit().putBoolean("haptics_enabled", !current).apply();
-            if (!current) eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
-            updateHapticsUI(btnToggle);
+    /**
+     * Boolean settings share one row+switch pattern. Text buttons with "ON"/"OFF"
+     * next to the real switches made the settings page look inconsistent.
+     */
+    private void bindSwitchRow(int rowId, int switchId, String prefKey, boolean defaultValue,
+                               Runnable onChanged) {
+        View row = findViewById(rowId);
+        com.google.android.material.switchmaterial.SwitchMaterial sw = findViewById(switchId);
+        if (row == null || sw == null) return;
+        sw.setChecked(prefs.getBoolean(prefKey, defaultValue));
+        row.setOnClickListener(v -> {
+            boolean next = !sw.isChecked();
+            sw.setChecked(next);
+            prefs.edit().putBoolean(prefKey, next).apply();
+            if (onChanged != null) onChanged.run();
         });
     }
 
-    private void updateHapticsUI(Button btn) {
-        boolean enabled = prefs.getBoolean("haptics_enabled", true);
-        btn.setText(enabled ? "Haptic Feedback: ON" : "Haptic Feedback: OFF");
-        tintBtn(btn, enabled ? 0xFF00E676 : btnBgNormal(),
-                     enabled ? 0xFF000000 : btnTextNormal());
+    private void setupHapticsOptions() {
+        bindSwitchRow(R.id.row_haptics, R.id.switch_haptics,
+                "haptics_enabled", true, () -> {
+                    if (prefs.getBoolean("haptics_enabled", true)) {
+                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
+                    }
+                });
     }
 
     private void setupAnimationOptions() {
-        Button btnToggle = findViewById(R.id.btn_animations_toggle);
-        if (btnToggle == null) return;
-
-        updateAnimationUI(btnToggle);
-
-        btnToggle.setOnClickListener(v -> {
-            boolean current = prefs.getBoolean("animations_enabled", true);
-            prefs.edit().putBoolean("animations_enabled", !current).apply();
-            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
-            updateAnimationUI(btnToggle);
-        });
-    }
-
-    private void updateAnimationUI(Button btn) {
-        boolean enabled = prefs.getBoolean("animations_enabled", true);
-        btn.setText(enabled ? "Animations: ON" : "Animations: OFF");
-        tintBtn(btn, enabled ? 0xFF00E676 : btnBgNormal(),
-                     enabled ? 0xFF000000 : btnTextNormal());
+        bindSwitchRow(R.id.row_animations, R.id.switch_animations,
+                "animations_enabled", true, null);
     }
 
     private void setupNetworkAlarmOptions() {
-        Button btnAlarm = findViewById(R.id.btn_network_alarm);
-        if (btnAlarm == null) return;
-
-        boolean on = prefs.getBoolean("network_alarm_enabled", false);
-        updateNetworkAlarmUI(btnAlarm, on);
-
-        btnAlarm.setOnClickListener(v -> {
-            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
-            boolean current = prefs.getBoolean("network_alarm_enabled", false);
-            prefs.edit().putBoolean("network_alarm_enabled", !current).apply();
-            updateNetworkAlarmUI(btnAlarm, !current);
-        });
-    }
-
-    private void updateNetworkAlarmUI(Button btn, boolean on) {
-        btn.setAllCaps(false);
-        btn.setText(on ? "Network Alarm: ON" : "Network Alarm: OFF");
-        tintBtn(btn, on ? 0xFFFF4444 : btnBgNormal(),
-                     on ? 0xFFFFFFFF : btnTextNormal());
+        bindSwitchRow(R.id.row_network_alarm, R.id.switch_network_alarm,
+                "network_alarm_enabled", false,
+                () -> eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80));
     }
 
     /**

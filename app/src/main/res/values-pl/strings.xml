@@ -64,7 +64,9 @@
     <string name="min_2">2 min</string>
     <string name="min_5">5 min</string>
     <string name="network_security">SIEĆ I BEZPIECZEŃSTWO</string>
+    <string name="network_alarm">Alarm sieciowy</string>
     <string name="network_alarm_off">Alarm sieciowy: WYŁ.</string>
+    <string name="lobby_remote">Zdalne lobby</string>
     <string name="lobby_remote_on">Zdalne lobby: WŁ.</string>
     <string name="beta_jni_off">Beta: wbudowane JVM (JNI): WYŁ.</string>
     <string name="twofa_disabled">Status 2FA: wyłączone</string>
@@ -128,6 +130,7 @@
     <string name="support">WSPARCIE</string>
     <string name="report_server">Zgłoś serwer</string>
     <string name="report_bug">Zgłoś błąd</string>
+    <string name="my_tickets">Moje zgłoszenia</string>
     <string name="report_server_desc">Zgłoś serwer za naruszenie naszych Warunków korzystania.</string>
     <string name="report_bug_desc">Znalazłeś błąd w aplikacji? Daj nam znać!</string>
     <string name="server_subdomain">Subdomena / ID serwera</string>
@@ -423,6 +426,7 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="btn_create_database">UTWÓRZ BAZĘ DANYCH</string>
     <string name="new_server">Nowy serwer</string>
     <string name="wizard_next">DALEJ</string>
+    <string name="wizard_first_hint">Pierwszy raz? Wybierz Paper, sugerowaną wersję i 2 GB RAM. Wszystko możesz zmienić później.</string>
     <string name="wizard_back">WSTECZ</string>
     <string name="wizard_summary_label">PODSUMOWANIE</string>
     <string name="security_game_label">BEZPIECZEŃSTWO I GRA</string>
@@ -469,6 +473,7 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="tap_to_change">Dotknij, aby zmienić</string>
     <string name="btn_create_server">Utwórz serwer</string>
     <string name="preparing_java">Przygotowywanie Javy...</string>
+    <string name="preparing_java_files">Przygotowywanie Javy... (%1$d plików)</string>
     <string name="pm_heal">Ulecz</string>
     <string name="pm_feed">Nakarm</string>
     <string name="pm_starve">Zagłodź</string>

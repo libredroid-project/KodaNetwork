@@ -62,13 +62,13 @@ public class StartOrchestrator {
             File jreDir = new File(context.getFilesDir(), "jre25");
             File javaBin = new File(jreDir, "bin/java");
             
-            if (callback != null) callback.onStep(Step.PREPARE, "Setting up...");
+            if (callback != null) callback.onStep(Step.PREPARE, context.getString(eu.kodanetwork.mchost.R.string.preparing_java));
             logStatic("JRE target dir: " + jreDir.getAbsolutePath());
             logStatic("Java binary path: " + javaBin.getAbsolutePath());
             logStatic("Java binary exists: " + javaBin.exists());
             
             if (!javaBin.exists()) {
-                if (callback != null) callback.onStep(Step.JAVA_INSTALL, "Setting up...");
+                if (callback != null) callback.onStep(Step.JAVA_INSTALL, context.getString(eu.kodanetwork.mchost.R.string.preparing_java));
                 
                 // clear the leftovers of the old PRoot and native root setup
                 File nativeRoot = new File(context.getFilesDir(), "native_root");
@@ -135,7 +135,8 @@ public class StartOrchestrator {
                         
                         // a progress ping every 100 files, this takes a while
                         if (fileCount % 100 == 0 && fileCount > 0) {
-                            if (callback != null) callback.onStep(Step.JAVA_INSTALL, "Setting up...");
+                            if (callback != null) callback.onStep(Step.JAVA_INSTALL,
+                                    context.getString(eu.kodanetwork.mchost.R.string.preparing_java_files, fileCount));
                         }
                     }
                 }
@@ -159,26 +160,10 @@ public class StartOrchestrator {
                 logStatic("Java binary size: " + javaBin.length() + ", executable: " + javaBin.canExecute());
             }
             
-            // pull the other Java runtimes (8, 17, 21) now, they are ready when asked
-            int[] additionalVersions = {8, 17, 21};
-            for (int ver : additionalVersions) {
-                if (!eu.kodanetwork.mchost.util.RuntimeManager.isRuntimeInstalled(context, ver)) {
-                    logStatic("Downloading Java " + ver + " runtime...");
-                    if (callback != null) callback.onStep(Step.JAVA_DOWNLOAD, "Downloading Java " + ver + "...");
-                    eu.kodanetwork.mchost.util.RuntimeManager.Result res = 
-                        eu.kodanetwork.mchost.util.RuntimeManager.ensureRuntimeSync(context, ver,
-                            (pct, msg) -> {
-                                if (callback != null) callback.onStep(Step.JAVA_DOWNLOAD, "Java " + ver + ": " + pct + "% (" + msg + ")");
-                            });
-                    if (res.success) {
-                        logStatic("Java " + ver + " installed successfully");
-                    } else {
-                        logStatic("Java " + ver + " download failed: " + res.failReason + " (will retry on-demand)");
-                    }
-                } else {
-                    logStatic("Java " + ver + " already installed, skipping");
-                }
-            }
+            // Java 8/17/21 are pulled lazily by KodaServerService when a server is started
+            // with that runtime. downloading them here blocked the whole New Server wizard
+            // behind a "Setting up..." overlay on first run.
+            logStatic("Additional Java runtimes stay lazy until a server needs them");
         } catch (java.io.FileNotFoundException e) {
             logStatic("CRITICAL: Asset file not found! " + e.getMessage());
             logStatic("Make sure jre25-android-arm64.tar.xz is in app/src/main/assets/");

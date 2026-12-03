@@ -77,7 +77,9 @@
     <string name="min_2">2 Min</string>
     <string name="min_5">5 Min</string>
     <string name="network_security">NETZWERK &amp; SICHERHEIT</string>
+    <string name="network_alarm">Netzwerk-Alarm</string>
     <string name="network_alarm_off">Netzwerk Alarm: AUS</string>
+    <string name="lobby_remote">Lobby Remote</string>
     <string name="lobby_remote_on">Lobby Remote: AN</string>
     <string name="beta_jni_off">Beta: JNI Embedded JVM: AUS</string>
     <string name="twofa_disabled">2FA Status: Deaktiviert</string>
@@ -124,6 +126,7 @@
     <string name="support">SUPPORT</string>
     <string name="report_server">Server melden</string>
     <string name="report_bug">Bug melden</string>
+    <string name="my_tickets">Meine Tickets</string>
     <string name="report_server_desc">Melde einen Server, der gegen unsere Nutzungsbedingungen verstößt.</string>
     <string name="report_bug_desc">Hast du einen Fehler in der App gefunden? Lass es uns wissen!</string>
     <string name="server_subdomain">Server Subdomain/ID</string>
@@ -419,6 +422,7 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="btn_create_database">DATENBANK ERSTELLEN</string>
     <string name="new_server">Neuer Server</string>
     <string name="wizard_next">WEITER</string>
+    <string name="wizard_first_hint">Zum ersten Mal? Nimm Paper, die vorgeschlagene Version und 2 GB RAM. Alles lässt sich später ändern.</string>
     <string name="wizard_back">ZURÜCK</string>
     <string name="wizard_summary_label">ZUSAMMENFASSUNG</string>
     <string name="security_game_label">SICHERHEIT &amp; SPIEL</string>
@@ -465,6 +469,7 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="tap_to_change">Tippen zum Ändern</string>
     <string name="btn_create_server">Server erstellen</string>
     <string name="preparing_java">Java wird vorbereitet...</string>
+    <string name="preparing_java_files">Java wird vorbereitet... (%1$d Dateien)</string>
     <string name="pm_feed">Füttern</string>
     <string name="pm_heal">Heilen</string>
     <string name="pm_starve">Hunger</string>
