@@ -467,6 +467,8 @@
     <string name="first_server_name_error">请输入至少 2 个字符。</string>
     <string name="first_server_create">创建服务器</string>
     <string name="first_server_create_action">创建</string>
+    <string name="dev_reset_first_server">显示一次首次服务器帮助</string>
+    <string name="dev_reset_first_server_done">首次服务器帮助将在新建服务器时显示一次，即使已有服务器。</string>
     <string name="first_server_on">开启</string>
     <string name="first_server_off">关闭</string>
     <string name="auto_status_title">自动设置</string>

@@ -450,6 +450,8 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="first_server_name_error">Wpisz co najmniej 2 znaki.</string>
     <string name="first_server_create">Utwórz serwer</string>
     <string name="first_server_create_action">Utwórz</string>
+    <string name="dev_reset_first_server">Pokaż pomoc dla pierwszego serwera raz</string>
+    <string name="dev_reset_first_server_done">Pomoc dla pierwszego serwera pojawi się raz przy New Server, nawet gdy są serwery.</string>
     <string name="first_server_on">wł.</string>
     <string name="first_server_off">wył.</string>
     <string name="auto_status_title">Auto-konfiguracja</string>

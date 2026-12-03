@@ -614,9 +614,24 @@ public class SettingsActivity extends Activity {
                         .putBoolean("tos_accepted_v3", false)
                         .putLong("accepted_tos_version_ts", 0L)
                         .putBoolean("first_server_sheet_seen", false)
+                        .putBoolean("first_server_force_show", false)
                         .putInt("first_server_sheet_revision", 0)
                         .apply();
                 Toast.makeText(this, getString(eu.kodanetwork.mchost.R.string.tutorial_replay_hint), Toast.LENGTH_LONG).show();
+            });
+        }
+
+        Button btnResetFirstServer = findViewById(R.id.btn_dev_reset_first_server);
+        if (btnResetFirstServer != null) {
+            btnResetFirstServer.setOnClickListener(v -> {
+                eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 50);
+                prefs.edit()
+                        .putBoolean("first_server_sheet_seen", false)
+                        .putBoolean("first_server_force_show", true)
+                        .putInt("first_server_sheet_revision", 0)
+                        .apply();
+                Toast.makeText(this, getString(eu.kodanetwork.mchost.R.string.dev_reset_first_server_done),
+                        Toast.LENGTH_LONG).show();
             });
         }
 

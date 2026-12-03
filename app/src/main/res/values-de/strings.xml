@@ -446,6 +446,8 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="first_server_name_error">Bitte mindestens 2 Zeichen eingeben.</string>
     <string name="first_server_create">Server erstellen</string>
     <string name="first_server_create_action">Erstellen</string>
+    <string name="dev_reset_first_server">Erststart-Hilfe einmal anzeigen</string>
+    <string name="dev_reset_first_server_done">Die Erststart-Hilfe erscheint einmal bei New Server, auch wenn Server vorhanden sind.</string>
     <string name="first_server_on">an</string>
     <string name="first_server_off">aus</string>
     <string name="auto_status_title">Auto-Setup</string>

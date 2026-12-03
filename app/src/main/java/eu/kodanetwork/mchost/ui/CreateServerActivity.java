@@ -615,7 +615,17 @@ public class CreateServerActivity extends AppCompatActivity {
      */
     private void maybeShowFirstServerSheet() {
         android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
-        if (prefs.getInt("first_server_sheet_revision", 0) >= 4) return;
+        final boolean forceShow = prefs.getBoolean("first_server_force_show", false);
+        // only a device without any server gets the beginner flow, unless the developer
+        // button asked for exactly one more run
+        if (!forceShow && !eu.kodanetwork.mchost.model.ServerRepo.get(this).all().isEmpty()) {
+            markFirstServerSeen();
+            return;
+        }
+        if (!forceShow && prefs.getInt("first_server_sheet_revision", 0) >= 4) return;
+        if (forceShow) {
+            prefs.edit().putBoolean("first_server_force_show", false).apply();
+        }
 
         showAutoStatus(getString(R.string.auto_status_wait));
         final eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
@@ -675,6 +685,7 @@ public class CreateServerActivity extends AppCompatActivity {
     private void markFirstServerSeen() {
         eu.kodanetwork.mchost.App.getPrefs(this).edit()
                 .putBoolean("first_server_sheet_seen", true)
+                .putBoolean("first_server_force_show", false)
                 .putInt("first_server_sheet_revision", 4)
                 .apply();
     }
