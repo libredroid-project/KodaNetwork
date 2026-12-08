@@ -1578,6 +1578,21 @@ public class KodaServerService extends Service {
                 }
             }
 
+            // the embedded JVM reads this file as the full program arguments. Paper-like
+            // servers need the Koda core plugin, Forge and Vanilla reject that option.
+            boolean pluginServer = srv.getType() == ServerInstance.Type.PAPER
+                    || srv.getType() == ServerInstance.Type.PURPUR
+                    || srv.getType() == ServerInstance.Type.FOLIA;
+            if (progArgsFile.length() == 0) {
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(progArgsFile)) {
+                    fos.write("--nogui\n".getBytes());
+                    if (pluginServer) {
+                        fos.write("--add-plugin\n".getBytes());
+                        fos.write(".sys/koda_core.jar\n".getBytes());
+                    }
+                } catch (Exception ignored) {}
+            }
+
             if (usingX86Jre) {
                 // Java4Shell (CVE-2026-114938): the NDK x86_64 JRE is Java 21
                 // from 2023 and predates the fix. ARM64 is not affected.
@@ -2034,6 +2049,10 @@ public class KodaServerService extends Service {
                               "  tail -f " + inFifo + " | sh -c 'echo $$ > server.pid; exec " + baseCmd + "-jar \"$REAL_JAR\" nogui' &\n" +
                               "  wait\n" +
                               "fi\n";
+                } else if (srv.getType() == ServerInstance.Type.PAPER
+                        || srv.getType() == ServerInstance.Type.PURPUR
+                        || srv.getType() == ServerInstance.Type.FOLIA) {
+                    script += "tail -f " + inFifo + " | sh -c 'echo $$ > server.pid; exec " + baseCmd + "-jar \"" + jar.getAbsolutePath() + "\" nogui --add-plugin=.sys/koda_core.jar' &\nwait\n";
                 } else {
                     script += "tail -f " + inFifo + " | sh -c 'echo $$ > server.pid; exec " + baseCmd + "-jar \"" + jar.getAbsolutePath() + "\" nogui' &\nwait\n";
                 }

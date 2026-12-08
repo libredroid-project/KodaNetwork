@@ -340,13 +340,11 @@ Java_eu_kodanetwork_mchost_service_IsolatedJvmService_startEmbeddedJvmNative(
         jstring arg1 = vmEnv->NewStringUTF("--nogui");
         vmEnv->SetObjectArrayElement(args, 0, arg1);
     } else {
-        args = vmEnv->NewObjectArray(3, stringClass, nullptr);
+        // Paper and Forge only get nogui. --add-plugin is a Paper launcher idea and
+        // ModLauncher rejects it on Forge 1.16.5 before the server can start.
+        args = vmEnv->NewObjectArray(1, stringClass, nullptr);
         jstring arg1 = vmEnv->NewStringUTF("--nogui");
-        jstring arg2 = vmEnv->NewStringUTF("--add-plugin");
-        jstring arg3 = vmEnv->NewStringUTF(".sys/koda_core.jar");
         vmEnv->SetObjectArrayElement(args, 0, arg1);
-        vmEnv->SetObjectArrayElement(args, 1, arg2);
-        vmEnv->SetObjectArrayElement(args, 2, arg3);
     }
     
     vmEnv->CallStaticVoidMethod(mainClass, mainMethod, args);
