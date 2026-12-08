@@ -333,6 +333,9 @@ public final class McpInstructions {
                 + "5. If a tool returns isError, report it; do not retry blindly.\n"
                 + "6. Do not change server-port, online-mode, whitelist or level-name without explaining the lockout or world risk and getting explicit confirmation.\n"
                 + "7. Backups are managed by the KodaHosting app. Do not claim to have created a backup.\n"
+                + "8. KodaDash also exists as a mod for Forge 1.16.5/1.20.1, Fabric 1.20.1 and NeoForge 1.21.1. The mods expose the same local API; their token and stats live in config/kodadash/config.json and config/kodadash/stats.json, the Paper plugin keeps plugins/KodaDash/config.yml and stats.json.\n"
+                + "9. Java facts: 1.16.5 needs Java 8, 1.17-1.20.4 needs 17, 1.20.5+/1.21 needs 21, calendar 26.x needs 25. Never suggest Java 8 for 1.20.1 or newer.\n"
+                + "10. Paper/Purpur/Folia get --add-plugin .sys/koda_core.jar; Forge, NeoForge and Vanilla must only get --nogui. An UnrecognizedOptionException for add-plugin on Forge means the app or an old start script is outdated, not that Java is wrong. Run-script, mod/plugin, server.properties, firewall and port changes are always manual and need explicit confirmation.\n"
                 + "\n"
                 + "The server enforces rule 1. The other rules are policy for you.";
     }

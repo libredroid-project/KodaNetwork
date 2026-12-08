@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) 2026 KodaHosting
+
+  This file is part of KodaHosting (KodaNetwork).
+  KodaHosting is free software: you can redistribute it and/or modify it under the
+  terms of the GNU General Public License as published by the Free Software
+  Foundation, version 3 of the License.
+
+  KodaHosting is distributed in the hope that it will be useful, but WITHOUT ANY
+  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+  PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License along with
+  KodaHosting. If not, see <https://www.gnu.org/licenses/>.
+
+  SPDX-FileCopyrightText: 2026 KodaHosting
+  SPDX-License-Identifier: GPL-3.0-only
+-->
+<!-- the fill is a soft amber gradient, not a flat orange block. the bright end
+     lands on the leading edge, so the progress front stays visible while it grows. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#F2241C18"/>
+            <corners android:topLeftRadius="18dp" android:topRightRadius="18dp"
+                android:bottomLeftRadius="0dp" android:bottomRightRadius="0dp"/>
+        </shape>
+    </item>
+    <item>
+        <clip android:gravity="left|center_vertical">
+            <shape android:shape="rectangle">
+                <gradient
+                    android:type="linear"
+                    android:angle="0"
+                    android:startColor="#00FF6B00"
+                    android:centerColor="#33FF8C38"
+                    android:endColor="#80FFC07A"/>
+                <corners android:topLeftRadius="18dp" android:topRightRadius="0dp"
+                    android:bottomLeftRadius="0dp" android:bottomRightRadius="0dp"/>
+            </shape>
+        </clip>
+    </item>
+</layer-list>

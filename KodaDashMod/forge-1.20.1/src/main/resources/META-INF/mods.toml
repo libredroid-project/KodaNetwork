@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="GPL-3.0-only"
+issueTrackerURL="https://github.com/libredroid-project/KodaHosting/issues"
+
+[[mods]]
+modId="kodadash"
+version="${version}"
+displayName="KodaDash"
+authors="KodaHosting"
+description='''
+Secure remote dashboard and console for KodaHosting servers.
+'''
+
+[[dependencies.kodadash]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="SERVER"
+
+[[dependencies.kodadash]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20,1.21)"
+    ordering="NONE"
+    side="SERVER"

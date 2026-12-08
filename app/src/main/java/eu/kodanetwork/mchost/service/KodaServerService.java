@@ -2635,6 +2635,36 @@ public class KodaServerService extends Service {
         }
     }
 
+    /**
+     * Forge 1.16.x gets the KodaDash mod from the app assets. It starts the same local
+     * dashboard API as the Paper plugin, so console completion, files and status keep working.
+     */
+    private void installKodaDashMod(ServerInstance srv) {
+        String version = srv.getVersion() == null ? "" : srv.getVersion();
+        String asset = null;
+        if (srv.getType() == ServerInstance.Type.FORGE) {
+            if (version.startsWith("1.16")) asset = "kodadash-forge-1.16.5.jar";
+            else if (version.startsWith("1.20.1")) asset = "kodadash-forge-1.20.1.jar";
+        } else if (srv.getType() == ServerInstance.Type.FABRIC) {
+            if (version.startsWith("1.20.1")) asset = "kodadash-fabric-1.20.1.jar";
+        } else if (srv.getType() == ServerInstance.Type.NEOFORGE) {
+            if (version.startsWith("1.21")) asset = "kodadash-neoforge-1.21.1.jar";
+        }
+        if (asset == null) return;
+        File modsDir = new File(srv.getServerDir(), "mods");
+        modsDir.mkdirs();
+        File target = new File(modsDir, asset);
+        try (InputStream is = getAssets().open(asset);
+             java.io.FileOutputStream os = new java.io.FileOutputStream(target)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = is.read(buffer)) != -1) os.write(buffer, 0, read);
+            Log.i(TAG, "KodaDash mod installed");
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to extract the KodaDash mod", e);
+        }
+    }
+
     /** true when a chunky jar sits in that folder. */
     private boolean hasChunky(java.io.File dir) {
         java.io.File[] files = dir.listFiles();
@@ -2810,9 +2840,19 @@ public class KodaServerService extends Service {
      * @return true when the value was fresh (then no console command is needed)
      */
     private boolean readTpsFromKodadash(ServerInstance srv) {
-        if (!srv.isKodadashSupport()) return false;
+        boolean forgeMod = (srv.getType() == ServerInstance.Type.FORGE
+                && srv.getVersion() != null
+                && (srv.getVersion().startsWith("1.16") || srv.getVersion().startsWith("1.20.1")))
+                || (srv.getType() == ServerInstance.Type.FABRIC
+                && srv.getVersion() != null && srv.getVersion().startsWith("1.20.1"))
+                || (srv.getType() == ServerInstance.Type.NEOFORGE
+                && srv.getVersion() != null && srv.getVersion().startsWith("1.21"));
+        if (!srv.isKodadashSupport() && !forgeMod) return false;
         try {
             java.io.File file = new java.io.File(srv.getServerDir(), "plugins/KodaDash/stats.json");
+            if (!file.isFile() || System.currentTimeMillis() - file.lastModified() > 60000L) {
+                file = new java.io.File(srv.getServerDir(), "config/kodadash/stats.json");
+            }
             if (!file.isFile() || System.currentTimeMillis() - file.lastModified() > 60000L) return false;
 
             StringBuilder sb = new StringBuilder();
@@ -3898,6 +3938,9 @@ public class KodaServerService extends Service {
         // koda transfer: same jobs, same map file, one build per loader
         installTransferMod(srv);
 
+        // the KodaDash mod is the modded twin of the dashboard plugin
+        installKodaDashMod(srv);
+
         // chunky has to be in the folder before the server boots: a plugin that arrives while
         // it runs is never loaded, which is exactly why "chunky start" did nothing
         if (srv.isPregenerate() && !srv.isPregenerateDone()) {
@@ -4572,8 +4615,16 @@ public class KodaServerService extends Service {
             info.put("updatedAt", now);
 
             for (ServerInstance srv : ServerRepo.get(this).all()) {
-                if (!srv.isKodadashSupport()) continue;
-                java.io.File folder = new java.io.File(srv.getServerDir(), "plugins/KodaDash");
+                boolean forgeMod = (srv.getType() == ServerInstance.Type.FORGE
+                        && srv.getVersion() != null
+                        && (srv.getVersion().startsWith("1.16") || srv.getVersion().startsWith("1.20.1")))
+                        || (srv.getType() == ServerInstance.Type.FABRIC
+                        && srv.getVersion() != null && srv.getVersion().startsWith("1.20.1"))
+                        || (srv.getType() == ServerInstance.Type.NEOFORGE
+                        && srv.getVersion() != null && srv.getVersion().startsWith("1.21"));
+                if (!srv.isKodadashSupport() && !forgeMod) continue;
+                java.io.File folder = new java.io.File(srv.getServerDir(),
+                        forgeMod ? "config/kodadash" : "plugins/KodaDash");
                 if (!folder.exists() && !folder.mkdirs()) continue;
                 write(new java.io.File(folder, "device-info.json"), info.toString());
 

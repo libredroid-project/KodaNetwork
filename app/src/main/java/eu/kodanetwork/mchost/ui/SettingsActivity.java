@@ -2071,8 +2071,16 @@ public class SettingsActivity extends Activity {
         Button btnReportBug = findViewById(R.id.btn_report_bug);
         Button btnReportServer = findViewById(R.id.btn_report_server);
         Button btnMyTickets = findViewById(R.id.btn_my_tickets);
+        Button btnAskAi = findViewById(R.id.btn_ask_ai_help);
         View tvLoginWarning = findViewById(R.id.tv_support_login_warning);
         View llButtons = findViewById(R.id.ll_support_buttons);
+
+        if (btnAskAi != null) {
+            btnAskAi.setOnClickListener(v -> {
+                eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 30);
+                AiHelpSheet.show(this, null, null, null);
+            });
+        }
 
         if (!eu.kodanetwork.mchost.network.supabase.SupabaseAuth.isLoggedIn(this)) {
             if (tvLoginWarning != null) tvLoginWarning.setVisibility(View.VISIBLE);

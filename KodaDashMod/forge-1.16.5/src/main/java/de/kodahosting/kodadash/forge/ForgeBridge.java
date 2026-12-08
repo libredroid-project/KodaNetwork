@@ -89,6 +89,19 @@ public final class ForgeBridge {
         return json;
     }
 
+    /** the companion app reads this file for the server card, same shape as the plugin. */
+    public void writeStats() {
+        try {
+            JsonObject json = status();
+            json.addProperty("updatedAt", System.currentTimeMillis());
+            File target = new File(dataDirectory(), "stats.json");
+            java.nio.file.Files.write(target.toPath(),
+                    json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Throwable ignored) {
+            // best effort, the dashboard falls back to the API values
+        }
+    }
+
     public JsonArray players() {
         JsonArray array = new JsonArray();
         for (ServerPlayerEntity player : server.getPlayerList().getPlayers()) {

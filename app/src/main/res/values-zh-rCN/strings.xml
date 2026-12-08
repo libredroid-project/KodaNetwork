@@ -770,6 +770,23 @@
     <string name="ai_consent_title">将数据发送给 AI？</string>
     <string name="ai_consent_message">为了分析此次崩溃，最后的日志行和设备信息（型号、内存、Android 版本）将被发送到 OpenRouter，并通过多种 AI 模型（包括 Nemotron、MiniMax 和 Gemma）处理。仅在你点击“询问 AI”时发生，每天限 10 次请求。详情：https://host.kodanetwork.eu/privacy.html</string>
     <string name="ai_consent_agree">同意并询问</string>
+    <string name="ai_more_help">我需要更多帮助</string>
+    <string name="ai_help_title">Koda AI 帮助</string>
+    <string name="ai_help_hint">崩溃、Java、Bedrock、KodaDash、文件和法律页面。</string>
+    <string name="ai_help_hint_input">询问 Koda AI…</string>
+    <string name="ai_help_typing">Koda AI 正在输入…</string>
+    <string name="ai_help_greeting">你好，我是 Koda AI。可以询问服务器、Java、Bedrock、KodaDash、文件或法律问题。</string>
+    <string name="ai_help_greeting_crash">我能看到崩溃详情。你需要什么帮助？</string>
+    <string name="ai_help_human">人工支持</string>
+    <string name="ai_help_human_confirm">现在创建真实工单？AI 对话会附上。</string>
+    <string name="ai_help_escalate">我无法继续帮助你。正在转接人工支持。</string>
+    <string name="ai_help_ticket_created">工单已创建。人工支持可以看到 AI 对话。</string>
+    <string name="ai_help_ticket_failed">无法创建工单。请使用 Report Bug。</string>
+    <string name="ai_fix_remove_add_plugin">移除 --add-plugin</string>
+    <string name="ai_fix_remove_add_plugin_warning">这会修改启动脚本。Forge、NeoForge 和 Vanilla 不支持 --add-plugin。Paper、Purpur 和 Folia 需要它，所以仅用于模组服务器。</string>
+    <string name="ai_fix_remove_add_plugin_confirm">移除</string>
+    <string name="ai_fix_remove_add_plugin_done">已从启动脚本移除 --add-plugin。</string>
+    <string name="ai_fix_remove_add_plugin_failed">无法修改启动脚本。</string>
 
     <!-- praetor recovery: a reinstall still finds the cloud servers through the HWID -->
     <string name="praetor_recovery_message">此安装仍在云端保留 %1$d 个服务器：&#10;%2$s&#10;&#10;你还有服务器文件吗（例如备份 ZIP）？</string>
@@ -1464,6 +1481,26 @@
     <string name="chat_login_needed">提交工单需要先登录账号。</string>
     <string name="chat_request_close">请求关闭</string>
     <string name="chat_request_close_sent">关闭请求已发送</string>
+    <string name="chat_more_actions">更多操作</string>
+    <string name="chat_edited">已编辑</string>
+    <string name="chat_copy">复制</string>
+    <string name="chat_edit">编辑</string>
+    <string name="chat_delete_for_me">为我删除</string>
+    <string name="chat_message_actions">消息</string>
+    <string name="chat_copied">已复制</string>
+    <string name="chat_edit_title">编辑消息</string>
+    <string name="chat_save">保存</string>
+    <string name="chat_view_once">仅看一次</string>
+    <string name="chat_pick_photo">照片</string>
+    <string name="chat_pick_gallery">图库</string>
+    <string name="chat_pick_video">视频</string>
+    <string name="chat_pick_file">文件</string>
+    <string name="chat_pick_log">服务器日志</string>
+    <string name="chat_file_too_large">文件最大 5 MB</string>
+    <string name="chat_file_type">不支持此文件类型</string>
+    <string name="chat_slow_down">请稍等</string>
+    <string name="chat_no_servers">此设备上没有服务器</string>
+    <string name="chat_no_log">此服务器还没有日志</string>
     <string name="chat_photo_close">关闭</string>
     <string name="chat_photo_save">保存到下载</string>
     <string name="chat_photo_saved">已保存到下载</string>
@@ -1922,4 +1959,12 @@
     <string name="website_debug_log">调试日志</string>
     <string name="website_donate">捐赠</string>
     <string name="website_more">更多</string>
+    <string name="attach_perm_title">照片和文件</string>
+    <string name="attach_perm_message">要把截图、日志或文件附加到工单，Koda 需要读取你的照片和下载内容。只有在你点击发送后才会上传。</string>
+    <string name="attach_perm_allow">允许</string>
+    <string name="attach_perm_later">暂不</string>
+    <string name="attach_perm_settings">打开设置</string>
+    <string name="attach_viewer_error">无法打开此文件</string>
+    <string name="attach_viewer_loading">加载中…</string>
+    <string name="chat_browse_files">浏览文件…</string>
 </resources>

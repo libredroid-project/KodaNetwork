@@ -33,6 +33,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -326,6 +329,14 @@
             android:exported="false"
             
             android:windowSoftInputMode="adjustResize"/>
+
+        <activity android:name=".ui.AiHelpActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"/>
+
+        <activity android:name=".ui.AttachmentViewerActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize"/>
             
         <activity android:name=".ui.UpdateServerActivity"
             android:exported="false"

@@ -29,7 +29,23 @@ import { adminClient, jsonError, verifyDeviceToken } from "../_shared/deviceAuth
 // photos are downscaled client side (max 1440px jpeg), so a small window is
 // plenty. the bucket's own mime/size limits are the hard stop behind this.
 const MAX_UPLOADS_PER_MINUTE = 10;
-const ALLOWED: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png" };
+// keep the public bucket boring on purpose: images, short videos, logs and pdf.
+// no archives or executables, an attachment URL is public and must not become a file host.
+const ALLOWED: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "video/mp4": "mp4",
+  "video/quicktime": "mov",
+  "video/webm": "webm",
+  "text/plain": "txt",
+  "application/pdf": "pdf",
+  "application/zip": "zip",
+  "application/java-archive": "jar",
+  "application/gzip": "gz",
+  "application/json": "json",
+  "application/xml": "xml",
+};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

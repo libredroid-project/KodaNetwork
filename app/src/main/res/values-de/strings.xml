@@ -800,6 +800,23 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="ai_consent_title">Daten an KI senden?</string>
     <string name="ai_consent_message">Zur Crash-Analyse werden die letzten Log-Zeilen und Geräteinfos (Modell, RAM, Android-Version) an OpenRouter gesendet, der die Anfrage ueber verschiedene KI-Modelle leitet (u.a. Nemotron, MiniMax und Gemma). Das passiert nur beim Tippen auf KI fragen und ist auf 10 Anfragen pro Tag begrenzt. Details: https://host.kodanetwork.eu/privacy.html</string>
     <string name="ai_consent_agree">Zustimmen und fragen</string>
+    <string name="ai_more_help">Ich brauche mehr Hilfe</string>
+    <string name="ai_help_title">Hilfe von Koda AI</string>
+    <string name="ai_help_hint">Abstürze, Java, Bedrock, KodaDash, Dateien und rechtliche Seiten.</string>
+    <string name="ai_help_hint_input">Frag Koda AI…</string>
+    <string name="ai_help_typing">Koda AI schreibt…</string>
+    <string name="ai_help_greeting">Hi, ich bin Koda AI. Frag mich zu deinem Server, Java, Bedrock, KodaDash, Dateien oder rechtlichen Fragen.</string>
+    <string name="ai_help_greeting_crash">Ich sehe die Absturzdaten. Wobei brauchst du Hilfe?</string>
+    <string name="ai_help_human">Menschlicher Support</string>
+    <string name="ai_help_human_confirm">Jetzt ein echtes Support-Ticket öffnen? Der AI-Chat wird angehängt.</string>
+    <string name="ai_help_escalate">Ich kann dir nicht weiterhelfen. Ich leite dich an den menschlichen Support weiter.</string>
+    <string name="ai_help_ticket_created">Ticket erstellt. Der menschliche Support sieht den AI-Chat.</string>
+    <string name="ai_help_ticket_failed">Ticket konnte nicht geöffnet werden. Bitte nutze Report Bug.</string>
+    <string name="ai_fix_remove_add_plugin">--add-plugin entfernen</string>
+    <string name="ai_fix_remove_add_plugin_warning">Das ändert das Startskript. Forge, NeoForge und Vanilla lehnen --add-plugin ab. Paper, Purpur und Folia brauchen es, daher nur für Modded-Server.</string>
+    <string name="ai_fix_remove_add_plugin_confirm">Entfernen</string>
+    <string name="ai_fix_remove_add_plugin_done">--add-plugin wurde aus dem Startskript entfernt.</string>
+    <string name="ai_fix_remove_add_plugin_failed">Das Startskript konnte nicht geändert werden.</string>
 
     <!-- praetor recovery: a reinstall still finds the cloud servers through the HWID -->
     <string name="praetor_recovery_message">Diese Installation hat noch %1$d Server in der Cloud:&#10;%2$s&#10;&#10;Hast du die Server-Dateien noch (z.B. ein Backup-ZIP)?</string>
@@ -1495,6 +1512,26 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="chat_login_needed">Für Tickets brauchst du ein angemeldetes Konto, damit wir wissen, wer fragt.</string>
     <string name="chat_request_close">Schliessen wunschen</string>
     <string name="chat_request_close_sent">Schliessen-Wunsch gesendet</string>
+    <string name="chat_more_actions">Weitere Aktionen</string>
+    <string name="chat_edited">bearbeitet</string>
+    <string name="chat_copy">Kopieren</string>
+    <string name="chat_edit">Bearbeiten</string>
+    <string name="chat_delete_for_me">Für mich löschen</string>
+    <string name="chat_message_actions">Nachricht</string>
+    <string name="chat_copied">Kopiert</string>
+    <string name="chat_edit_title">Nachricht bearbeiten</string>
+    <string name="chat_save">Speichern</string>
+    <string name="chat_view_once">Einmal ansehen</string>
+    <string name="chat_pick_photo">Foto</string>
+    <string name="chat_pick_gallery">Galerie</string>
+    <string name="chat_pick_video">Video</string>
+    <string name="chat_pick_file">Datei</string>
+    <string name="chat_pick_log">Server-Log</string>
+    <string name="chat_file_too_large">Dateien bis 5 MB</string>
+    <string name="chat_file_type">Dieser Dateityp wird nicht unterstützt</string>
+    <string name="chat_slow_down">Einen Moment bitte</string>
+    <string name="chat_no_servers">Keine Server auf diesem Gerät</string>
+    <string name="chat_no_log">Dieser Server hat noch kein Log</string>
     <string name="chat_photo_close">Schliessen</string>
     <string name="chat_photo_save">In Downloads speichern</string>
     <string name="chat_photo_saved">In Downloads gespeichert</string>
@@ -1954,4 +1991,12 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="website_debug_log">Debug-Log</string>
     <string name="website_donate">Spenden</string>
     <string name="website_more">Mehr</string>
+    <string name="attach_perm_title">Fotos und Dateien</string>
+    <string name="attach_perm_message">Um Screenshots, Logs oder Dateien an ein Ticket zu hängen, muss Koda deine Fotos und Downloads lesen dürfen. Nichts wird hochgeladen, bevor du auf Senden tippst.</string>
+    <string name="attach_perm_allow">Erlauben</string>
+    <string name="attach_perm_later">Nicht jetzt</string>
+    <string name="attach_perm_settings">Einstellungen öffnen</string>
+    <string name="attach_viewer_error">Diese Datei konnte nicht geöffnet werden</string>
+    <string name="attach_viewer_loading">Lädt…</string>
+    <string name="chat_browse_files">Dateien durchsuchen…</string>
 </resources>

@@ -27,6 +27,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
@@ -71,11 +73,17 @@ public class WelcomeActivity extends AppCompatActivity {
     private JSONObject pendingZipServer;
     private List<JSONObject> imported = new ArrayList<>();
 
+    private ActivityResultLauncher<String[]> setupMediaLauncher;
+    private boolean setupPermissionPromptShown;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Material3ThemeHelper.applyTheme(this);
         setContentView(R.layout.activity_welcome);
+        setupMediaLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestMultiplePermissions(),
+                result -> startMainNow());
 
         setupWelcomeStep();
         setupLegalStep();
@@ -604,6 +612,27 @@ public class WelcomeActivity extends AppCompatActivity {
     }
 
     private void finishSetup() {
+        android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
+        boolean asked = prefs.getBoolean("attach_perm_setup_done", false);
+        if (!asked && !hasMediaPermission()) {
+            setupPermissionPromptShown = true;
+            prefs.edit().putBoolean("attach_perm_setup_done", true).apply();
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle(getString(R.string.attach_perm_title))
+                    .setMessage(getString(R.string.attach_perm_message))
+                    .setPositiveButton(getString(R.string.attach_perm_allow),
+                            (d, w) -> setupMediaLauncher.launch(mediaPermissionArray()))
+                    .setNegativeButton(getString(R.string.attach_perm_later),
+                            (d, w) -> startMainNow())
+                    .setCancelable(false)
+                    .show();
+            return;
+        }
+        startMainNow();
+    }
+
+    private void startMainNow() {
+        if (isFinishing()) return;
         eu.kodanetwork.mchost.App.getPrefs(this).edit()
                 .putBoolean("onboarding_v2_done", true)
                 .putBoolean("tutorial_completed_v2", true)
@@ -612,6 +641,32 @@ public class WelcomeActivity extends AppCompatActivity {
                 .apply();
         startActivity(new Intent(this, MainActivity.class));
         finish();
+    }
+
+    private boolean hasMediaPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            return checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    || checkSelfPermission(android.Manifest.permission.READ_MEDIA_VIDEO)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        }
+        return checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    private String[] mediaPermissionArray() {
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            return new String[]{
+                    android.Manifest.permission.READ_MEDIA_IMAGES,
+                    android.Manifest.permission.READ_MEDIA_VIDEO,
+                    android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED};
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            return new String[]{
+                    android.Manifest.permission.READ_MEDIA_IMAGES,
+                    android.Manifest.permission.READ_MEDIA_VIDEO};
+        }
+        return new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE};
     }
 
     // ---------------------------------------------------------------- onResume bridge

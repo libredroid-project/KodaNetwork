@@ -25,6 +25,10 @@ import net.minecraftforge.fml.event.server.FMLServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
 /**
  * Forge entry point. The dashboard follows the server lifecycle: it starts after the
  * server is ready and stops before the process goes down.
@@ -34,6 +38,7 @@ public final class KodaDashForge {
     public static final String MODID = "kodadash";
 
     private DashHttpServer dashboard;
+    private ScheduledExecutorService statsTimer;
 
     public KodaDashForge() {
         MinecraftForge.EVENT_BUS.register(this);
@@ -42,12 +47,20 @@ public final class KodaDashForge {
     @SubscribeEvent
     public void onServerStarted(FMLServerStartedEvent event) {
         MinecraftServer server = event.getServer();
-        dashboard = new DashHttpServer(new ForgeBridge(server));
+        ForgeBridge bridge = new ForgeBridge(server);
+        dashboard = new DashHttpServer(bridge);
         dashboard.start();
+
+        statsTimer = Executors.newSingleThreadScheduledExecutor();
+        statsTimer.scheduleAtFixedRate(() -> bridge.writeStats(), 10, 10, TimeUnit.SECONDS);
     }
 
     @SubscribeEvent
     public void onServerStopping(FMLServerStoppingEvent event) {
+        if (statsTimer != null) {
+            statsTimer.shutdownNow();
+            statsTimer = null;
+        }
         if (dashboard != null) {
             dashboard.stop();
             dashboard = null;

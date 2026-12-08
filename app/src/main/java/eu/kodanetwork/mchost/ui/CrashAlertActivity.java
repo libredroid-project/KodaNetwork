@@ -489,6 +489,7 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
     private TextView tvPraetorReason;
     private com.airbnb.lottie.LottieAnimationView aiDots;
     private com.google.android.material.button.MaterialButton btnPraetorAction;
+    private com.google.android.material.button.MaterialButton btnMoreHelp;
     private eu.kodanetwork.mchost.util.AiHelper.AiResult aiResult;
 
     /** the AI answer as a praetor bottom sheet, same language as the other sheets. */
@@ -600,10 +601,6 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
         btnPraetorAction.setAllCaps(false);
         btnPraetorAction.setInsetTop(0);
         btnPraetorAction.setInsetBottom(0);
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
-        actionParams.topMargin = dp(18);
-        btnPraetorAction.setLayoutParams(actionParams);
         btnPraetorAction.setOnClickListener(v -> {
             if (aiResult != null && aiResult.autoFixAction != null) {
                 confirmAutoFix();
@@ -611,7 +608,36 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
                 aiSheet.dismiss();
             }
         });
-        sheet.addView(btnPraetorAction);
+
+        btnMoreHelp = new com.google.android.material.button.MaterialButton(this);
+        btnMoreHelp.setText(getString(R.string.ai_more_help));
+        btnMoreHelp.setTextColor(0xFFFF8C38);
+        btnMoreHelp.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF2E2A26));
+        btnMoreHelp.setCornerRadius(dp(10));
+        btnMoreHelp.setTypeface(kodaFont != null ? kodaFont : Typeface.DEFAULT);
+        btnMoreHelp.setTextSize(13f);
+        btnMoreHelp.setAllCaps(false);
+        btnMoreHelp.setInsetTop(0);
+        btnMoreHelp.setInsetBottom(0);
+        btnMoreHelp.setOnClickListener(v -> {
+            HapticUtil.forceVibrate(this, 40);
+            if (aiSheet != null) aiSheet.dismiss();
+            eu.kodanetwork.mchost.ui.AiHelpSheet.show(this, srv,
+                    srv != null ? srv.crashReason : null, buildAiLogTail());
+        });
+
+        LinearLayout actionRow = new LinearLayout(this);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(
+                0, dp(44), 1f);
+        leftParams.setMargins(0, dp(18), dp(8), 0);
+        LinearLayout.LayoutParams rightParams = new LinearLayout.LayoutParams(
+                0, dp(44), 1f);
+        rightParams.setMargins(dp(0), dp(18), 0, 0);
+        actionRow.addView(btnPraetorAction, leftParams);
+        actionRow.addView(btnMoreHelp, rightParams);
+        sheet.addView(actionRow);
 
         return sheet;
     }
@@ -627,6 +653,10 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
         btnPraetorAction.setEnabled(false);
         btnPraetorAction.setAlpha(0.5f);
         btnPraetorAction.setText(getString(R.string.ai_thinking));
+        if (btnMoreHelp != null) {
+            btnMoreHelp.setEnabled(false);
+            btnMoreHelp.setAlpha(0.5f);
+        }
     }
 
     private void showAiError(String msg) {
@@ -636,6 +666,10 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
         tvPraetorReason.setTextSize(14f);
         btnPraetorAction.setEnabled(true);
         btnPraetorAction.setAlpha(1f);
+        if (btnMoreHelp != null) {
+            btnMoreHelp.setEnabled(true);
+            btnMoreHelp.setAlpha(1f);
+        }
         btnPraetorAction.setText(getString(R.string.ai_retry));
         btnPraetorAction.setOnClickListener(v -> {
             HapticUtil.forceVibrate(this, 40);
@@ -706,6 +740,17 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
 
         btnPraetorAction.setEnabled(true);
         btnPraetorAction.setAlpha(1f);
+        if (btnMoreHelp != null) {
+            btnMoreHelp.setEnabled(true);
+            btnMoreHelp.setAlpha(1f);
+        }
+        // never strip the core plugin from a Paper-like server, the AI cannot see the type
+        if ("remove_add_plugin".equals(res.autoFixAction) && srv != null
+                && (srv.getType() == eu.kodanetwork.mchost.model.ServerInstance.Type.PAPER
+                || srv.getType() == eu.kodanetwork.mchost.model.ServerInstance.Type.PURPUR
+                || srv.getType() == eu.kodanetwork.mchost.model.ServerInstance.Type.FOLIA)) {
+            res.autoFixAction = null;
+        }
         if (res.autoFixAction != null && srv != null) {
             btnPraetorAction.setText(getString(R.string.ai_try_fix));
             btnPraetorAction.setOnClickListener(v -> confirmAutoFix());
@@ -739,6 +784,10 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
 
     private void confirmAutoFix() {
         HapticUtil.forceVibrate(this, 50);
+        if ("remove_add_plugin".equals(aiResult.autoFixAction)) {
+            showRemoveAddPluginSheet();
+            return;
+        }
         String msg;
         if ("set_ram".equals(aiResult.autoFixAction)) {
             msg = getString(R.string.ai_fix_confirm_ram, srv.getRamMB(), (int) aiResult.autoFixValue);
@@ -751,6 +800,32 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
                 .setPositiveButton(getString(R.string.ai_apply), (d, w) -> applyAutoFix())
                 .setNegativeButton(getString(R.string.sd_action_cancel), null)
                 .show();
+    }
+
+    /** a second, deliberately slow sheet for a change to the start script. */
+    private void showRemoveAddPluginSheet() {
+        final eu.kodanetwork.mchost.util.KodaSheet sheet =
+                eu.kodanetwork.mchost.util.KodaSheet.create(this,
+                        getString(R.string.ai_fix_remove_add_plugin));
+        sheet.text(getString(R.string.ai_fix_remove_add_plugin_warning), 0xFFFF8A80);
+        com.google.android.material.button.MaterialButton apply =
+                sheet.primaryWithCountdown(getString(R.string.ai_fix_remove_add_plugin_confirm), 3, v -> {
+                    eu.kodanetwork.mchost.util.CrashFixer.FixResult r =
+                            eu.kodanetwork.mchost.util.CrashFixer.executeFix(
+                                    this, srv, "REMOVE_ADD_PLUGIN");
+                    Toast.makeText(this,
+                            r.success ? getString(R.string.ai_fix_remove_add_plugin_done)
+                                    : getString(R.string.ai_fix_remove_add_plugin_failed)
+                                    + " " + r.message,
+                            Toast.LENGTH_LONG).show();
+                    if (r.success) {
+                        sheet.sheet.dismiss();
+                        if (aiSheet != null) aiSheet.dismiss();
+                    }
+                });
+        apply.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFE8442E));
+        sheet.secondary(getString(R.string.sd_action_cancel), v -> sheet.sheet.dismiss());
+        sheet.show();
     }
 
     private void applyAutoFix() {

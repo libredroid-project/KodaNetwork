@@ -224,10 +224,25 @@ public class AiHelper {
                 + "\"fix\" (concrete manual steps), "
                 + "\"confidence\" (one of NOT_CONFIDENT, CONFIDENT, HIGH_CONFIDENCE, CERTAIN), "
                 + "\"auto_fix\" (ONLY if CERTAIN the crash is caused by that app setting; null otherwise; "
-                + "allowed actions ONLY: {\"action\":\"set_ram\",\"value_mb\":<1024-8192>} or "
-                + "{\"action\":\"set_java\",\"value\":<8|17|21|25>}. "
+                + "allowed actions ONLY: {\"action\":\"set_ram\",\"value_mb\":<1024-8192>}, "
+                + "{\"action\":\"set_java\",\"value\":<8|17|21|25>}, or "
+                + "{\"action\":\"remove_add_plugin\"}. "
+                + "remove_add_plugin is allowed ONLY when the log contains UnrecognizedOptionException for add-plugin "
+                + "and the server is Forge, NeoForge or Vanilla; never use it for Paper, Purpur or Folia. "
                 + "NEVER suggest port changes - the port is managed by the app. "
-                + "If the cause is a broken mod/plugin/world file, auto_fix must be null and fix must explain which file to remove and where.";
+                + "If the cause is a broken mod/plugin/world file, auto_fix must be null and fix must explain which file to remove and where. "
+                + "FEATURE KNOWLEDGE (KodaHosting 8528+, use it when the log or specs mention these features): "
+                + "First server: a guided sheet asks plugins/mods, voice chat and Bedrock, and only appears on a device without servers. "
+                + "Settings -> Run script creates config/start_custom.sh; editing or resetting it is risky and must never be auto-fixed. "
+                + "KodaDash: Paper/Purpur/Folia use plugins/KodaDash.jar; Forge 1.16.5/1.20.1, Fabric 1.20.1 and NeoForge 1.21.1 use mods/kodadash-*.jar. "
+                + "It provides 127.0.0.1:7867, token for mods in config/kodadash/config.json and for Paper in plugins/KodaDash/config.yml, plus stats.json and console completion. "
+                + "Java: Forge 1.12.2 and 1.16.5 need Java 8, 1.17-1.20.4 needs 17, 1.20.5+/1.21 needs 21, calendar 26.x needs 25; never suggest 17 or newer for 1.12.2, and never Java 8 for 1.20.1 or newer. "
+                + "Paper/Purpur/Folia get --add-plugin .sys/koda_core.jar; Forge, NeoForge and Vanilla must only get --nogui. "
+                + "An UnrecognizedOptionException for add-plugin on Forge means the app or an old start script is outdated, not that Java is wrong. "
+                + "Bedrock uses Geyser/Floodgate with NetherNet; the host firewall needs TCP 40000-50000 and UDP 40000-50000, Bedrock port defaults to 44559. "
+                + "Console completion needs the server online and KodaDash 1.3.0 or the matching mod; if suggestions stay empty, check port 7867 and the token. "
+                + "Risky fixes (run script, mods/plugins, server.properties, firewall or ports) must always have auto_fix null and be explained as manual steps. "
+                + "The only exception is remove_add_plugin, which the app still shows behind its own 3 second warning sheet.";
 
         String analyzerContext = "";
         int analyzerJdk = 0;
@@ -350,6 +365,117 @@ public class AiHelper {
         throw new Exception(msg);
     }
 
+    /**
+     * free-form help chat for the "I need more help" sheet. same consent and daily
+     * limit as the crash diagnosis, but returns plain text instead of the JSON order.
+     */
+    public static String askHelpSync(Context ctx, eu.kodanetwork.mchost.model.ServerInstance srv,
+                                     JSONArray history, String message, String crashContext) throws Exception {
+        if (!hasConsent(ctx)) throw new ConsentException();
+        int used = todayCount(ctx);
+        if (used >= DAILY_LIMIT) throw new RateLimitException(used);
+
+        String lang = ctx.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        String replyLang = lang.startsWith("de") ? "German" : (lang.startsWith("zh") ? "Simplified Chinese" : "English");
+        String system = "You are Koda AI, the help assistant inside the KodaHosting Android app. "
+                + "Answer in " + replyLang + ", clearly and in at most 130 words. "
+                + "Write plain text only: no Markdown, no ** or __ emphasis, no backticks and no headings. "
+                + "You know the app, its server features, Java runtimes, Bedrock, KodaDash and the legal pages. "
+                + "Never claim you changed something; the user has to press the buttons. "
+                + "For risky changes (run script, mods/plugins, server.properties, firewall/ports) explain the manual steps. "
+                + "If you cannot solve it, say that human support can take over. "
+                + helpKnowledge();
+
+        JSONArray msgs = new JSONArray();
+        msgs.put(new JSONObject().put("role", "system").put("content", system));
+        if (srv != null) {
+            msgs.put(new JSONObject().put("role", "user")
+                    .put("content", "SERVER:\n" + collectSpecs(ctx, srv)));
+        }
+        if (crashContext != null && !crashContext.isEmpty()) {
+            msgs.put(new JSONObject().put("role", "user")
+                    .put("content", "CRASH CONTEXT:\n" + crashContext));
+        }
+        if (history != null) {
+            for (int i = 0; i < history.length(); i++) {
+                JSONObject item = history.optJSONObject(i);
+                if (item != null) msgs.put(item);
+            }
+        }
+        msgs.put(new JSONObject().put("role", "user").put("content", message));
+
+        JSONObject body = new JSONObject();
+        body.put("reasoning", new JSONObject().put("enabled", false));
+        body.put("max_tokens", 700);
+        body.put("messages", msgs);
+
+        String aiProxyUrl = eu.kodanetwork.mchost.security.PraetorSecurity.getSupabaseUrl()
+                + "/functions/v1/ai-proxy";
+        String aiAnonKey = eu.kodanetwork.mchost.security.PraetorSecurity.getSupabaseKey();
+        String aiAppUuid = eu.kodanetwork.mchost.App.getPrefs(ctx).getString("app_uuid", "");
+        String aiDeviceToken = eu.kodanetwork.mchost.App.getPrefs(ctx).getString("device_token", "");
+        long deadline = System.currentTimeMillis() + 120_000L;
+        java.util.List<String> failures = new java.util.ArrayList<>();
+        for (String model : MODELS) {
+            if (System.currentTimeMillis() > deadline) break;
+            try {
+                if (httpClient == null) {
+                    httpClient = new okhttp3.OkHttpClient.Builder()
+                            .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+                            .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+                            .callTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
+                            .build();
+                }
+                body.put("model", model);
+                okhttp3.Request req = new okhttp3.Request.Builder()
+                        .url(aiProxyUrl)
+                        .post(okhttp3.RequestBody.create(body.toString(),
+                                okhttp3.MediaType.parse("application/json; charset=utf-8")))
+                        .header("apikey", aiAnonKey)
+                        .header("Authorization", "Bearer " + aiAnonKey)
+                        .header("x-koda-app-uuid", aiAppUuid)
+                        .header("x-koda-device-token", aiDeviceToken)
+                        .build();
+                try (okhttp3.Response r = httpClient.newCall(req).execute()) {
+                    int code = r.code();
+                    String resp = r.body() != null ? r.body().string() : "";
+                    if (code >= 200 && code < 300) {
+                        JSONArray choices = new JSONObject(resp).optJSONArray("choices");
+                        String content = choices != null && choices.length() > 0
+                                ? choices.getJSONObject(0).getJSONObject("message").optString("content", "")
+                                : "";
+                        if (!content.trim().isEmpty()) {
+                            bumpCount(ctx);
+                            return content.trim();
+                        }
+                    } else if (code == 401 || code == 403) {
+                        throw new Exception("AI auth failed (" + code + ")");
+                    }
+                    failures.add(extractErrorDetail(resp));
+                }
+            } catch (Exception e) {
+                failures.add(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+            }
+        }
+        throw new Exception("All AI models failed: " + String.join(" | ", failures));
+    }
+
+    /** the facts the help chat may rely on, kept in one place. */
+    public static String helpKnowledge() {
+        return "FEATURE KNOWLEDGE: "
+                + "First server: a guided sheet asks plugins/mods, voice chat and Bedrock; it appears only when the device has no server. "
+                + "Settings -> Run script creates config/start_custom.sh; editing or resetting it is risky. "
+                + "KodaDash: Paper/Purpur/Folia use plugins/KodaDash.jar; Forge 1.16.5/1.20.1, Fabric 1.20.1 and NeoForge 1.21.1 use mods/kodadash-*.jar. "
+                + "It provides 127.0.0.1:7867, token for mods in config/kodadash/config.json and for Paper in plugins/KodaDash/config.yml, plus stats.json and console completion. "
+                + "Java: Forge 1.12.2 and 1.16.5 need Java 8, 1.17-1.20.4 needs 17, 1.20.5+/1.21 needs 21, calendar 26.x needs 25; never suggest 17 or newer for 1.12.2, and never Java 8 for 1.20.1 or newer. "
+                + "Paper/Purpur/Folia get --add-plugin .sys/koda_core.jar; Forge, NeoForge and Vanilla must only get --nogui. "
+                + "An UnrecognizedOptionException for add-plugin on Forge means the app or an old start script is outdated, not that Java is wrong. "
+                + "Bedrock uses Geyser/Floodgate with NetherNet; the host firewall needs TCP 40000-50000 and UDP 40000-50000, Bedrock port defaults to 44559. "
+                + "Console completion needs the server online and KodaDash 1.3.0 or the matching mod; if suggestions stay empty, check port 7867 and the token. "
+                + "LEGAL: privacy and terms live on kodanetwork.eu (privacy, terms); account deletion is /account-deletion, data deletion is /data-deletion. "
+                + "Support address is support@kodaserv.eu. Do not invent legal claims; point to those pages.";
+    }
+
     private static String extractErrorDetail(String resp) {
         try {
             JSONObject o = new JSONObject(resp);
@@ -395,6 +521,8 @@ public class AiHelper {
                     } else if ("set_java".equals(action)) {
                         long v = af.optLong("value", 0);
                         if (v == 8 || v == 17 || v == 21 || v == 25) { r.autoFixAction = "set_java"; r.autoFixValue = v; }
+                    } else if ("remove_add_plugin".equals(action)) {
+                        r.autoFixAction = "remove_add_plugin";
                     }
                     // CERTAIN but no valid whitelisted action, so no button appears
                 }

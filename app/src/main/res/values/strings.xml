@@ -787,6 +787,23 @@ If you want your data deleted as well, use "Request full data deletion" in the a
     <string name="ai_consent_title">Send data to AI?</string>
     <string name="ai_consent_message">To analyze this crash, the last log lines and device info (model, RAM, Android version) are sent to OpenRouter, which routes the request through various AI models (including Nemotron, MiniMax and Gemma). This happens only when you tap Ask AI and is limited to 10 requests per day. Details: https://host.kodanetwork.eu/privacy.html</string>
     <string name="ai_consent_agree">Agree and ask</string>
+    <string name="ai_more_help">I need more help</string>
+    <string name="ai_help_title">Help from Koda AI</string>
+    <string name="ai_help_hint">Crashes, Java, Bedrock, KodaDash, files and legal pages.</string>
+    <string name="ai_help_hint_input">Ask Koda AI…</string>
+    <string name="ai_help_typing">Koda AI is typing…</string>
+    <string name="ai_help_greeting">Hi, I\'m Koda AI. Ask me about your server, Java, Bedrock, KodaDash, files or legal questions.</string>
+    <string name="ai_help_greeting_crash">I can see the crash details. What do you need help with?</string>
+    <string name="ai_help_human">Human support</string>
+    <string name="ai_help_human_confirm">Open a real support ticket now? The AI chat is attached.</string>
+    <string name="ai_help_escalate">I can\'t help you further. I\'m redirecting you to human support.</string>
+    <string name="ai_help_ticket_created">Ticket created. Human support can see the AI chat.</string>
+    <string name="ai_help_ticket_failed">Could not open the ticket. Please use Report Bug.</string>
+    <string name="ai_fix_remove_add_plugin">Remove --add-plugin</string>
+    <string name="ai_fix_remove_add_plugin_warning">This edits the start script. Forge, NeoForge and Vanilla reject --add-plugin. Paper, Purpur and Folia need it, so this is only for modded servers.</string>
+    <string name="ai_fix_remove_add_plugin_confirm">Remove it</string>
+    <string name="ai_fix_remove_add_plugin_done">--add-plugin removed from the start script.</string>
+    <string name="ai_fix_remove_add_plugin_failed">Could not edit the start script.</string>
 
     <!-- praetor recovery: a reinstall still finds the cloud servers through the HWID -->
     <string name="praetor_recovery_message">This installation still has %1$d server(s) in the cloud:&#10;%2$s&#10;&#10;Do you still have the server files (e.g. a backup ZIP)?</string>
@@ -1482,6 +1499,26 @@ Just write what is on your mind. There is no right or wrong here, and nobody see
     <string name="chat_login_needed">Tickets need a signed in account, that is how we know who is asking.</string>
     <string name="chat_request_close">Request close</string>
     <string name="chat_request_close_sent">Close request sent</string>
+    <string name="chat_more_actions">More actions</string>
+    <string name="chat_edited">edited</string>
+    <string name="chat_copy">Copy</string>
+    <string name="chat_edit">Edit</string>
+    <string name="chat_delete_for_me">Delete for me</string>
+    <string name="chat_message_actions">Message</string>
+    <string name="chat_copied">Copied</string>
+    <string name="chat_edit_title">Edit message</string>
+    <string name="chat_save">Save</string>
+    <string name="chat_view_once">View once</string>
+    <string name="chat_pick_photo">Photo</string>
+    <string name="chat_pick_gallery">Gallery</string>
+    <string name="chat_pick_video">Video</string>
+    <string name="chat_pick_file">File</string>
+    <string name="chat_pick_log">Server log</string>
+    <string name="chat_file_too_large">Files up to 5 MB</string>
+    <string name="chat_file_type">That file type is not supported</string>
+    <string name="chat_slow_down">Slow down a moment</string>
+    <string name="chat_no_servers">No servers on this device</string>
+    <string name="chat_no_log">This server has no log yet</string>
     <string name="chat_photo_close">Close</string>
     <string name="chat_photo_save">Save to Downloads</string>
     <string name="chat_photo_saved">Saved to Downloads</string>
@@ -1941,4 +1978,12 @@ Just write what is on your mind. There is no right or wrong here, and nobody see
     <string name="website_debug_log">Debug log</string>
     <string name="website_donate">Donate</string>
     <string name="website_more">More</string>
+    <string name="attach_perm_title">Photos and files</string>
+    <string name="attach_perm_message">To attach screenshots, logs or files to a support ticket, Koda needs to read your photos and downloads. Nothing is uploaded until you press send.</string>
+    <string name="attach_perm_allow">Allow</string>
+    <string name="attach_perm_later">Not now</string>
+    <string name="attach_perm_settings">Open settings</string>
+    <string name="attach_viewer_error">Could not open this file</string>
+    <string name="attach_viewer_loading">Loading…</string>
+    <string name="chat_browse_files">Browse files…</string>
 </resources>

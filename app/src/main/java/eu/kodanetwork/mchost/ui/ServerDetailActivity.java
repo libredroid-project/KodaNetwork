@@ -355,6 +355,14 @@ public class ServerDetailActivity extends AppCompatActivity {
         
         android.widget.ImageButton btnBack = findViewById(R.id.btn_back);
         btnBack.setOnClickListener(v -> finish());
+
+        android.view.View btnServerAi = findViewById(R.id.btn_server_ai);
+        if (btnServerAi != null) {
+            btnServerAi.setOnClickListener(v -> {
+                eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 30);
+                AiHelpSheet.show(this, server, null, null);
+            });
+        }
         
         android.view.View btnChangeName = findViewById(R.id.btn_change_name);
         if (btnChangeName != null && !isServerBannedCached()) {
@@ -8567,19 +8575,27 @@ public class ServerDetailActivity extends AppCompatActivity {
         }).start();
     }
 
-    /** reads the dashboard token out of this server's plugin config. */
+    /** reads the dashboard token out of this server's plugin or mod config. */
     private String readKodadashToken() {
         try {
             java.io.File config = new java.io.File(server.getServerDir(), "plugins/KodaDash/config.yml");
-            if (!config.isFile()) return "";
-            try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(config))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    String trimmed = line.trim();
-                    if (trimmed.startsWith("api-token:")) {
-                        return trimmed.substring(trimmed.indexOf(':') + 1).trim().replace("\"", "").replace("'", "");
+            if (config.isFile()) {
+                try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(config))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        String trimmed = line.trim();
+                        if (trimmed.startsWith("api-token:")) {
+                            return trimmed.substring(trimmed.indexOf(':') + 1).trim().replace("\"", "").replace("'", "");
+                        }
                     }
                 }
+            }
+            java.io.File modConfig = new java.io.File(server.getServerDir(), "config/kodadash/config.json");
+            if (modConfig.isFile()) {
+                String body = new String(java.nio.file.Files.readAllBytes(modConfig.toPath()),
+                        java.nio.charset.StandardCharsets.UTF_8);
+                org.json.JSONObject json = new org.json.JSONObject(body);
+                if (json.has("token")) return json.optString("token", "");
             }
         } catch (Exception ignored) {}
         return "";

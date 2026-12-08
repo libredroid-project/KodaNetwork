@@ -88,8 +88,12 @@ public class SupabaseFunctionsClient {
     /** one short lived signed upload slot for a support chat photo. the bucket no
      *  longer accepts anonymous inserts, this device checked call is the way in. */
     public SupportUploadSlot requestSupportUploadSlot() throws IOException {
+        return requestSupportUploadSlot("image/jpeg");
+    }
+
+    public SupportUploadSlot requestSupportUploadSlot(String contentType) throws IOException {
         Map<String, Object> body = new HashMap<>();
-        body.put("content_type", "image/jpeg");
+        body.put("content_type", contentType);
         body.putAll(deviceAuth);
         Response<Map<String, Object>> response = api.callFunction(
             "support-upload",

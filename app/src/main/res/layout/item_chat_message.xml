@@ -8,8 +8,8 @@
   Foundation, version 3 of the License.
 
   KodaHosting is distributed in the hope that it will be useful, but WITHOUT ANY
-  WARRANTY, without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
-  PARTICULAR PURPOSE. See the GNU General Public License for more details.
+  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+  A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
   You should have received a copy of the GNU General Public License along with
   KodaHosting. If not, see <https://www.gnu.org/licenses/>.
@@ -18,35 +18,38 @@
   SPDX-License-Identifier: GPL-3.0-only
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp">
 
     <LinearLayout
         android:id="@+id/ll_message_container"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:maxWidth="280dp">
-
-        <TextView
-            android:id="@+id/tv_sender_name"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="User"
-            android:textColor="#888888"
-            android:textSize="10sp"
-            android:layout_marginBottom="2dp"/>
+        android:maxWidth="290dp">
 
         <LinearLayout
             android:id="@+id/ll_bubble"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@drawable/bg_dialog_custom"
-            android:padding="12dp">
+            android:background="@drawable/bg_chat_bubble_me"
+            android:padding="10dp">
+
+            <TextView
+                android:id="@+id/tv_sender_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="User"
+                android:textColor="#FF8C38"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="3dp"/>
 
             <LinearLayout
                 android:id="@+id/ll_attachment"
@@ -57,19 +60,20 @@
 
                 <ImageView
                     android:id="@+id/iv_attachment"
-                    android:layout_width="220dp"
-                    android:layout_height="160dp"
+                    android:layout_width="230dp"
+                    android:layout_height="170dp"
                     android:scaleType="centerCrop"
-                    android:background="@drawable/bg_input"
+                    android:background="@drawable/bg_chat_image"
+                    android:clipToOutline="true"
                     android:visibility="gone"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="6dp"/>
 
                 <TextView
                     android:id="@+id/tv_attachment_link"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/chat_attachment"
-                    android:textColor="#FF8C00"
+                    android:textColor="#FF8C38"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     android:fontFamily="@font/font_koda"
@@ -84,30 +88,57 @@
                 android:text="Message"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
+                android:lineSpacingExtra="2dp"
                 android:autoLink="web"/>
+
+            <TextView
+                android:id="@+id/tv_edited"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/chat_edited"
+                android:textColor="#B7AE9F"
+                android:textSize="10sp"
+                android:fontFamily="@font/font_koda"
+                android:paddingTop="2dp"
+                android:visibility="gone"/>
+
+            <TextView
+                android:id="@+id/tv_original"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#D8C4B0"
+                android:textSize="12sp"
+                android:textStyle="italic"
+                android:paddingTop="4dp"
+                android:visibility="gone"/>
+
+            <LinearLayout
+                android:id="@+id/ll_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="end|center_vertical"
+                android:layout_marginTop="4dp">
+
+                <TextView
+                    android:id="@+id/tv_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="12:00"
+                    android:textColor="#B7C9B0"
+                    android:textSize="10sp"/>
+
+                <TextView
+                    android:id="@+id/tv_state"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textColor="#B7C9B0"
+                    android:textSize="10sp"
+                    android:fontFamily="@font/font_koda"
+                    android:visibility="gone"
+                    android:layout_marginStart="4dp"/>
+            </LinearLayout>
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/tv_time"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="12:00"
-            android:textColor="#666666"
-            android:textSize="10sp"
-            android:layout_marginTop="2dp"
-            android:layout_gravity="end"/>
-
-        <TextView
-            android:id="@+id/tv_state"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textColor="#8A8A9A"
-            android:textSize="10sp"
-            android:fontFamily="@font/font_koda"
-            android:visibility="gone"
-            android:layout_marginTop="2dp"
-            android:layout_gravity="end"/>
-
     </LinearLayout>
 </LinearLayout>

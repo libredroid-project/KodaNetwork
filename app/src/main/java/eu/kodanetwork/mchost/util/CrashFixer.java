@@ -53,6 +53,7 @@ public class CrashFixer {
             case "REDOWNLOAD_JRE":  return flagRedownloadJre(ctx, srv);
             case "INSTALL_MISSING_MODS": return installMissingMods(srv);
             case "REMOVE_UNSUPPORTED_MOD": return removeUnsupportedMods(srv);
+            case "REMOVE_ADD_PLUGIN": return removeAddPlugin(srv);
             default:               return new FixResult(false, "Unknown fix: " + fixAction);
         }
     }
@@ -62,6 +63,51 @@ public class CrashFixer {
         int removed = ModCompat.removeUnsupported(srv);
         if (removed == 0) return new FixResult(false, "No unsupported mod found");
         return new FixResult(true, removed + " mod(s) removed");
+    }
+
+    /**
+     * Forge, NeoForge and Vanilla reject --add-plugin. Paper-like servers need it, so
+     * this fix refuses to touch them.
+     */
+    private static FixResult removeAddPlugin(ServerInstance srv) {
+        if (srv.getType() == ServerInstance.Type.PAPER
+                || srv.getType() == ServerInstance.Type.PURPUR
+                || srv.getType() == ServerInstance.Type.FOLIA) {
+            return new FixResult(false, "Paper-like servers need --add-plugin");
+        }
+        File dir = new File(srv.getServerDir());
+        String[] names = {"start_custom.sh", "start_native.sh", "start.sh",
+                "start_minecraft_server.sh", "koda_program_args.txt", "user_jvm_args.txt"};
+        int changed = 0;
+        for (String name : names) {
+            File file = new File(dir, name);
+            if (!file.isFile()) continue;
+            try {
+                java.util.List<String> lines = java.nio.file.Files.readAllLines(
+                        file.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+                java.util.List<String> kept = new java.util.ArrayList<>();
+                boolean fileChanged = false;
+                for (String line : lines) {
+                    String trimmed = line.trim();
+                    if (trimmed.equals("--add-plugin") || trimmed.equals(".sys/koda_core.jar")) {
+                        fileChanged = true;
+                        continue;
+                    }
+                    String cleaned = line.replaceAll("\\s*--add-plugin(?:=|\\s+)\\S+", "");
+                    if (!cleaned.equals(line)) fileChanged = true;
+                    kept.add(cleaned);
+                }
+                if (fileChanged) {
+                    java.nio.file.Files.write(file.toPath(), kept,
+                            java.nio.charset.StandardCharsets.UTF_8);
+                    if (name.endsWith(".sh")) file.setExecutable(true, false);
+                    changed++;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        if (changed == 0) return new FixResult(false, "No --add-plugin in the start files");
+        return new FixResult(true, "--add-plugin removed from " + changed + " start file(s)");
     }
 
     /** writes eula=true into eula.txt. */
