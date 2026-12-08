@@ -156,7 +156,8 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_action"
                     android:layout_width="100dp" android:layout_height="40dp"
-                    android:text="START"
+                    android:text="@string/start"
+                    android:textAllCaps="false"
                     android:textColor="#111111" android:textSize="13sp"
                     android:fontFamily="@font/font_koda" android:textStyle="bold"
                     app:backgroundTint="#FF6B00" app:cornerRadius="20dp"

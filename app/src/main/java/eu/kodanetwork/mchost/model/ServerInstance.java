@@ -339,6 +339,29 @@ public class ServerInstance {
     public String getId()                      { return id; }
     public void   setId(String v)              { id = v; }
     public String getName()                    { return name; }
+
+    /** enum names are uppercase, the UI shows the product spelling. */
+    public String getTypeDisplayName() {
+        if (type == null) return "";
+        switch (type) {
+            case NEOFORGE:   return "NeoForge";
+            case MARIADB:    return "MariaDB";
+            case POSTGRESQL: return "PostgreSQL";
+            case MONGODB:    return "MongoDB";
+            case PURPUR:     return "Purpur";
+            case VELOCITY:   return "Velocity";
+            case PUMPKIN:    return "Pumpkin";
+            case PAPER:      return "Paper";
+            case FORGE:      return "Forge";
+            case FABRIC:     return "Fabric";
+            case VANILLA:    return "Vanilla";
+            case FOLIA:      return "Folia";
+            case REDIS:      return "Redis";
+            default: return type.name().substring(0, 1)
+                    + type.name().substring(1).toLowerCase(java.util.Locale.US);
+        }
+    }
+
     // renaming only touches the local display name. the subdomain is the DNS
     // identity and must only change through setSubdomain() (at creation for example).
     public void   setName(String v)            { name = v; }

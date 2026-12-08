@@ -465,15 +465,17 @@ public class ThemeHelper {
                 float density = tv.getContext().getResources().getDisplayMetrics().scaledDensity;
                 float sizeSp = tv.getTextSize() / (density > 0 ? density : 1f);
                 
-                boolean isHeader = (sizeSp > 26 || tv.getId() == R.id.tv_server_count || tv.getId() == R.id.tv_title);
+                boolean isServerName = tv.getId() == R.id.tv_title;
+                boolean isHeader = (sizeSp > 26 || tv.getId() == R.id.tv_server_count);
                 
-                if (isHeader) {
+                if (isHeader || isServerName) {
                     tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-                    tv.setAllCaps(true);
-                    tv.setLetterSpacing(0.2f);
+                    tv.setLetterSpacing(isServerName ? 0.02f : 0.2f);
+                    // the server name is user content, so it keeps the casing the user typed
+                    tv.setAllCaps(!isServerName);
                     tv.setTextColor(themeColor);
                     tv.setShadowLayer(lightMode ? 0 : 8, 0, 0, themeColor);
-                    if (isCyber && !lightMode && !text.isEmpty() && !text.startsWith("[") && text.length() < 25 && !text.contains("\n")) {
+                    if (!isServerName && isCyber && !lightMode && !text.isEmpty() && !text.startsWith("[") && text.length() < 25 && !text.contains("\n")) {
                         tv.setText("[ " + text.toUpperCase() + " ]");
                     }
                 } else {
@@ -548,7 +550,7 @@ public class ThemeHelper {
                 if (v instanceof TextView) {
                     TextView btv = (TextView) v;
                     btv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-                    btv.setAllCaps(true);
+                    btv.setAllCaps(false);
                     btv.setShadowLayer(0, 0, 0, 0);
                     
                     int currentText = btv.getTextColors().getDefaultColor();

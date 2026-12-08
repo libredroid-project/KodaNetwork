@@ -76,7 +76,7 @@ public class SleekServerAdapter extends RecyclerView.Adapter<SleekServerAdapter.
         }
         holder.tvName.setText(s.getName());
         holder.tvAddress.setText(s.getJoinAddress());
-        holder.tvType.setText(s.getType().name());
+        holder.tvType.setText(s.getTypeDisplayName());
         holder.tvPlayers.setText(s.onlinePlayers + "/" + s.getMaxPlayers());
         holder.tvRam.setText((s.getRamMB() / 1024) + "GB");
 

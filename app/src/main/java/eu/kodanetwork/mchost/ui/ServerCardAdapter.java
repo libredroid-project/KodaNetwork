@@ -204,7 +204,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             int themeColor = android.graphics.Color.parseColor(prefs.getString("theme_color", "#FF6B00"));
 
             name.setText(s.getName());
-            if (type != null) type.setText(s.getType().name());
+            if (type != null) type.setText(s.getTypeDisplayName());
 
             // === database-specific card ===
             if (s.isDatabase()) {
@@ -229,7 +229,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 // the label sits as the first TextView in the stats container
                 // the version line shows the user and a masked password instead
                 String masked = "••••••••";
-                String dbInfo = s.getType().name() + " • " + s.getDbUsername() + " / " + masked;
+                String dbInfo = s.getTypeDisplayName() + " • " + s.getDbUsername() + " / " + masked;
                 if (ver != null) ver.setText(dbInfo);
 
                 // RAM still says something for a database
@@ -423,7 +423,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             // ── v2 card elements: chip_version only exists in the redesigned item_server.xml ──
             if (chipVersion != null) {
                     String shortVer = s.getVersion() == null ? "" : s.getVersion();
-                    chipVersion.setText((s.getType().name() + " " + shortVer).toUpperCase().trim());
+                    chipVersion.setText((s.getTypeDisplayName() + " " + shortVer).trim());
                     chipVersion.setTag(R.id.tag_themed, "BLOCKED");
                     chipVersion.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                             isLight ? 0xFFEEEEEE : 0xFF26221E));
@@ -509,7 +509,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             badge.setTextColor(textCol);
             tintCardStroke(isLight && st == ServerInstance.State.OFFLINE ? 0xFFE0E0E0 : textCol);
             
-            String verText = s.getType().name();
+            String verText = s.getTypeDisplayName();
             if (!s.isDatabase()) {
                 verText += " • ";
                 if (s.state == ServerInstance.State.ONLINE) {

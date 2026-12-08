@@ -556,7 +556,7 @@ public class ServerDetailActivity extends AppCompatActivity {
         updateBedrockDisplay();
 
         tvRamInfo.setText(server.getRamMB() + " MB RAM");
-        tvVerInfo.setText(server.getType().name() + " " + server.getVersion());
+        tvVerInfo.setText(typeDisplayName() + " " + server.getVersion());
 
         // java check: shows the runtime this server will really use, runs in the background
         updateJavaInfoDash();
@@ -2068,25 +2068,25 @@ public class ServerDetailActivity extends AppCompatActivity {
         boolean bannedNow = isServerBannedCached();
         String label; int col;
         switch (st) {
-            case ONLINE:     label = "● ONLINE";     col = 0xFF69781D; break;
-            case STARTING:   label = "◌ STARTING…";  col = 0xFFFFCC00; break;
-            case STOPPING:   label = "◌ STOPPING…";  col = 0xFFFF8800;
+            case ONLINE:     label = "● Online";     col = 0xFF69781D; break;
+            case STARTING:   label = "◌ Starting…";  col = 0xFFFFCC00; break;
+            case STOPPING:   label = "◌ Stopping…";  col = 0xFFFF8800;
                 if (tvBadge != null) {
                     tvBadge.animate().alpha(0.3f).setDuration(400).withEndAction(() ->
                         tvBadge.animate().alpha(1f).setDuration(400).start()
                     ).start();
                 }
                 break;
-            case CRASHED:    label = "✕ CRASHED";    col = 0xFFFF4444; break;
-            case INSTALLING: label = "⬇ LADEN…";     col = 0xFF44AAFF; break;
-            case SETTING_UP: label = "⚙ SETTING UP…";col = 0xFFB388FF;
+            case CRASHED:    label = "✕ Crashed";    col = 0xFFFF4444; break;
+            case INSTALLING: label = "⬇ Loading…";   col = 0xFF44AAFF; break;
+            case SETTING_UP: label = "⚙ Setting up…";col = 0xFFB388FF;
                 if (tvBadge != null) {
                     tvBadge.animate().alpha(0.3f).setDuration(400).withEndAction(() ->
                         tvBadge.animate().alpha(1f).setDuration(400).start()
                     ).start();
                 }
                 break;
-            case RESTARTING: label = "◌ RESTARTING…";col = 0xFFFF8800;
+            case RESTARTING: label = "◌ Restarting…";col = 0xFFFF8800;
                 if (tvBadge != null) {
                     tvBadge.animate().alpha(0.3f).setDuration(400).withEndAction(() ->
                         tvBadge.animate().alpha(1f).setDuration(400).start()
@@ -2094,11 +2094,11 @@ public class ServerDetailActivity extends AppCompatActivity {
                 }
                 break;
             case HIBERNATED: label = "❄ " + getString(R.string.status_hibernated); col = 0xFF44AAFF; break;
-            default:         label = "○ OFFLINE";    col = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? 0xFF555566 : 0xFF888888; break;
+            default:         label = "○ Offline";    col = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? 0xFF555566 : 0xFF888888; break;
         }
         
         if (server.isUpdating()) {
-            label = "⬇ UPDATING…";
+            label = "⬇ Updating…";
             col = 0xFF00E676;
         }
         // the ban beats every other state, that is the one thing the user must see
@@ -3854,6 +3854,123 @@ public class ServerDetailActivity extends AppCompatActivity {
 
     // ── Settings ──────────────────────────────────────────────────────────────
 
+    /** the enum name is all caps, the dashboard shows the normal product spelling. */
+    private String typeDisplayName() {
+        return server.getTypeDisplayName();
+    }
+
+    private void updateRunScriptLabel(TextView tvRunScript) {
+        if (tvRunScript == null) return;
+        File custom = new File(server.getServerDir(), "start_custom.sh");
+        tvRunScript.setText(custom.isFile() && custom.length() > 0
+                ? R.string.run_script_custom : R.string.run_script_default);
+    }
+
+    private void showRunScriptSheet(TextView tvRunScript) {
+        final eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
+                this, getString(R.string.run_script));
+        sheet.text(getString(R.string.run_script_desc), 0xFFB8B8C0);
+        sheet.row(getString(R.string.run_script_edit), null, false, v -> {
+            sheet.sheet.dismiss();
+            editRunScript(tvRunScript);
+        });
+        final File custom = new File(server.getServerDir(), "start_custom.sh");
+        if (custom.isFile() && custom.length() > 0) {
+            sheet.row(getString(R.string.run_script_reset), null, false, v -> {
+                sheet.sheet.dismiss();
+                if (custom.delete()) {
+                    updateRunScriptLabel(tvRunScript);
+                    Toast.makeText(this, getString(R.string.run_script_reset_done),
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+        sheet.show();
+    }
+
+    private void editRunScript(TextView tvRunScript) {
+        File dir = new File(server.getServerDir());
+        File custom = new File(dir, "start_custom.sh");
+        if (!custom.isFile() || custom.length() == 0) {
+            File generated = new File(dir, "start_native.sh");
+            try {
+                if (generated.isFile() && generated.length() > 0) {
+                    java.nio.file.Files.copy(generated.toPath(), custom.toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } else {
+                    File jar = findRunJar(dir);
+                    int javaVersion = server.getJavaRuntime() != 0
+                            ? server.getJavaRuntime()
+                            : eu.kodanetwork.mchost.util.RuntimeManager.resolveAutoVersion(server);
+                    String javaPath = eu.kodanetwork.mchost.util.JavaFinder.find(this, javaVersion);
+                    if (jar == null || javaPath == null) {
+                        Toast.makeText(this, getString(R.string.run_script_start_once),
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    java.nio.file.Files.write(custom.toPath(),
+                            buildRunScript(dir, jar, javaPath).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                custom.setExecutable(true, false);
+                updateRunScriptLabel(tvRunScript);
+                Toast.makeText(this, getString(R.string.run_script_created),
+                        Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
+        openFileEditor(custom);
+    }
+
+    /** the jar the app would launch, so the template starts the same server. */
+    private File findRunJar(File dir) {
+        String chosen = server.getLauncherJar();
+        if (chosen != null && !chosen.isEmpty()) {
+            File f = new File(dir, chosen);
+            if (f.isFile()) return f;
+        }
+        File[] files = dir.listFiles();
+        if (files == null) return null;
+        File any = null;
+        for (File f : files) {
+            if (!f.isFile() || !f.getName().toLowerCase().endsWith(".jar")) continue;
+            String n = f.getName().toLowerCase();
+            if (n.contains("installer")) continue;
+            if (n.startsWith("forge-") || n.startsWith("neoforge-")) return f;
+            if (n.equals("server.jar") || n.startsWith("paper") || n.startsWith("purpur")
+                    || n.startsWith("fabric") || n.startsWith("folia")) return f;
+            if (any == null) any = f;
+        }
+        return any;
+    }
+
+    /** a complete native start script, so the editor has something valid to edit. */
+    private String buildRunScript(File dir, File jar, String javaPath) {
+        File javaBin = new File(javaPath);
+        File usr = javaBin.getParentFile().getParentFile();
+        String dp = dir.getAbsolutePath();
+        String ld = usr.getAbsolutePath() + "/lib:" + usr.getAbsolutePath() + "/bin:"
+                + usr.getAbsolutePath() + "/lib/server:" + getApplicationInfo().nativeLibraryDir
+                + ":/system/lib64:/system/lib:/vendor/lib64";
+        return "#!/system/bin/sh\n"
+                + "exec > server.log 2>&1\n"
+                + "export LD_LIBRARY_PATH=\"" + ld + "\"\n"
+                + "export PATH=\"" + usr.getAbsolutePath() + "/bin:$PATH\"\n"
+                + "export HOME=\"" + dp + "\"\n"
+                + "export JAVA_HOME=\"" + usr.getAbsolutePath() + "\"\n"
+                + "export PATH=\"$JAVA_HOME/bin:$PATH\"\n"
+                + "cd \"" + dp + "\"\n"
+                + "mkdir -p tmp\n"
+                + "rm -f in.fifo\n"
+                + "mkfifo in.fifo\n"
+                + "tail -f in.fifo | sh -c 'echo $$ > server.pid; exec \"" + javaPath + "\""
+                + " -Djava.awt.headless=true -Djava.io.tmpdir=\"" + dp + "/tmp\""
+                + " -Xmx" + server.getRamMB() + "M -Xms" + server.getRamMB() + "M"
+                + " -jar \"" + jar.getAbsolutePath() + "\" nogui' &\n"
+                + "wait\n";
+    }
+
     private void updateJavaRuntimeLabel(TextView tvJavaRuntime) {
         if (tvJavaRuntime == null) return;
         if (server.getJavaRuntime() == 0) {
@@ -4382,7 +4499,7 @@ public class ServerDetailActivity extends AppCompatActivity {
 
         tvSettingsInfo.setText(
             "Name:       " + server.getName() + "\n" +
-            "Typ:        " + server.getType().name() + " " + server.getVersion() + "\n" +
+            "Typ:        " + typeDisplayName() + " " + server.getVersion() + "\n" +
             modpackLine +
             "RAM:        " + server.getRamMB() + " MB\n" +
             "Port:       " + server.getPort() + "\n" +
@@ -4408,6 +4525,18 @@ public class ServerDetailActivity extends AppCompatActivity {
             } else {
                 updateStartJarLabel(tvStartJar);
                 startJarRow.setOnClickListener(v -> showStartJarPicker(tvStartJar));
+            }
+        }
+
+        // run script: a custom copy wins over the generated start_native.sh on the next start
+        View runScriptRow = findViewById(R.id.layout_run_script);
+        TextView tvRunScript = findViewById(R.id.tv_run_script);
+        if (runScriptRow != null && tvRunScript != null) {
+            if (server.isDatabase()) {
+                runScriptRow.setVisibility(View.GONE);
+            } else {
+                updateRunScriptLabel(tvRunScript);
+                runScriptRow.setOnClickListener(v -> showRunScriptSheet(tvRunScript));
             }
         }
 

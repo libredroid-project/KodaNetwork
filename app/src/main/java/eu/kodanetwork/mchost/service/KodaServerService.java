@@ -1241,7 +1241,11 @@ public class KodaServerService extends Service {
         File logFile = new File(dir, "server.log"); 
         if (logFile.exists()) logFile.delete();
         
-        boolean useBetaJni = eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("beta_jni_embedded", true);
+        // a custom run script needs the shell path, otherwise the embedded JVM would ignore it
+        File customStart = new File(dir, "start_custom.sh");
+        boolean hasCustomStart = customStart.isFile() && customStart.length() > 0;
+        boolean useBetaJni = eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("beta_jni_embedded", true)
+                && !hasCustomStart;
         if (useBetaJni) {
             startEmbeddedJvmFlow(srv, jar, logFile);
         } else if (srv.isUseNative()) {
@@ -1954,7 +1958,12 @@ public class KodaServerService extends Service {
                 File dir = new File(srv.getServerDir());
                 String inFifo = new File(dir, "in.fifo").getAbsolutePath();
 
-                File startSh = new File(dir, "start_native.sh");
+                // a custom script from the settings tab wins, so the user can change or
+                // repair the launch command without the next start overwriting it
+                File customSh = new File(dir, "start_custom.sh");
+                boolean useCustomScript = customSh.isFile() && customSh.length() > 0;
+                File startSh = useCustomScript ? customSh : new File(dir, "start_native.sh");
+                if (useCustomScript) log(id, "Using the custom run script");
                 String dp = dir.getAbsolutePath();
                 
                 // pull libc++_shared.so out of the assets when it is missing
@@ -2025,13 +2034,13 @@ public class KodaServerService extends Service {
                               "  tail -f " + inFifo + " | sh -c 'echo $$ > server.pid; exec " + baseCmd + "-jar \"$REAL_JAR\" nogui' &\n" +
                               "  wait\n" +
                               "fi\n";
-                } else if (srv.getType() == ServerInstance.Type.PAPER || srv.getType() == ServerInstance.Type.PURPUR) {
-                    script += "tail -f " + inFifo + " | sh -c 'echo $$ > server.pid; exec " + baseCmd + "-jar \"" + jar.getAbsolutePath() + "\" nogui --add-plugin=.sys/koda_core.jar' &\nwait\n";
                 } else {
                     script += "tail -f " + inFifo + " | sh -c 'echo $$ > server.pid; exec " + baseCmd + "-jar \"" + jar.getAbsolutePath() + "\" nogui' &\nwait\n";
                 }
                 
-                write(startSh, script);
+                if (!useCustomScript) {
+                    write(startSh, script);
+                }
                 startSh.setExecutable(true, false);
                 
                 log(id, getString(R.string.con_native_script, startSh.getAbsolutePath()));

@@ -163,7 +163,7 @@
     <string name="uptime">运行时间</string>
     <string name="online">在线</string>
     <string name="connection">连接</string>
-    <string name="join_address_java">加入地址 (JAVA)</string>
+    <string name="join_address_java">加入地址 (Java)</string>
     <string name="bedrock_port">基岩版端口</string>
 
     <string name="bedrock_address">基岩版地址</string>
@@ -175,6 +175,15 @@
     <string name="console_fullscreen_exit">退出全屏</string>
     <string name="clear">清除</string>
     <string name="server_info">服务器信息</string>
+    <string name="run_script">启动脚本</string>
+    <string name="run_script_default">默认</string>
+    <string name="run_script_custom">自定义</string>
+    <string name="run_script_desc">编辑此服务器的启动脚本。下次启动时将使用它而不是自动生成的脚本。</string>
+    <string name="run_script_edit">编辑自定义脚本</string>
+    <string name="run_script_reset">恢复默认</string>
+    <string name="run_script_reset_done">自定义启动脚本已删除。</string>
+    <string name="run_script_start_once">请先启动一次服务器，然后编辑脚本。</string>
+    <string name="run_script_created">已根据当前启动脚本创建自定义脚本。</string>
     <string name="ram_allocation">内存分配</string>
     <string name="allocated_ram">已分配内存</string>
     <string name="network_automation">网络与自动化</string>
