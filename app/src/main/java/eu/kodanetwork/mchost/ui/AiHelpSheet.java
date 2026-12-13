@@ -79,7 +79,7 @@ public final class AiHelpSheet {
 
     public static void show(Activity activity, ServerInstance server,
                             String crashReason, String crashLog) {
-        if (activity == null || activity.isFinishing()) return;
+        if (activity == null || activity.isFinishing() || !OnlineFeatures.available(activity)) return;
         if (!AiHelper.hasConsent(activity)) {
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
                     .setTitle(activity.getString(R.string.ai_consent_title))
@@ -238,6 +238,7 @@ public final class AiHelpSheet {
             v.setPadding(dp(20), dp(12), dp(20), keyboard);
             return insets;
         });
+        OnlineFeatures.dismissOffline(sheet);
         sheet.show();
         if (sheet.getWindow() != null) {
             sheet.getWindow().setNavigationBarColor(0xFF241C18);
@@ -273,6 +274,7 @@ public final class AiHelpSheet {
     }
 
     private void sendMessage() {
+        if (!OnlineFeatures.available(activity)) return;
         if (busy) return;
         String text = input.getText() == null ? "" : input.getText().toString().trim();
         if (text.isEmpty()) {
@@ -290,6 +292,7 @@ public final class AiHelpSheet {
     }
 
     private void ask(final String text) {
+        if (!OnlineFeatures.available(activity)) return;
         busy = true;
         setTyping(true);
         new Thread(() -> {

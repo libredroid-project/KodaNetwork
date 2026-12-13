@@ -20,5 +20,5 @@
 <!-- the settings tab card look: one warm surface, 12dp, no border -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <solid android:color="#241C18"/>
-    <corners android:radius="12dp"/>
+    <corners android:radius="@dimen/koda_corner_radius"/>
 </shape>

@@ -19,6 +19,7 @@
 package eu.kodanetwork.mchost.orchestration;
 
 import android.content.Context;
+import java.util.concurrent.CompletableFuture;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -30,20 +31,32 @@ import eu.kodanetwork.mchost.util.AppLogger;
 public class DatabaseOrchestrator {
     private static final String TAG = "KodaHosting";
 
-    public static void ensureDatabasesExtracted(Context context) {
+    // Activity recreation must not start a second extraction into the same folders.
+    private static CompletableFuture<Boolean> extraction;
+    private static final String READY_MARKER = ".symlinks_fixed_3";
+
+    public static synchronized CompletableFuture<Boolean> ensureDatabasesExtracted(Context context) {
+        if (extraction != null && !extraction.isDone()) return extraction;
+        Context app = context.getApplicationContext();
+        CompletableFuture<Boolean> result = new CompletableFuture<>();
+        extraction = result;
         new Thread(() -> {
             try {
-                extractArchive(context, "mariadb-android-arm64.tar.xz", "mariadb");
-                extractArchive(context, "redis-android-arm64.tar.xz", "redis");
+                extractArchive(app, "mariadb-android-arm64.tar.xz", "mariadb");
+                extractArchive(app, "redis-android-arm64.tar.xz", "redis");
+                result.complete(new File(app.getFilesDir(), "mariadb/" + READY_MARKER).isFile()
+                        && new File(app.getFilesDir(), "redis/" + READY_MARKER).isFile());
             } catch (Exception e) {
                 AppLogger.log(TAG, "[DB Setup] ✗ Failed to extract databases: " + e.getMessage());
+                result.complete(false);
             }
-        }).start();
+        }, "KodaDatabaseSetup").start();
+        return result;
     }
 
     private static void extractArchive(Context context, String assetName, String destFolder) {
         File destDir = new File(context.getFilesDir(), destFolder);
-        File readyMarker = new File(destDir, ".symlinks_fixed_3");
+        File readyMarker = new File(destDir, READY_MARKER);
         
         if (readyMarker.exists()) {
             AppLogger.log(TAG, "[DB Setup] " + assetName + " already extracted properly.");
@@ -81,7 +94,7 @@ public class DatabaseOrchestrator {
                 symlinkNativeLibs(context, destDir);
                 
                 // .ready marker, so the next start skips all of this
-                new File(destDir, ".symlinks_fixed_3").createNewFile();
+                new File(destDir, READY_MARKER).createNewFile();
                 AppLogger.log(TAG, "[DB Setup] ✓ " + assetName + " extracted successfully.");
 
             } catch (Exception ex) {

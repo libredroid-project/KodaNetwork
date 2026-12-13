@@ -83,7 +83,14 @@ import eu.kodanetwork.mchost.util.ThemeHelper;
  * tickets run on the device token like the personal chat, personal ones keep the
  * end to end encryption.
  */
-public class SupportChatActivity extends AppCompatActivity {
+public class SupportChatActivity extends AppCompatActivity implements OnlineFeatures.Listener {
+    private boolean wasOffline;
+
+    @Override public void onInternetChanged(boolean online) {
+        if (online && wasOffline) setupE2EE();
+        wasOffline = !online;
+    }
+
 
     private static final int MAX_PHOTO_DIM = 1440;
     private static final int PHOTO_QUALITY = 82;
@@ -356,6 +363,7 @@ public class SupportChatActivity extends AppCompatActivity {
      * panel can show them.
      */
     private void setupE2EE() {
+        if (!OnlineFeatures.available(this)) return;
         new Thread(() -> {
             try {
                 String pub = eu.kodanetwork.mchost.util.E2EE.ensureKeyPair(this);
@@ -837,6 +845,7 @@ public class SupportChatActivity extends AppCompatActivity {
     }
 
     private void loadGallery() {
+        if (!OnlineFeatures.available(this)) return;
         final MediaAdapter adapter = attachMediaAdapter;
         if (adapter == null) return;
         new Thread(() -> {
@@ -1047,6 +1056,7 @@ public class SupportChatActivity extends AppCompatActivity {
     }
 
     private void loadFiles() {
+        if (!OnlineFeatures.available(this)) return;
         final FileAdapter adapter = attachFileAdapter;
         if (adapter == null) return;
         new Thread(() -> {
@@ -1695,6 +1705,7 @@ public class SupportChatActivity extends AppCompatActivity {
     }
 
     private void sendCurrentInput() {
+        if (!OnlineFeatures.available(this)) return;
         String text = etMessage.getText().toString().trim();
         if (text.isEmpty() && selectedAttachmentUri == null) {
             eu.kodanetwork.mchost.util.ChatSendNudge.play(findViewById(R.id.btn_send));
@@ -1960,6 +1971,7 @@ public class SupportChatActivity extends AppCompatActivity {
     }
 
     private void loadMessages(boolean firstCall) {
+        if (!OnlineFeatures.available(this)) return;
         new Thread(() -> {
             try {
                 JSONObject rpcObj = new JSONObject();

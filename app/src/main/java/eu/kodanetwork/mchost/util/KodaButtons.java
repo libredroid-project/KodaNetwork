@@ -21,7 +21,7 @@ package eu.kodanetwork.mchost.util;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 
-/** buttons built in code, 12dp rounded like every other button in the app. */
+/** Buttons built in code use the same corners as the XML controls. */
 public class KodaButtons {
 
     public static com.google.android.material.button.MaterialButton make(Context c, String text, int bgColor, int textColor) {
@@ -37,7 +37,7 @@ public class KodaButtons {
                 android.graphics.Typeface.BOLD);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(12 * c.getResources().getDisplayMetrics().density);
+        bg.setCornerRadius(c.getResources().getDimension(eu.kodanetwork.mchost.R.dimen.koda_control_radius));
         bg.setColor(bgColor);
         b.setBackground(bg);
         return b;

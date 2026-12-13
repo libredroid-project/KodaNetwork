@@ -243,6 +243,11 @@ public class WelcomeActivity extends AppCompatActivity {
     /** runs the moment the recovery step appears, only once. */
     private void runRecoveryCheck() {
         TextView status = findViewById(R.id.tv_recovery_status);
+        if (!OnlineFeatures.available(this)) {
+            status.setText(R.string.welcome_recovery_offline);
+            findViewById(R.id.btn_recovery_next).setVisibility(View.VISIBLE);
+            return;
+        }
         status.setText(getString(R.string.welcome_recovery_checking));
         new Thread(() -> {
             boolean tokenOk = bootstrapDeviceToken();

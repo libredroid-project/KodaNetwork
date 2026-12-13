@@ -52,13 +52,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 import eu.kodanetwork.mchost.R;
+import eu.kodanetwork.mchost.App;
+import eu.kodanetwork.mchost.orchestration.DatabaseOrchestrator;
+import eu.kodanetwork.mchost.security.AntiTamperSystem;
+import eu.kodanetwork.mchost.security.PraetorSecurity;
+import eu.kodanetwork.mchost.ui.BootState.Check;
 import eu.kodanetwork.mchost.model.ServerInstance;
 import eu.kodanetwork.mchost.model.ServerRepo;
 import eu.kodanetwork.mchost.service.KodaServerService;
 import eu.kodanetwork.mchost.util.LocaleHelper;
 import eu.kodanetwork.mchost.util.ThemeHelper;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements OnlineFeatures.Listener {
 
     private static final String TAG = "KodaNetwork";
     private static boolean updateDialogShown = false;
@@ -68,11 +73,20 @@ public class MainActivity extends AppCompatActivity {
     private ServerCardAdapter adapter;
     /** true when the developer option renders the website-style home screen. */
     private boolean websiteDesignActive;
-    /** the list starts at the first card once per visit, never at a restored offset. */
-    private boolean websiteHomeReset;
     private ServerRepo repo;
     private KodaServerService svc;
     private boolean bound = false;
+    private boolean binding;
+    private static boolean coldStartComplete;
+    private StartupGate startup;
+    private boolean resumed;
+    private boolean pendingHome;
+    private boolean startedOffline;
+    private eu.kodanetwork.mchost.util.KodaSheet offlineNotice;
+    private long pendingTerms, pendingVersion;
+    private final Runnable repoListener = this::refresh;
+    private final okhttp3.OkHttpClient statusClient = new okhttp3.OkHttpClient.Builder()
+            .callTimeout(8, java.util.concurrent.TimeUnit.SECONDS).build();
     private boolean tutorialRunning = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -81,6 +95,7 @@ public class MainActivity extends AppCompatActivity {
         public void onServiceConnected(ComponentName n, IBinder b) {
             svc = ((KodaServerService.LocalBinder) b).get();
             bound = true;
+            if (startup != null) startup.serviceConnected();
             adapter.setService(svc);
             svc.addStateCb((id, state) -> runOnUiThread(() -> adapter.notifyDataSetChanged()));
             refresh();
@@ -97,10 +112,14 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        eu.kodanetwork.mchost.util.NotionSkinHelper.applyTheme(this);
-        eu.kodanetwork.mchost.util.AppleSkinHelper.applyTheme(this);
-        eu.kodanetwork.mchost.util.SleekThemeHelper.applyTheme(this);
-        eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
+        websiteDesignActive = WebsiteDesign.isActive(this);
+        if (!websiteDesignActive) {
+            eu.kodanetwork.mchost.util.NotionSkinHelper.applyTheme(this);
+            eu.kodanetwork.mchost.util.AppleSkinHelper.applyTheme(this);
+            eu.kodanetwork.mchost.util.MonoSkinHelper.applyTheme(this);
+            eu.kodanetwork.mchost.util.SleekThemeHelper.applyTheme(this);
+            eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
+        }
         super.onCreate(savedInstanceState);
 
         // mainland China is not a supported region, stop before any identity or server work
@@ -114,6 +133,7 @@ public class MainActivity extends AppCompatActivity {
         this.lastTheme = prefs.getString("app_theme", "modern");
         this.lastThemeMode = prefs.getString("theme_mode", "dark");
         this.lastM3Enabled = prefs.getBoolean("dev_material3_enabled", false);
+        this.lastMonoEnabled = eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(this);
         this.lastM3ColorMode = prefs.getString("m3_color_mode", "dynamic");
         this.lastM3CustomColor = prefs.getInt("m3_custom_color", 0xFF6750A4);
         boolean isCyber = "cyber".equals(this.lastTheme);
@@ -169,11 +189,11 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         
-        // blocks screenshots and screen recording
-        // screen protection removed
-
-        // start the Google Play Integrity check
-        eu.kodanetwork.mchost.security.KodaIntegrityHelper.checkIntegrity(this);
+        if (prefs.getBoolean("is_banned_user", false)) {
+            openBlockedAccount();
+            return;
+        }
+        boolean coldStart = !coldStartComplete && prefs.getBoolean("tos_accepted_v3", false);
 
         // a local ban handed out by an OLDER build's file watcher gets cleared here once
         // the server confirms there is no HWID ban (see AntiTamperSystem.healStaleLocalBan)
@@ -227,20 +247,28 @@ public class MainActivity extends AppCompatActivity {
         eu.kodanetwork.mchost.security.AntiTamperSystem.check(this);
         eu.kodanetwork.mchost.security.TripwireObserver.startWatching(this);
 
-        websiteDesignActive = eu.kodanetwork.mchost.App.getPrefs(this)
-                .getBoolean("dev_website_design", false);
         if (websiteDesignActive) {
-            // the website home draws under the system bars: the glass topbar owns the
-            // status bar area instead of a separate opaque stripe above the content
+            boolean light = ThemeHelper.isLightMode(this);
+            getTheme().applyStyle(light ? R.style.WebsiteLight : R.style.WebsiteDark, true);
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
             getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
             getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 getWindow().setNavigationBarContrastEnforced(false);
             }
-            android.view.View decor = getWindow().getDecorView();
-            decor.setSystemUiVisibility(0); // white icons on the dark glass
+            androidx.core.view.WindowInsetsControllerCompat bars =
+                    androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            bars.setAppearanceLightStatusBars(light);
+            bars.setAppearanceLightNavigationBars(light);
             setContentView(R.layout.activity_main_website);
+            View root = findViewById(R.id.website_root);
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+                androidx.core.graphics.Insets safe = insets.getInsets(
+                        androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                                | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+                v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                return insets;
+            });
         } else if (eu.kodanetwork.mchost.util.SleekThemeHelper.isSleekEnabled(this)) {
             setContentView(R.layout.activity_main_sleek);
         } else if (this.lastM3Enabled) {
@@ -248,19 +276,24 @@ public class MainActivity extends AppCompatActivity {
         } else {
             setContentView(R.layout.activity_main);
         }
-        eu.kodanetwork.mchost.util.NotionSkinHelper.apply(this);
-        eu.kodanetwork.mchost.util.AppleSkinHelper.apply(this);
+        if (!websiteDesignActive) {
+            eu.kodanetwork.mchost.util.NotionSkinHelper.apply(this);
+            eu.kodanetwork.mchost.util.AppleSkinHelper.apply(this);
+        }
 
-        showWelcomeSplash();
+        if (coldStart) {
+            startup = new StartupGate(this, () -> OnlineFeatures.available(this),
+                    this::startChecks, this::startupFinished);
+        }
         if (eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("tos_accepted_v3", false)) {
-            syncNicknameIfSet();
+            if (OnlineFeatures.available(this)) syncNicknameIfSet();
         } // fresh installs: the welcome setup asks (with a working device token)
         // the KodaCluster slave runs whenever its toggle is on, not only after visiting Settings
         if (eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("dev_cluster_slave", false)) {
             eu.kodanetwork.mchost.cluster.ClusterSlave.get(this).start();
         }
 
-        eu.kodanetwork.mchost.orchestration.DatabaseOrchestrator.ensureDatabasesExtracted(this);
+        if (!coldStart) DatabaseOrchestrator.ensureDatabasesExtracted(this);
 
         eu.kodanetwork.mchost.util.NetworkMonitorManager.init(this);
         View rootLayout = findViewById(R.id.main_root_layout);
@@ -301,26 +334,24 @@ public class MainActivity extends AppCompatActivity {
                 if (this.lastM3Enabled) eu.kodanetwork.mchost.util.M3AnimationHelper.applySpringTouch(fab);
                 fab.setText(R.string.new_server_btn);
                 // in-app coach phase 1: explain the NEW SERVER button on first launch
-                eu.kodanetwork.mchost.util.TutorialCoach.maybeShowNewServerHint(this, fab);
+                if (!coldStart && OnlineFeatures.available(this)) eu.kodanetwork.mchost.util.TutorialCoach.maybeShowNewServerHint(this, fab);
             }
             if (fabAdd != null) {
                 if (eu.kodanetwork.mchost.util.SleekThemeHelper.isSleekEnabled(this)) {
-                    eu.kodanetwork.mchost.util.SleekTouch.apply(fabAdd, () ->
-                        startActivity(new Intent(MainActivity.this, CreateServerActivity.class)), 80);
+                    eu.kodanetwork.mchost.util.SleekTouch.apply(fabAdd, this::newServer, 80);
                 } else {
                     fabAdd.setOnClickListener(v -> {
                         eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
-                        startActivity(new Intent(MainActivity.this, CreateServerActivity.class));
+                        newServer();
                     });
                 }
             }
 
-            // the website home uses a small header action instead of the FAB
             View btnNewWebsite = findViewById(R.id.btn_new_server);
             if (btnNewWebsite != null) {
                 btnNewWebsite.setOnClickListener(v -> {
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
-                    startActivity(new Intent(MainActivity.this, CreateServerActivity.class));
+                    newServer();
                 });
             }
 
@@ -338,131 +369,18 @@ public class MainActivity extends AppCompatActivity {
                 // right nav button: Files, pick a server and land on its Files tab
                 wire.accept(findViewById(R.id.nav_files), this::showSleekFilesPicker);
 
-                // header settings button
-                View btnSleekSettings = findViewById(R.id.btn_settings);
-                if (btnSleekSettings != null) {
-                    btnSleekSettings.setOnClickListener(v -> {
-                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
-                        startActivity(new android.content.Intent(MainActivity.this, eu.kodanetwork.mchost.ui.SettingsActivity.class));
-                    });
-                }
-
                 // quick stats update
                 updateSleekStats();
             }
 
-            View fabDb = findViewById(R.id.fab_add_db);
-            if (fabDb != null) {
-                if (this.lastM3Enabled) eu.kodanetwork.mchost.util.M3AnimationHelper.applySpringTouch(fabDb);
-                fabDb.setOnClickListener(v -> {
-                    eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
-                    startActivity(new Intent(this, CreateDatabaseActivity.class));
-                });
-            }
-
-            
-            View btnDonateMain = findViewById(R.id.btn_donate_main);
-            if (btnDonateMain != null) {
-                btnDonateMain.setOnClickListener(v -> {
-                    hideWebsiteMoreMenu();
-                    eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW,
-                                android.net.Uri.parse("https://ko-fi.com/kodahosting")));
-                    } catch (Exception e) {
-                        android.widget.Toast.makeText(this, "https://ko-fi.com/kodahosting", android.widget.Toast.LENGTH_LONG).show();
-                    }
-                });
-            }
-
-            // community + source, next to the other header icons
-            View btnDiscordMain = findViewById(R.id.btn_discord_main);
-            if (btnDiscordMain != null) {
-                btnDiscordMain.setOnClickListener(v -> {
-                    hideWebsiteMoreMenu();
-                    eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 20);
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW,
-                                android.net.Uri.parse("https://discord.gg/e5axQpq3xp")));
-                    } catch (Exception e) {
-                        android.widget.Toast.makeText(this, "https://discord.gg/e5axQpq3xp", android.widget.Toast.LENGTH_LONG).show();
-                    }
-                });
-            }
-            View btnGithubMain = findViewById(R.id.btn_github_main);
-            if (btnGithubMain != null) {
-                btnGithubMain.setOnClickListener(v -> {
-                    hideWebsiteMoreMenu();
-                    eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 20);
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW,
-                                android.net.Uri.parse("https://github.com/libredroid-project/KodaNetwork")));
-                    } catch (Exception e) {
-                        android.widget.Toast.makeText(this, "github.com/libredroid-project/KodaNetwork", android.widget.Toast.LENGTH_LONG).show();
-                    }
-                });
-            }
-
-            View btnSupportMain = findViewById(R.id.btn_support_main);
-            if (btnSupportMain != null) {
-                btnSupportMain.setOnClickListener(v -> {
-                    hideWebsiteMoreMenu();
-                    eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
-                    SupportSelectionDialog dialog = new SupportSelectionDialog(this, new SupportSelectionDialog.SupportDialogListener() {
-                        @Override
-                        public void onReportBugClicked() {
-                            // open the bug ticket form
-                            Intent intent = new Intent(MainActivity.this, CreateSupportTicketActivity.class);
-                            intent.putExtra("TICKET_TYPE", "BUG");
-                            startActivity(intent);
-                        }
-
-                        @Override
-                        public void onReportServerClicked() {
-                            // open the server report form
-                            Intent intent = new Intent(MainActivity.this, CreateSupportTicketActivity.class);
-                            intent.putExtra("TICKET_TYPE", "SERVER_REPORT");
-                            startActivity(intent);
-                        }
-
-                        @Override
-                        public void onQuestionClicked() {
-                            Intent intent = new Intent(MainActivity.this, CreateSupportTicketActivity.class);
-                            intent.putExtra("TICKET_TYPE", "QUESTION");
-                            startActivity(intent);
-                        }
-
-                        @Override
-                        public void onIdeaClicked() {
-                            Intent intent = new Intent(MainActivity.this, CreateSupportTicketActivity.class);
-                            intent.putExtra("TICKET_TYPE", "IDEA");
-                            startActivity(intent);
-                        }
-
-                        @Override
-                        public void onMyTicketsClicked() {
-                            // open the ticket list
-                            startActivity(new Intent(MainActivity.this, SupportTicketListActivity.class));
-                        }
-                    });
-                    dialog.show();
-                });
-            }
+            HomeActions.bind(this);
 
             View btnNotifications = findViewById(R.id.btn_notifications);
             if (btnNotifications != null) {
                 btnNotifications.setOnClickListener(v -> {
+                    if (!OnlineFeatures.available(this)) return;
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
                     startActivity(new Intent(this, NotificationsActivity.class));
-                });
-            }
-
-            View btnDebug = findViewById(R.id.btn_debug_log);
-            if (btnDebug != null) {
-                btnDebug.setOnClickListener(v -> {
-                    hideWebsiteMoreMenu();
-                    eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
-                    startActivity(new Intent(this, DebugLogActivity.class));
                 });
             }
 
@@ -474,29 +392,21 @@ public class MainActivity extends AppCompatActivity {
                 });
             }
 
-            setupWebsiteMoreMenu();
-            setupWebsiteCollapsingHeader();
-
-
-
-            repo.addListener(this::refresh);
-            requestPerms();
-            startAndBind();
+            repo.addListener(repoListener);
+            if (!coldStart) {
+                requestPerms();
+                startAndBind();
+            }
             refresh();
             startPeriodicRefresh();
 
-            String autoStartId = getIntent().getStringExtra("auto_start_server");
-            if (autoStartId != null && !autoStartId.isEmpty()) {
-                Intent startSvc = new Intent(this, KodaServerService.class);
-                startSvc.setAction(KodaServerService.ACTION_START);
-                startSvc.putExtra("id", autoStartId);
-                startService(startSvc);
-            }
+            if (!coldStart) runAutoStart();
 
             // the website design brings its own typography and palette. ThemeHelper
             // forces monospace, caps and the orange accent on every TextView, which
             // would flatten the whole redesign.
             if (!websiteDesignActive) ThemeHelper.apply(this);
+            if (!websiteDesignActive) eu.kodanetwork.mchost.util.MonoSkinHelper.apply(this);
             eu.kodanetwork.mchost.util.HapticUtil.applyHaptics(this);
             // the text-based first setup replaces the cinematic tutorial on fresh installs
             if (!eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("tos_accepted_v3", false)) {
@@ -508,6 +418,7 @@ public class MainActivity extends AppCompatActivity {
             Log.d(TAG, "MainActivity created");
         } catch (Exception e) {
             Log.e(TAG, "Error in onCreate", e);
+            if (startup != null) finish();
         }
     }
 
@@ -649,11 +560,56 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private void startAndBind() {
+    private void runAutoStart() {
+        String autoStartId = getIntent().getStringExtra("auto_start_server");
+        if (autoStartId != null && !autoStartId.isEmpty()) {
+            Intent startSvc = new Intent(this, KodaServerService.class);
+            startSvc.setAction(KodaServerService.ACTION_START);
+            startSvc.putExtra("id", autoStartId);
+            startService(startSvc);
+        }
+    }
+
+    private boolean startAndBind() {
+        if (binding) return true;
         try {
-            Intent si = new Intent(this, KodaServerService.class);
-            bindService(si, conn, Context.BIND_AUTO_CREATE);
-        } catch (Exception ignored) {}
+            binding = bindService(new Intent(this, KodaServerService.class), conn, Context.BIND_AUTO_CREATE);
+        } catch (Exception e) {
+            Log.w(TAG, "Could not bind the hosting service", e);
+        }
+        return binding;
+    }
+
+    private void startChecks(StartupGate.Attempt attempt) {
+        AntiTamperSystem.initialCheckFinished().whenComplete((ignored, error) ->
+                attempt.report(Check.DEVICE, error == null));
+        DatabaseOrchestrator.ensureDatabasesExtracted(this).whenComplete((ready, error) ->
+                attempt.report(Check.DATABASE, Boolean.TRUE.equals(ready)));
+        if (bound) {
+            attempt.report(Check.SERVICE, true);
+        } else {
+            // A previous attempt may have timed out before the binder arrived.
+            if (binding) {
+                unbindService(conn);
+                binding = false;
+            }
+            if (!startAndBind()) attempt.report(Check.SERVICE, false);
+        }
+        if (attempt.state.offline()) return;
+        checkAppStatus(attempt);
+        new Thread(() -> loadVpsStatus(attempt), "KodaVpsCheck").start();
+    }
+
+    private void newServer() {
+        if (OnlineFeatures.available(this)) startActivity(new Intent(this, CreateServerActivity.class));
+    }
+
+    private void startupFinished() {
+        startedOffline = startup.offline();
+        startup = null;
+        coldStartComplete = true;
+        pendingHome = true;
+        if (resumed) resumeHome();
     }
 
     private void startPeriodicRefresh() {
@@ -717,15 +673,15 @@ public class MainActivity extends AppCompatActivity {
     private String lastTheme;
     private String lastThemeMode;
     private boolean lastM3Enabled;
+    private boolean lastMonoEnabled;
     private String lastM3ColorMode;
     private int lastM3CustomColor;
 
     private final android.os.Handler vpsHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable vpsTick = new Runnable() {
         @Override public void run() {
-            String baseUrl = eu.kodanetwork.mchost.security.PraetorSecurity.getSupabaseUrl();
-            String apiKey = eu.kodanetwork.mchost.security.PraetorSecurity.getSupabaseKey();
-            new Thread(() -> loadVpsStatus(baseUrl, apiKey)).start();
+            if (!OnlineFeatures.available(MainActivity.this)) return;
+            new Thread(() -> loadVpsStatus(null), "KodaVpsRefresh").start();
             checkInfraOverloadScreen();
             vpsHandler.postDelayed(this, 60000);
         }
@@ -733,6 +689,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** shows the blocking screen while the tunnel server is overloaded (see KodaServerService). */
     private void checkInfraOverloadScreen() {
+        if (!OnlineFeatures.available(this)) return;
         boolean overloaded = eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("infra_overload", false);
         if (!overloaded) return;
         if (isFinishing() || isDestroyed()) return;
@@ -746,27 +703,26 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
+        if (isFinishing()) return;
+        if (startup != null) {
+            startup.resume();
+            return;
+        }
+        resumeHome();
+    }
+
+    private void resumeHome() {
+        boolean justStarted = pendingHome;
+        pendingHome = false;
         // the developer option can be flipped in Settings while this screen sits in
         // the back stack; rebuild once so the new home layout actually appears
-        boolean websiteNow = eu.kodanetwork.mchost.App.getPrefs(this)
-                .getBoolean("dev_website_design", false);
+        boolean websiteNow = WebsiteDesign.isActive(this);
         if (websiteNow != websiteDesignActive) {
             websiteDesignActive = websiteNow;
             recreate();
             return;
         }
-        checkInfraOverloadScreen();
-        // keep the tunnel server line up to date while the screen is open
-        vpsHandler.removeCallbacks(vpsTick);
-        vpsHandler.post(vpsTick);
-        // device transfer: while the app is open, watch for transfers addressed
-        // to THIS device so the P.R.A.E.T.O.R. question pops up without a code
-        startTransferPolling();
-        // coach phase 1 fires here, the tutorial may have finished while
-        // MainActivity sat paused behind it
-        View coachAnchor = findViewById(R.id.fab_add);
-        if (coachAnchor == null) coachAnchor = findViewById(R.id.btn_new_server);
-        eu.kodanetwork.mchost.util.TutorialCoach.maybeShowNewServerHint(this, coachAnchor);
         // re-theme dynamically created views (server cards) so light mode
         // works here like it does in Settings
         if (!websiteDesignActive) eu.kodanetwork.mchost.util.ThemeHelper.reapply(this);
@@ -775,23 +731,73 @@ public class MainActivity extends AppCompatActivity {
         String currentTheme = prefs.getString("app_theme", "modern");
         String currentMode = prefs.getString("theme_mode", "dark");
         boolean currentM3Enabled = prefs.getBoolean("dev_material3_enabled", false);
+        boolean currentMonoEnabled = eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(this);
         String currentM3ColorMode = prefs.getString("m3_color_mode", "dynamic");
         int currentM3CustomColor = prefs.getInt("m3_custom_color", 0xFF6750A4);
         
         if (!currentTheme.equals(lastTheme) || !currentMode.equals(lastThemeMode) ||
-            currentM3Enabled != lastM3Enabled || !currentM3ColorMode.equals(lastM3ColorMode) ||
+            currentM3Enabled != lastM3Enabled || currentMonoEnabled != lastMonoEnabled ||
+            !currentM3ColorMode.equals(lastM3ColorMode) ||
             currentM3CustomColor != lastM3CustomColor) {
             
             lastTheme = currentTheme;
             lastThemeMode = currentMode;
             lastM3Enabled = currentM3Enabled;
+            lastMonoEnabled = currentMonoEnabled;
             lastM3ColorMode = currentM3ColorMode;
             lastM3CustomColor = currentM3CustomColor;
             recreate();
             return;
         }
         refresh();
-        checkAppStatus();
+        if (justStarted) {
+            runAutoStart();
+            requestPerms();
+        }
+        updateOnlineFeatures(OnlineFeatures.available(this), justStarted && !startedOffline);
+    }
+
+    @Override public void onInternetChanged(boolean online) {
+        if (!resumed || isFinishing()) return;
+        if (startup != null) {
+            startup.connectivityChanged();
+            return;
+        }
+        if (online) syncNicknameIfSet();
+        updateOnlineFeatures(online, false);
+    }
+
+    private void updateOnlineFeatures(boolean online, boolean checkedAtLaunch) {
+        if (rv != null && rv.getAdapter() != null) rv.getAdapter().notifyDataSetChanged();
+        vpsHandler.removeCallbacks(vpsTick);
+        transferPollHandler.removeCallbacks(transferPollTick);
+        if (!online) {
+            showVpsStatus(null);
+            if (offlineNotice == null) {
+                offlineNotice = eu.kodanetwork.mchost.util.KodaSheet.create(this, getString(R.string.sd_toast_no_internet));
+                offlineNotice.text(getString(R.string.startup_offline_help), 0xFFE0DEDB);
+                android.app.Dialog notice = offlineNotice.sheet;
+                offlineNotice.primary(getString(R.string.continue_offline), v -> notice.dismiss());
+                offlineNotice.show();
+            }
+            return;
+        }
+        if (offlineNotice != null) {
+            offlineNotice.sheet.dismiss();
+            offlineNotice = null;
+        }
+        checkInfraOverloadScreen();
+        vpsHandler.postDelayed(vpsTick, checkedAtLaunch ? 60_000 : 0);
+        startTransferPolling();
+        View coach = findViewById(R.id.fab_add);
+        if (coach == null) coach = findViewById(R.id.btn_new_server);
+        eu.kodanetwork.mchost.util.TutorialCoach.maybeShowNewServerHint(this, coach);
+        if (checkedAtLaunch) {
+            showStatusNotices();
+            startRecoveryExtras();
+        } else {
+            checkAppStatus(null);
+        }
         checkOfflineHibernations();
         refreshNotificationBadge();
     }
@@ -814,199 +820,155 @@ public class MainActivity extends AppCompatActivity {
         }, "KodaNotifBadge").start();
     }
 
-    private void checkAppStatus() {
+    private void startRecoveryExtras() {
         new Thread(() -> {
             try {
-                if (eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("is_banned_user", false)) {
-                    runOnUiThread(() -> {
-                        startActivity(new Intent(MainActivity.this, BannedActivity.class));
-                        finish();
-                    });
-                    return;
-                }
-                String uuid = eu.kodanetwork.mchost.App.getPrefs(this).getString("app_uuid", "");
-                String apiKey = eu.kodanetwork.mchost.security.PraetorSecurity.getSupabaseKey();
-                String baseUrl = eu.kodanetwork.mchost.security.PraetorSecurity.getSupabaseUrl();
-                okhttp3.OkHttpClient client = new okhttp3.OkHttpClient();
-
-                // ban status
-                if (!uuid.isEmpty()) {
-                    // the full hwid travels along since 2026-10-10: the server only
-                    // hands the device token back to the phone the row belongs to (or
-                    // to a caller that already has the token), so a public app_uuid
-                    // list is not enough to take over an account any more
-                    String hwidForBan = "";
-                    try {
-                        hwidForBan = eu.kodanetwork.mchost.security.HWIDManager.getDeviceHWID(this);
-                    } catch (Exception ignored) {
-                    }
-                    // the stored token travels along: the server only echoes it back to
-                    // the device that owns the row, and it stores the hwid while the
-                    // caller is verified, which is what makes reinstalls recoverable
-                    String tokenForBan = eu.kodanetwork.mchost.App.getPrefs(MainActivity.this)
-                            .getString("device_token", "");
-                    okhttp3.RequestBody body = okhttp3.RequestBody.create(
-                            "{\"p_app_uuid\":\"" + uuid + "\",\"p_hwid\":\"" + hwidForBan
-                                    + "\",\"p_device_token\":\"" + tokenForBan + "\"}",
-                            okhttp3.MediaType.parse("application/json")
-                    );
-                    okhttp3.Request userReq = new okhttp3.Request.Builder()
-                        .url(baseUrl + "/rest/v1/rpc/rpc_get_is_banned")
-                        .post(body)
-                        .addHeader("apikey", apiKey)
-                        .addHeader("Authorization", "Bearer " + apiKey)
-                        .build();
-                    try (okhttp3.Response response = client.newCall(userReq).execute()) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            String json = response.body().string();
-                            // the answer is JSON now: {"banned": bool, "device_token": "..."}
-                            // the device_token is the permission for every writing RPC.
-                            try {
-                                org.json.JSONObject banObj = new org.json.JSONObject(json);
-                                boolean banned = banObj.optBoolean("banned", false);
-                                String deviceToken = banObj.optString("device_token", "");
-                                if (!deviceToken.isEmpty()) {
-                                    eu.kodanetwork.mchost.App.getPrefs(MainActivity.this)
-                                            .edit().putString("device_token", deviceToken).apply();
-                                }
-                                if (banned) {
-                                    eu.kodanetwork.mchost.App.getPrefs(MainActivity.this).edit().putBoolean("is_banned_user", true).apply();
-                                    runOnUiThread(() -> {
-                                        startActivity(new Intent(MainActivity.this, BannedActivity.class));
-                                        finish();
-                                    });
-                                    return;
-                                } else {
-                                    eu.kodanetwork.mchost.App.getPrefs(MainActivity.this).edit().putBoolean("is_banned_user", false).apply();
-                                }
-                            } catch (org.json.JSONException ignored) {}
-                        }
-                    } catch (Exception ignored) {}
-                }
-
-                // HWID continuity: write the identity backup, auth resync after
-                // a migration, the P.R.A.E.T.O.R. recovery screen (safety net)
-                try {
-                    runRecoveryExtras(baseUrl, apiKey);
-                } catch (Exception ignored) {}
-
-                // maintenance mode
-                okhttp3.Request maintReq = new okhttp3.Request.Builder()
-                    .url(baseUrl + "/rest/v1/app_settings?key=eq.maintenance_mode&select=value")
-                    .addHeader("apikey", apiKey)
-                    .addHeader("Authorization", "Bearer " + apiKey)
-                    .build();
-                try (okhttp3.Response response = client.newCall(maintReq).execute()) {
-                    if (response.isSuccessful() && response.body() != null) {
-                        String json = response.body().string();
-                        if (json.contains("\"active\":true") || json.contains("\"active\": true")) {
-                            // extract reason and duration, by string search or JSON parsing
-                            String reason = "System Maintenance";
-                            int duration = 60;
-                            try {
-                                org.json.JSONArray arr = new org.json.JSONArray(json);
-                                if (arr.length() > 0) {
-                                    org.json.JSONObject val = arr.getJSONObject(0).getJSONObject("value");
-                                    reason = val.optString("reason", reason);
-                                    duration = val.optInt("duration_minutes", duration);
-                                }
-                            } catch (Exception ignored) {}
-
-                            final String finalReason = reason;
-                            final int finalDuration = duration;
-                            runOnUiThread(() -> {
-                                Intent intent = new Intent(MainActivity.this, MaintenanceActivity.class);
-                                intent.putExtra("reason", finalReason);
-                                intent.putExtra("duration", finalDuration);
-                                startActivity(intent);
-                                finish();
-                            });
-                        }
-                    }
-                } catch (Exception ignored) {}
-
-                // is there a newer ToS version
-                okhttp3.Request tosReq = new okhttp3.Request.Builder()
-                    .url(baseUrl + "/rest/v1/app_settings?key=eq.latest_tos_version&select=value")
-                    .addHeader("apikey", apiKey)
-                    .addHeader("Authorization", "Bearer " + apiKey)
-                    .build();
-                try (okhttp3.Response response = client.newCall(tosReq).execute()) {
-                    if (response.isSuccessful() && response.body() != null) {
-                        String json = response.body().string();
-                        long latestTs = readSettingNumber(json);
-                        
-                        long acceptedTs = eu.kodanetwork.mchost.App.getPrefs(MainActivity.this).getLong("accepted_tos_version_ts", 0);
-                        if (latestTs > acceptedTs) {
-                            final long fTs = latestTs;
-                            runOnUiThread(() -> {
-                                checkToS(fTs);
-                            });
-                        }
-                    }
-                } catch (Exception ignored) {}
-
-                // is there a newer app version
-                okhttp3.Request versionReq = new okhttp3.Request.Builder()
-                    .url(baseUrl + "/rest/v1/app_settings?key=eq.latest_app_version&select=value")
-                    .addHeader("apikey", apiKey)
-                    .addHeader("Authorization", "Bearer " + apiKey)
-                    .build();
-                try (okhttp3.Response response = client.newCall(versionReq).execute()) {
-                    if (response.isSuccessful() && response.body() != null) {
-                        String json = response.body().string();
-                        long latestVer = readSettingNumber(json);
-                        
-                        if (latestVer > eu.kodanetwork.mchost.BuildConfig.VERSION_CODE) {
-                            if (!updateDialogShown) {
-                                updateDialogShown = true;
-                                runOnUiThread(() -> showUpdateRequiredDialog());
-                            }
-                        }
-                    }
-                } catch (Exception ignored) {}
-
-                // network state of the tunnel server (overload hint)
-                loadVpsStatus(baseUrl, apiKey);
-            } catch (Exception ignored) {}
-        }).start();
+                runRecoveryExtras(PraetorSecurity.getSupabaseUrl(), PraetorSecurity.getSupabaseKey());
+            } catch (Exception e) {
+                Log.w(TAG, "Account recovery unavailable");
+            }
+        }, "KodaRecovery").start();
     }
 
-    /**
-     * reads the newest measurement from the tunnel server and shows a compact status line.
-     * values come from rpc_get_vps_stats(), written every minute by the reporter on the VPS.
-     */
-    private void loadVpsStatus(String baseUrl, String apiKey) {
-        // the line is a developer tool, hidden unless developer mode is unlocked in the settings
-        if (!eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("dev_mode_unlocked", false)) {
-            runOnUiThread(() -> {
-                android.view.View bar = findViewById(R.id.vps_status_bar);
-                if (bar != null) bar.setVisibility(android.view.View.GONE);
-            });
+    private void showStatusNotices() {
+        if (pendingTerms > App.getPrefs(this).getLong("accepted_tos_version_ts", 0)) checkToS(pendingTerms);
+        if (pendingVersion > eu.kodanetwork.mchost.BuildConfig.VERSION_CODE && !updateDialogShown) {
+            updateDialogShown = true;
+            showUpdateRequiredDialog();
+        }
+    }
+
+    private String statusRequest(String path, org.json.JSONObject post) throws Exception {
+        String key = PraetorSecurity.getSupabaseKey();
+        okhttp3.Request.Builder request = new okhttp3.Request.Builder()
+                .url(PraetorSecurity.getSupabaseUrl() + "/rest/v1/" + path)
+                .header("apikey", key).header("Authorization", "Bearer " + key);
+        if (post != null) request.post(okhttp3.RequestBody.create(post.toString(),
+                okhttp3.MediaType.parse("application/json; charset=utf-8")));
+        try (okhttp3.Response response = statusClient.newCall(request.build()).execute()) {
+            if (!response.isSuccessful() || response.body() == null) {
+                throw new java.io.IOException("Status request failed: " + response.code());
+            }
+            return response.body().string();
+        }
+    }
+
+    private void checkAppStatus(StartupGate.Attempt attempt) {
+        new Thread(() -> {
+            android.content.SharedPreferences prefs = App.getPrefs(this);
+            if (prefs.getBoolean("is_banned_user", false)) {
+                openBlockedAccount();
+                return;
+            }
+            boolean accessChecked = false;
+            try {
+                String uuid = prefs.getString("app_uuid", "");
+                if (!uuid.isEmpty()) {
+                    String hwid = "";
+                    try {
+                        hwid = eu.kodanetwork.mchost.security.HWIDManager.getDeviceHWID(this);
+                    } catch (Exception ignored) {}
+                    org.json.JSONObject body = new org.json.JSONObject()
+                            .put("p_app_uuid", uuid).put("p_hwid", hwid)
+                            .put("p_device_token", prefs.getString("device_token", ""));
+                    org.json.JSONObject account = new org.json.JSONObject(statusRequest("rpc/rpc_get_is_banned", body));
+                    boolean banned = account.getBoolean("banned");
+                    String token = account.optString("device_token", "");
+                    runOnUiThread(() -> {
+                        if (!banned && attempt != null && !attempt.active()) return;
+                        android.content.SharedPreferences.Editor edit = prefs.edit().putBoolean("is_banned_user", banned);
+                        if (!token.isEmpty()) edit.putString("device_token", token);
+                        edit.apply();
+                    });
+                    if (banned) {
+                        openBlockedAccount();
+                        return;
+                    }
+                    accessChecked = true;
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Account status unavailable");
+            }
+            if (attempt != null) attempt.report(Check.ACCOUNT, accessChecked);
+            else startRecoveryExtras();
+
+            // One database read covers maintenance, terms and update checks.
+            try {
+                org.json.JSONArray settings = new org.json.JSONArray(statusRequest(
+                        "app_settings?key=in.(maintenance_mode,latest_tos_version,latest_app_version)&select=key,value", null));
+                long terms = 0, version = 0;
+                for (int i = 0; i < settings.length(); i++) {
+                    org.json.JSONObject row = settings.getJSONObject(i);
+                    switch (row.getString("key")) {
+                        case "maintenance_mode" -> {
+                            org.json.JSONObject value = row.getJSONObject("value");
+                            if (value.getBoolean("active")) {
+                                runOnUiThread(() -> {
+                                    if (isDestroyed() || isFinishing() || (attempt != null && !attempt.active())) return;
+                                    Intent intent = new Intent(MainActivity.this, MaintenanceActivity.class);
+                                    intent.putExtra("reason", value.optString("reason", "System Maintenance"));
+                                    intent.putExtra("duration", value.optInt("duration_minutes", 60));
+                                    startActivity(intent);
+                                    finish();
+                                });
+                                return;
+                            }
+                        }
+                        case "latest_tos_version" -> terms = readSettingNumber(row.opt("value"));
+                        case "latest_app_version" -> version = readSettingNumber(row.opt("value"));
+                    }
+                }
+                final long termsTs = terms, versionCode = version;
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing() || (attempt != null && !attempt.active())) return;
+                    pendingTerms = termsTs;
+                    pendingVersion = versionCode;
+                    if (attempt != null) attempt.report(Check.CLOUD, true);
+                    else showStatusNotices();
+                });
+            } catch (Exception e) {
+                if (attempt != null) attempt.report(Check.CLOUD, false);
+            }
+        }, "KodaAppStatus").start();
+    }
+
+    private void openBlockedAccount() {
+        runOnUiThread(() -> {
+            if (isDestroyed() || isFinishing()) return;
+            startActivity(new Intent(MainActivity.this, BannedActivity.class));
+            finish();
+        });
+    }
+
+    private void loadVpsStatus(StartupGate.Attempt attempt) {
+        boolean showBar = App.getPrefs(this).getBoolean("dev_mode_unlocked", false);
+        if (attempt == null && !showBar) {
+            runOnUiThread(() -> showVpsStatus(null));
             return;
         }
+        org.json.JSONObject latest = null;
         try {
-            okhttp3.RequestBody body = okhttp3.RequestBody.create("{}",
-                    okhttp3.MediaType.parse("application/json; charset=utf-8"));
-            okhttp3.Request request = new okhttp3.Request.Builder()
-                    .url(baseUrl + "/rest/v1/rpc/rpc_get_vps_stats")
-                    .post(body)
-                    .addHeader("apikey", apiKey)
-                    .addHeader("Authorization", "Bearer " + apiKey)
-                    .build();
+            org.json.JSONArray rows = new org.json.JSONArray(statusRequest("rpc/rpc_get_vps_stats", new org.json.JSONObject()));
+            latest = rows.optJSONObject(0);
+        } catch (Exception e) {
+            Log.w(TAG, "VPS status unavailable");
+        }
+        final org.json.JSONObject stats = latest;
+        runOnUiThread(() -> {
+            if (isDestroyed() || isFinishing() || (attempt != null && !attempt.active())) return;
+            if (attempt != null) attempt.report(Check.VPS, stats != null && isFreshMeasurement(stats));
+            showVpsStatus(showBar && OnlineFeatures.available(this) ? stats : null);
+        });
+    }
 
-            try (okhttp3.Response response = new okhttp3.OkHttpClient().newCall(request).execute()) {
-                if (!response.isSuccessful() || response.body() == null) return;
-                String json = response.body().string();
-                org.json.JSONArray rows = new org.json.JSONArray(json);
-                if (rows.length() == 0) {
-                    runOnUiThread(() -> showVpsStatus(null));
-                    return;
-                }
-                final org.json.JSONObject stats = rows.getJSONObject(0);
-                runOnUiThread(() -> showVpsStatus(stats));
-            }
-        } catch (Exception ignored) {}
+    private static boolean isFreshMeasurement(org.json.JSONObject stats) {
+        try {
+            java.time.Instant measured = java.time.Instant.parse(stats.getString("measured_at"));
+            long age = System.currentTimeMillis() - measured.toEpochMilli();
+            return age >= -60_000 && age <= 180_000;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private org.json.JSONObject lastVpsStats = null;
@@ -1030,19 +992,7 @@ public class MainActivity extends AppCompatActivity {
         double loadPct = load1 / cores;
         double ramPct = ramTotal > 0 ? (double) ramUsed / ramTotal : 0;
 
-        // measurements older than three minutes are stale
-        long ageMs = 0;
-        try {
-            java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US);
-            String stamp = stats.optString("measured_at", "");
-            if (stamp.length() >= 19) {
-                format.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-                // SimpleDateFormat with an explicit UTC zone already yields the right instant,
-                // adding the local offset here counted the timezone twice (always "no data").
-                ageMs = System.currentTimeMillis() - format.parse(stamp.substring(0, 19)).getTime();
-            }
-        } catch (Exception ignored) {}
-        boolean stale = ageMs > 3 * 60 * 1000L;
+        boolean stale = !isFreshMeasurement(stats);
 
         String state;
         int color;
@@ -1145,11 +1095,8 @@ public class MainActivity extends AppCompatActivity {
      * "update available" screen and the updated-terms prompt never appeared. this accepts the
      * JSON object, a plain number and a numeric string.
      */
-    private long readSettingNumber(String json) {
+    private long readSettingNumber(Object raw) {
         try {
-            org.json.JSONArray arr = new org.json.JSONArray(json);
-            if (arr.length() == 0) return 0;
-            Object raw = arr.getJSONObject(0).opt("value");
             if (raw instanceof Number) return ((Number) raw).longValue();
             if (raw instanceof org.json.JSONObject) {
                 org.json.JSONObject obj = (org.json.JSONObject) raw;
@@ -1244,7 +1191,9 @@ public class MainActivity extends AppCompatActivity {
         }
 
         eu.kodanetwork.mchost.util.SheetFix.apply(dialog);
+        OnlineFeatures.dismissOffline(dialog);
         dialog.show();
+        eu.kodanetwork.mchost.util.MonoSkinHelper.applyToSheet(this, dialog);
     }
 
     private void fallbackUpdate() {
@@ -1294,6 +1243,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
+        resumed = false;
+        if (startup != null) startup.pause();
         super.onPause();
         // no polling while the screen is in the background
         vpsHandler.removeCallbacks(vpsTick);
@@ -1307,6 +1258,7 @@ public class MainActivity extends AppCompatActivity {
     private final Runnable transferPollTick = new Runnable() {
         @Override
         public void run() {
+            if (!OnlineFeatures.available(MainActivity.this)) return;
             checkPendingTransferForMe();
             transferPollHandler.postDelayed(this, 5000);
         }
@@ -1370,206 +1322,12 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (offlineNotice != null) offlineNotice.sheet.dismiss();
+        if (startup != null) startup.dispose();
+        handler.removeCallbacksAndMessages(null);
+        if (repo != null) repo.removeListener(repoListener);
+        if (binding) unbindService(conn);
         super.onDestroy();
-        try {
-            repo.removeListener(this::refresh);
-            if (bound) unbindService(conn);
-        } catch (Exception ignored) {}
-    }
-
-    // ── welcome splash: covers startup for ~3s on every launch ────────────────
-
-    private android.widget.FrameLayout splashOverlay;
-    // once per app process: returning from settings must not replay the splash
-    private static boolean splashShownThisProcess = false;
-
-    private void showWelcomeSplash() {
-        if (splashOverlay != null || splashShownThisProcess) return;
-        splashShownThisProcess = true;
-        android.view.ViewGroup content = findViewById(android.R.id.content);
-        float d = getResources().getDisplayMetrics().density;
-        android.widget.FrameLayout overlay = new android.widget.FrameLayout(this);
-        overlay.setBackgroundColor(0xFF000000);
-        // the real AFK screensaver background (floating Koda squares)
-        overlay.addView(new eu.kodanetwork.mchost.ui.FloatingSquaresView(this), new android.widget.FrameLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
-
-        // ── left block at VERTICAL CENTER: logo + typed title ──
-        // soft radial scrim so logo and text are gently separated from the squares
-        android.view.View scrim = new android.view.View(this);
-        android.graphics.drawable.GradientDrawable scrimBg = new android.graphics.drawable.GradientDrawable();
-        scrimBg.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.BL_TR);
-        scrimBg.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
-        scrimBg.setColors(new int[]{0x88000000, 0x22000000, 0x00000000});
-        scrim.setBackground(scrimBg);
-        android.widget.FrameLayout.LayoutParams scrimLp = new android.widget.FrameLayout.LayoutParams(
-                (int)(420 * d), (int)(420 * d), android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-        scrimLp.leftMargin = (int)(-90 * d);
-        overlay.addView(scrim, scrimLp);
-
-        android.widget.LinearLayout topLeft = new android.widget.LinearLayout(this);
-        topLeft.setOrientation(android.widget.LinearLayout.VERTICAL);
-        topLeft.setGravity(android.view.Gravity.START);
-        android.widget.FrameLayout.LayoutParams tlLp = new android.widget.FrameLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-        tlLp.leftMargin = (int)(40 * d);
-        tlLp.rightMargin = (int)(40 * d);
-        overlay.addView(topLeft, tlLp);
-
-        android.widget.ImageView logo = new android.widget.ImageView(this);
-        logo.setImageResource(eu.kodanetwork.mchost.R.mipmap.ic_launcher);
-        android.widget.LinearLayout.LayoutParams lLp = new android.widget.LinearLayout.LayoutParams(
-                (int)(88 * d), (int)(88 * d));
-        logo.setLayoutParams(lLp);
-        logo.setAlpha(0f);
-        logo.animate().alpha(1f).setDuration(400).start(); // no pulse at start
-        topLeft.addView(logo);
-
-        // KodaHosting types itself live in the website's display font, left-aligned
-        android.widget.TextView typed = new android.widget.TextView(this);
-        typed.setTextColor(0xFFFF8C38);
-        typed.setTextSize(26);
-        typed.setLetterSpacing(-0.01f);
-        typed.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(this, eu.kodanetwork.mchost.R.font.space_grotesk_medium));
-        android.widget.LinearLayout.LayoutParams tLp = new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        tLp.topMargin = (int)(20 * d);
-        typed.setLayoutParams(tLp);
-        topLeft.addView(typed);
-
-        // ── bottom-center block: three dots, below them version + source ──
-        android.widget.LinearLayout bottom = new android.widget.LinearLayout(this);
-        bottom.setOrientation(android.widget.LinearLayout.VERTICAL);
-        bottom.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        android.widget.FrameLayout.LayoutParams btLp = new android.widget.FrameLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.BOTTOM);
-        btLp.bottomMargin = (int)(34 * d);
-        overlay.addView(bottom, btLp);
-
-        com.airbnb.lottie.LottieAnimationView boot = new com.airbnb.lottie.LottieAnimationView(this);
-        android.widget.LinearLayout.LayoutParams bLp = new android.widget.LinearLayout.LayoutParams(
-                (int)(140 * d), (int)(48 * d));
-        boot.setLayoutParams(bLp);
-        boot.setAnimation(eu.kodanetwork.mchost.R.raw.koda_boot);
-        boot.loop(true);
-        boot.playAnimation();
-        bottom.addView(boot);
-
-        android.widget.TextView version = new android.widget.TextView(this);
-        String vname = eu.kodanetwork.mchost.BuildConfig.VERSION_NAME;
-        if (vname != null && !vname.startsWith("v")) vname = "v" + vname;
-        version.setText(vname);
-        version.setTextColor(0xFF8A8A9A);
-        version.setTextSize(12);
-        android.widget.LinearLayout.LayoutParams vLp = new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        vLp.topMargin = (int)(8 * d);
-        bottom.addView(version, vLp);
-
-        android.widget.TextView source = new android.widget.TextView(this);
-        source.setText(android.text.Html.fromHtml("<font color=\"#555566\">Koda</font><font color=\"#FF6B00\">Hosting</font>", android.text.Html.FROM_HTML_MODE_LEGACY));
-        source.setTextColor(0xFF555566);
-        source.setTextSize(10);
-        android.widget.LinearLayout.LayoutParams sLp = new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        sLp.topMargin = (int)(3 * d);
-        bottom.addView(source, sLp);
-
-        content.addView(overlay, new android.view.ViewGroup.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
-        splashOverlay = overlay;
-
-        // type "KodaHosting" live with a blinking terminal cursor
-        final String word = "KodaHosting";
-        final int[] i = {0};
-        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
-        final Runnable[] tick = new Runnable[1];
-        tick[0] = new Runnable() {
-            @Override public void run() {
-                if (splashOverlay == null) return;
-                if (i[0] <= word.length()) {
-                    typed.setText(word.substring(0, i[0]++));
-                    h.postDelayed(tick[0], 90);
-                }
-            }
-        };
-        h.postDelayed(tick[0], 350);
-        final Runnable[] blink = new Runnable[1];
-        blink[0] = () -> {
-            if (splashOverlay == null) return;
-            CharSequence cur = typed.getText();
-            boolean hasCursor = cur != null && cur.toString().endsWith("▌");
-            String base = hasCursor && cur.length() > 0
-                    ? cur.toString().substring(0, cur.length() - 1)
-                    : (cur == null ? "" : cur.toString());
-            if (base.length() <= word.length()) {
-                typed.setText(base + (hasCursor ? "" : "▌"));
-            }
-            h.postDelayed(blink[0], 420);
-        };
-        h.postDelayed(blink[0], 350);
-
-        // fade out after 3s: the typed word glides onto the real corner title
-        h.postDelayed(() -> {
-            if (splashOverlay == null) return;
-            TextView title = findTitleView();
-            if (title != null) {
-                int[] tLoc = new int[2];
-                int[] sLoc = new int[2];
-                title.getLocationOnScreen(tLoc);
-                typed.getLocationOnScreen(sLoc);
-                float dx = tLoc[0] - sLoc[0];
-                float dy = (tLoc[1] + title.getHeight() / 2f) - (sLoc[1] + typed.getHeight() / 2f);
-                overlay.setBackgroundColor(0x000A0807);
-                logo.animate().alpha(0f).setDuration(350).start();
-                boot.animate().alpha(0f).setDuration(350).start();
-                bottom.animate().alpha(0f).setDuration(300).start();
-                typed.animate()
-                        .translationX(dx).translationY(dy)
-                        .scaleX(0.55f).scaleY(0.55f)
-                        .setDuration(500)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f))
-                        .withEndAction(() -> {
-                            if (splashOverlay != null) {
-                                content.removeView(splashOverlay);
-                                splashOverlay = null;
-                            }
-                        }).start();
-            } else {
-                overlay.animate().alpha(0f).setDuration(400)
-                        .withEndAction(() -> {
-                            if (splashOverlay != null) {
-                                content.removeView(splashOverlay);
-                                splashOverlay = null;
-                            }
-                        }).start();
-            }
-        }, 3000);
-    }
-
-    /** the app title is the borderless TextView showing app_name at the top left. */
-    private TextView findTitleView() {
-        return findTitleViewTraverse(findViewById(android.R.id.content));
-    }
-
-    private TextView findTitleViewTraverse(android.view.View v) {
-        if (v instanceof TextView) {
-            TextView tv = (TextView) v;
-            CharSequence t = tv.getText();
-            if (t != null && t.toString().equals(getString(eu.kodanetwork.mchost.R.string.app_name))) {
-                return tv;
-            }
-        }
-        if (v instanceof android.view.ViewGroup) {
-            android.view.ViewGroup g = (android.view.ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                TextView r = findTitleViewTraverse(g.getChildAt(i));
-                if (r != null) return r;
-            }
-        }
-        return null;
     }
 
     private void showSupportDialog() {
@@ -1598,6 +1356,7 @@ public class MainActivity extends AppCompatActivity {
             btnCancel.setOnClickListener(v -> dialog.dismiss());
         }
 
+        OnlineFeatures.dismissOffline(dialog);
         dialog.show();
     }
 
@@ -1663,7 +1422,7 @@ public class MainActivity extends AppCompatActivity {
             row.addView(name, nameLp);
 
             TextView addr = new TextView(this);
-            addr.setText(s.getJoinAddress());
+            addr.setText(OnlineFeatures.address(this, s));
             addr.setTextColor(0xFFF0762B);
             addr.setTextSize(12);
             row.addView(addr);
@@ -1686,291 +1445,10 @@ public class MainActivity extends AppCompatActivity {
         sheet.getBehavior().setPeekHeight((int)(380 * d));
         eu.kodanetwork.mchost.util.SheetFix.apply(sheet);
         sheet.show();
-    }
-
-    /**
-     * scrolling down collapses the page title row under the pinned wordmark/controls.
-     * the glass scrim fades in, the title fades out and the wordmark settles a touch
-     * smaller, so the bar reads as one compact surface instead of a jump cut.
-     */
-    private void setupWebsiteCollapsingHeader() {
-        final androidx.recyclerview.widget.RecyclerView rv = findViewById(R.id.rv);
-        final View titleRow = findViewById(R.id.website_title_row);
-        final View wordmark = findViewById(R.id.tv_wordmark);
-        final View surface = findViewById(R.id.topbar_surface);
-        final View root = findViewById(R.id.website_root);
-        final View topbar = findViewById(R.id.topbar_container);
-        final View listContainer = findViewById(R.id.website_list_container);
-        final View headerRow = findViewById(R.id.topbar_header_row);
-        final View empty = findViewById(R.id.tv_empty);
-        final View cta = findViewById(R.id.btn_new_server);
-        final View morePanel = findViewById(R.id.website_more_overlay);
-        final float density = getResources().getDisplayMetrics().density;
-        if (rv == null || titleRow == null) return;
-        final int fullTitleHeight = titleRow.getLayoutParams().height > 0
-                ? titleRow.getLayoutParams().height
-                : (int) (52 * density);
-
-        final int[] topInset = {0};
-        final int[] bottomInset = {0};
-        final boolean[] insetsSeen = {false};
-        final int[] appliedHeaderHeight = {0};
-
-        // the header state comes from the list's real scroll offset, not from an
-        // accumulated dy. a restored or transient scroll can otherwise leave the
-        // glass card collapsed while the list is already back at the first card.
-        final Runnable updateHeader = () -> {
-            float range = Math.max(1f, fullTitleHeight);
-            // computeVerticalScrollOffset counts the list's top padding on this
-            // RecyclerView, which made the card look collapsed while the first card
-            // was still at rest. derive the scroll from the first card instead.
-            int offset = 0;
-            androidx.recyclerview.widget.RecyclerView.LayoutManager lm = rv.getLayoutManager();
-            if (lm instanceof androidx.recyclerview.widget.LinearLayoutManager) {
-                androidx.recyclerview.widget.LinearLayoutManager linear =
-                        (androidx.recyclerview.widget.LinearLayoutManager) lm;
-                int first = linear.findFirstVisibleItemPosition();
-                if (first > 0) {
-                    offset = Math.round(range);
-                } else if (first == 0) {
-                    View firstView = linear.findViewByPosition(0);
-                    if (firstView != null) {
-                        offset = Math.max(0, rv.getPaddingTop() - firstView.getTop());
-                    }
-                }
-            }
-            float fraction = Math.max(0f, Math.min(1f, offset / range));
-            titleRow.setAlpha(1f - fraction);
-            android.view.ViewGroup.LayoutParams lp = titleRow.getLayoutParams();
-            int nextHeight = Math.round(range * (1f - fraction));
-            if (lp.height != nextHeight) {
-                lp.height = nextHeight;
-                titleRow.setLayoutParams(lp);
-            }
-            if (surface != null) {
-                surface.setAlpha(fraction);
-                surface.setElevation(fraction * 18f * density);
-            }
-            if (wordmark != null) {
-                float scale = 1f - 0.04f * fraction;
-                wordmark.setScaleX(scale);
-                wordmark.setScaleY(scale);
-            }
-        };
-
-        // edge to edge: the system bars are transparent. the list is clipped below the
-        // status bar and the floating glass card covers it, so the clock never sits on
-        // server content and there is no black stripe above the card.
-        final java.util.function.Consumer<androidx.core.view.WindowInsetsCompat> applyInsets = insets -> {
-            topInset[0] = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).top;
-            bottomInset[0] = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom;
-            if (root != null) root.setPadding(0, 0, 0, 0);
-            int headerPad = Math.round(12 * density);
-            if (headerRow != null) {
-                headerRow.setPaddingRelative(headerPad, topInset[0] + Math.round(8 * density),
-                        headerPad, Math.round(20 * density));
-            }
-            if (listContainer != null) {
-                android.widget.FrameLayout.LayoutParams lp =
-                        (android.widget.FrameLayout.LayoutParams) listContainer.getLayoutParams();
-                lp.topMargin = topInset[0];
-                listContainer.setLayoutParams(lp);
-            }
-            if (morePanel != null) {
-                android.widget.FrameLayout.LayoutParams lp =
-                        (android.widget.FrameLayout.LayoutParams) morePanel.getLayoutParams();
-                lp.topMargin = topInset[0] + Math.round(10 * density);
-                morePanel.setLayoutParams(lp);
-            }
-            if (cta != null) {
-                android.widget.FrameLayout.LayoutParams lp =
-                        (android.widget.FrameLayout.LayoutParams) cta.getLayoutParams();
-                lp.bottomMargin = bottomInset[0] + Math.round(20 * density);
-                cta.setLayoutParams(lp);
-            }
-            insetsSeen[0] = true;
-        };
-        if (root != null) {
-            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-                applyInsets.accept(insets);
-                return insets;
-            });
-            androidx.core.view.ViewCompat.requestApplyInsets(root);
-            // onCreate happens before the content view is attached on some phones, so
-            // the first request can be dropped. read the root insets once laid out.
-            root.post(() -> {
-                if (insetsSeen[0]) return;
-                androidx.core.view.WindowInsetsCompat wi =
-                        androidx.core.view.ViewCompat.getRootWindowInsets(root);
-                if (wi != null) applyInsets.accept(wi);
-            });
-        }
-
-        // the list starts below the fully expanded header, but its content still
-        // scrolls underneath the floating card (clipToPadding is off). the padding is
-        // applied after the header row really has its measured height, otherwise the
-        // first card would start behind the glass instead of below the page title.
-        if (topbar != null && headerRow != null) {
-            final View emptyView = empty;
-            final View rvView = rv;
-            topbar.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-                @Override
-                public void onLayoutChange(View v, int left, int top, int right, int bottom,
-                                           int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                    int headerHeight = headerRow.getHeight();
-                    if (headerHeight <= 0 || headerHeight == appliedHeaderHeight[0]) return;
-                    appliedHeaderHeight[0] = headerHeight;
-
-                    // the glass panel wraps its content; the two match_parent layers
-                    // would otherwise make the FrameLayout as tall as the whole screen.
-                    // the card covers the status bar; the list is clipped below it.
-                    if (surface != null) {
-                        android.view.ViewGroup.LayoutParams lp = surface.getLayoutParams();
-                        if (lp instanceof android.widget.FrameLayout.LayoutParams) {
-                            ((android.widget.FrameLayout.LayoutParams) lp).topMargin = 0;
-                        }
-                        lp.height = Math.max(1, headerHeight - Math.round(4 * density));
-                        surface.setLayoutParams(lp);
-                    }
-
-                    // the list container is already offset by the status bar, so the
-                    // list padding is the header below the status bar only
-                    int expanded = headerHeight - topInset[0]
-                            + Math.round(4 * density) + fullTitleHeight;
-                    if (rvView instanceof androidx.recyclerview.widget.RecyclerView) {
-                        androidx.recyclerview.widget.RecyclerView list =
-                                (androidx.recyclerview.widget.RecyclerView) rvView;
-                        list.setPadding(Math.round(16 * density), expanded,
-                                Math.round(16 * density),
-                                bottomInset[0] + Math.round(120 * density));
-                        list.post(() -> {
-                            resetWebsiteHome();
-                            updateHeader.run();
-                        });
-                    }
-                    if (emptyView != null) {
-                        emptyView.setPadding(Math.round(20 * density), expanded,
-                                Math.round(20 * density), bottomInset[0]);
-                    }
-                }
-            });
-        }
-
-        rv.addOnScrollListener(new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrolled(@androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView view,
-                                   int dx, int dy) {
-                updateHeader.run();
-            }
-        });
-        // the header padding and the list padding are applied in separate layout
-        // passes; re-read the first card position after every list layout too.
-        rv.addOnLayoutChangeListener((v, left, top, right, bottom,
-                                      oldLeft, oldTop, oldRight, oldBottom) -> updateHeader.run());
-
-        // some launches restore the list offset after the first layout. keep putting
-        // the first card back until the user touches the list, then leave it alone.
-        final boolean[] userTouched = {false};
-        final int[] settleTries = {0};
-        rv.setOnTouchListener((v, event) -> {
-            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                userTouched[0] = true;
-            }
-            return false;
-        });
-        final Runnable settleHome = new Runnable() {
-            @Override
-            public void run() {
-                if (!userTouched[0]) {
-                    resetWebsiteHome();
-                    updateHeader.run();
-                }
-                if (!userTouched[0] && settleTries[0]++ < 10) {
-                    rv.postDelayed(this, 200);
-                }
-            }
-        };
-        rv.postDelayed(settleHome, 100);
-    }
-
-    /**
-     * the website header keeps only the important actions visible. social links,
-     * support and the debug log live behind the "..." button and fold out of it
-     * with a small scale/slide animation.
-     */
-    private void setupWebsiteMoreMenu() {
-        View more = findViewById(R.id.btn_more);
-        View panel = findViewById(R.id.website_more_overlay);
-        View scrim = findViewById(R.id.website_more_scrim);
-        if (more == null || panel == null || scrim == null) return;
-        more.setOnClickListener(v -> {
-            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 30);
-            if (panel.getVisibility() == View.VISIBLE) hideWebsiteMoreMenu();
-            else showWebsiteMoreMenu(panel, scrim);
-        });
-        scrim.setOnClickListener(v -> hideWebsiteMoreMenu());
-    }
-
-    private void showWebsiteMoreMenu(View panel, View scrim) {
-        scrim.setVisibility(View.VISIBLE);
-        panel.setVisibility(View.VISIBLE);
-        panel.setAlpha(1f);
-        panel.setScaleX(1f);
-        panel.setScaleY(1f);
-        // the bar itself stays put; every icon slides out of the middle to its slot
-        panel.post(() -> {
-            float center = panel.getWidth() / 2f;
-            android.view.animation.PathInterpolator ease =
-                    new android.view.animation.PathInterpolator(0.16f, 1f, 0.3f, 1f);
-            android.view.ViewGroup group = (android.view.ViewGroup) panel;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View child = group.getChildAt(i);
-                float childCenter = child.getLeft() + child.getWidth() / 2f;
-                child.animate().cancel();
-                child.setTranslationX(center - childCenter);
-                child.setAlpha(0f);
-                child.animate()
-                        .translationX(0f)
-                        .alpha(1f)
-                        .setStartDelay(i * 35L)
-                        .setDuration(260)
-                        .setInterpolator(ease)
-                        .start();
-            }
-        });
-    }
-
-    private void hideWebsiteMoreMenu() {
-        View panel = findViewById(R.id.website_more_overlay);
-        View scrim = findViewById(R.id.website_more_scrim);
-        if (panel == null || scrim == null || panel.getVisibility() != View.VISIBLE) return;
-        float center = panel.getWidth() / 2f;
-        android.view.ViewGroup group = (android.view.ViewGroup) panel;
-        for (int i = 0; i < group.getChildCount(); i++) {
-            View child = group.getChildAt(i);
-            float childCenter = child.getLeft() + child.getWidth() / 2f;
-            child.animate().cancel();
-            child.animate()
-                    .translationX(center - childCenter)
-                    .alpha(0f)
-                    .setStartDelay(i * 20L)
-                    .setDuration(150)
-                    .start();
-        }
-        panel.postDelayed(() -> panel.setVisibility(View.GONE), 300);
-        scrim.setVisibility(View.GONE);
+        eu.kodanetwork.mchost.util.MonoSkinHelper.applyToSheet(this, sheet);
     }
 
     /** puts the first server card back at the top, after the header's list padding. */
-    private void resetWebsiteHome() {
-        if (rv == null) return;
-        androidx.recyclerview.widget.RecyclerView.LayoutManager lm = rv.getLayoutManager();
-        if (lm instanceof androidx.recyclerview.widget.LinearLayoutManager) {
-            ((androidx.recyclerview.widget.LinearLayoutManager) lm)
-                    .scrollToPositionWithOffset(0, rv.getPaddingTop());
-        }
-    }
-
     private void updateSleekStats() {
         // sleek and the website design both own the server list; the legacy home keeps
         // its own adapter and cards
@@ -1989,10 +1467,6 @@ public class MainActivity extends AppCompatActivity {
                         rv.setAdapter(new eu.kodanetwork.mchost.ui.WebsiteServerAdapter(this, all, this::openServer));
                     } else {
                         ((eu.kodanetwork.mchost.ui.WebsiteServerAdapter) rv.getAdapter()).update(all);
-                    }
-                    if (!websiteHomeReset && !all.isEmpty()) {
-                        websiteHomeReset = true;
-                        rv.post(this::resetWebsiteHome);
                     }
                 } else if (rvView.getVisibility() == View.VISIBLE) {
                     // sleek adapter: set it once, then just update the list
@@ -2022,13 +1496,11 @@ public class MainActivity extends AppCompatActivity {
             if (tvRam != null) tvRam.setText((totalRam / 1024) + "GB");
 
             TextView tvCount = findViewById(R.id.tv_server_count);
-            if (tvCount != null) {
-                if (website) {
-                    tvCount.setText(getResources().getQuantityString(
-                            R.plurals.website_server_count, all.size(), all.size()));
-                } else {
-                    tvCount.setText(all.size() + " SERVERS");
-                }
+            if (website && rvView != null) {
+                rvView.setContentDescription(getResources().getQuantityString(
+                        R.plurals.website_server_count, all.size(), all.size()));
+            } else if (tvCount != null) {
+                tvCount.setText(all.size() + " SERVERS");
             }
 
             View empty = findViewById(R.id.tv_empty);
@@ -2170,6 +1642,7 @@ public class MainActivity extends AppCompatActivity {
                 }
             }).start();
         });
+        OnlineFeatures.dismissOffline(dialog);
         dialog.show();
     }
 
@@ -2486,6 +1959,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
+        OnlineFeatures.dismissOffline(dialog);
         dialog.show();
     }
 
@@ -2818,6 +2292,7 @@ public class MainActivity extends AppCompatActivity {
             dialog.dismiss();
             resolveLinkOnMain(appUuid, deviceToken, false, baseUrl, apiKey);
         });
+        OnlineFeatures.dismissOffline(dialog);
         dialog.show();
     }
 

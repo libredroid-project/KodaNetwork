@@ -255,16 +255,21 @@ public class CreateServerActivity extends AppCompatActivity {
     }
 
     private int pageBg() {
-        return isLight() ? 0xFFF3F4F6 : 0xFF0A0807;
+        return isLight() ? 0xFFF5F5F5 : 0xFF0A0807;
     }
 
     private int headerBg() {
-        return isLight() ? 0xFFFFFFFF : 0xFF1B1613;
+        return isLight() ? pageBg() : 0xFF1B1613;
     }
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        eu.kodanetwork.mchost.util.MonoSkinHelper.applyTheme(this);
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
+        if (!OnlineFeatures.available(this)) {
+            finish();
+            return;
+        }
         android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
         lastTheme = prefs.getString("app_theme", "modern");
         boolean isCyber = "cyber".equals(lastTheme);
@@ -605,6 +610,14 @@ public class CreateServerActivity extends AppCompatActivity {
             }).start();
         }
 
+        eu.kodanetwork.mchost.util.MonoSkinHelper.apply(this);
+        if (getWindow() != null) {
+            eu.kodanetwork.mchost.util.MonoSkinHelper.applyToView(
+                    this, getWindow().getDecorView(), false);
+        }
+        // the wizard's own step styling runs after onCreate on some paths; paint again once settled
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                () -> eu.kodanetwork.mchost.util.MonoSkinHelper.repaint(this), 700);
         maybeShowFirstServerSheet();
     }
 
@@ -839,6 +852,7 @@ public class CreateServerActivity extends AppCompatActivity {
 
     /** the create button honours the optional biometric gate, the sheet uses the same path. */
     private void startCreate() {
+        if (!OnlineFeatures.available(this)) return;
         if (eu.kodanetwork.mchost.util.BiometricHelper.isBioEnabledFor(this, "bio_on_create_server")) {
             android.content.Intent intent = new android.content.Intent(this,
                     eu.kodanetwork.mchost.ui.BiometricAuthActivity.class);
@@ -1495,6 +1509,7 @@ public class CreateServerActivity extends AppCompatActivity {
     /** fullscreen modpack browser that expands out of the Modpack button. */
     /** modpack picker styled like the resource pack downloader (dialog_modrinth_search sheet). */
     private void openModpackBrowser() {
+        if (!OnlineFeatures.available(this)) return;
         if (selectedTypeIndex < 0) return;
         ServerInstance.Type stype = TYPE_VALS[selectedTypeIndex];
         if (stype != ServerInstance.Type.FABRIC && stype != ServerInstance.Type.FORGE && stype != ServerInstance.Type.NEOFORGE) return;
@@ -1834,6 +1849,7 @@ public class CreateServerActivity extends AppCompatActivity {
         }
 
         sheet.show();
+        eu.kodanetwork.mchost.util.MonoSkinHelper.applyToSheet(this, sheet);
         HapticUtil.applyHapticsToView(sheet.findViewById(R.id.ll_modrinth_root), this);
         loadPageRef[0].run();
     }
@@ -2109,15 +2125,18 @@ public class CreateServerActivity extends AppCompatActivity {
 
     /** shows the current wizard step: one scroll, three labels, the bottom bar buttons. */
     private void applyWizardStep() {
+        boolean light = isLight();
         for (int i = 0; i < 4; i++) {
             if (wizardScrolls != null && wizardScrolls[i] != null) {
                 wizardScrolls[i].setVisibility(i + 1 == wizardStep ? android.view.View.VISIBLE : android.view.View.GONE);
             }
             if (wizardStepLabels != null && wizardStepLabels[i] != null) {
-                wizardStepLabels[i].setTextColor(i + 1 == wizardStep ? 0xFFFF6B00 : 0xFF8A8A9A);
+                wizardStepLabels[i].setTextColor(i + 1 == wizardStep
+                        ? (light ? 0xFFAD4700 : 0xFFFF6B00) : (light ? 0xFF6B6B6B : 0xFF8A8A9A));
             }
             if (wizardSegments != null && wizardSegments[i] != null) {
-                wizardSegments[i].setBackgroundColor(i + 1 == wizardStep ? 0xFFFF6B00 : 0xFF241C18);
+                wizardSegments[i].setBackgroundColor(i + 1 == wizardStep
+                        ? 0xFFFF6B00 : (light ? 0xFFE0E0E0 : 0xFF241C18));
             }
         }
         if (btnWizardBack != null) {
@@ -2189,6 +2208,7 @@ public class CreateServerActivity extends AppCompatActivity {
             incoming.animate().alpha(1f).translationY(0f).setDuration(260).start();
         }
         eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 20);
+        eu.kodanetwork.mchost.util.MonoSkinHelper.repaint(this);
     }
 
     /** what is about to be created, filled from the live view values when step 3 opens. */
@@ -2652,7 +2672,7 @@ public class CreateServerActivity extends AppCompatActivity {
         tv.setLayoutParams(lp);
         
         android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-        gd.setCornerRadius(24f);
+        gd.setCornerRadius(getResources().getDimension(R.dimen.koda_corner_radius));
         gd.setColor(isUser ? android.graphics.Color.parseColor("#FF6B00") : android.graphics.Color.parseColor("#2A2A35"));
         tv.setBackground(gd);
         
@@ -2666,6 +2686,7 @@ public class CreateServerActivity extends AppCompatActivity {
     }
 
     private void createServer() {
+        if (!OnlineFeatures.available(this)) return;
         android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
         long lastCreateTime = prefs.getLong("last_server_create_time", 0);
         if (System.currentTimeMillis() - lastCreateTime < 120000) {

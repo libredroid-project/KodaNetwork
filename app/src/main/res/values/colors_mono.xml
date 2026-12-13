@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) 2026 KodaHosting
+
+  This file is part of KodaHosting (KodaNetwork).
+  KodaHosting is free software: you can redistribute it and/or modify it under the
+  terms of the GNU General Public License as published by the Free Software
+  Foundation, version 3 of the License.
+
+  KodaHosting is distributed in the hope that it will be useful, but WITHOUT ANY
+  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+  PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License along with
+  KodaHosting. If not, see <https://www.gnu.org/licenses/>.
+
+  SPDX-FileCopyrightText: 2026 KodaHosting
+  SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources>
+    <!-- mono skin, light: a white sheet, black ink, hairlines and one soft grey fill -->
+    <color name="mono_bg_light">#FFFFFF</color>
+    <color name="mono_chrome_light">#FFFFFF</color>
+    <color name="mono_surface_light">#FFFFFF</color>
+    <color name="mono_card_light">#F6F6F7</color>
+    <color name="mono_text_light">#0A0A0A</color>
+    <color name="mono_text_muted_light">#6B6B6B</color>
+    <color name="mono_text_faint_light">#A1A1A1</color>
+    <color name="mono_line_light">#E6E6E6</color>
+    <color name="mono_fill_light">#EFEFF1</color>
+    <color name="mono_track_light">#EDEDEF</color>
+    <color name="mono_pill_light">#FFFFFF</color>
+    <color name="mono_press_light">#E9E9EC</color>
+    <color name="mono_accent_light">#0A0A0A</color>
+    <color name="mono_on_accent_light">#FFFFFF</color>
+    <color name="mono_accent_soft_light">#140A0A0A</color>
+    <color name="mono_success_light">#1A7F37</color>
+    <color name="mono_warning_light">#9A6700</color>
+    <color name="mono_error_light">#CF222E</color>
+
+    <!-- mono skin, dark: the same sheet inverted, with charcoal surfaces instead of glass -->
+    <color name="mono_bg_dark">#000000</color>
+    <color name="mono_chrome_dark">#000000</color>
+    <color name="mono_surface_dark">#0A0A0A</color>
+    <color name="mono_card_dark">#111111</color>
+    <color name="mono_text_dark">#FAFAFA</color>
+    <color name="mono_text_muted_dark">#A3A3A3</color>
+    <color name="mono_text_faint_dark">#6B6B6B</color>
+    <color name="mono_line_dark">#262626</color>
+    <color name="mono_fill_dark">#1A1A1A</color>
+    <color name="mono_track_dark">#1A1A1A</color>
+    <color name="mono_pill_dark">#2A2A2A</color>
+    <color name="mono_press_dark">#222222</color>
+    <color name="mono_accent_dark">#FAFAFA</color>
+    <color name="mono_on_accent_dark">#0A0A0A</color>
+    <color name="mono_accent_soft_dark">#1FFAFAFA</color>
+    <color name="mono_success_dark">#3FB950</color>
+    <color name="mono_warning_dark">#D29922</color>
+    <color name="mono_error_dark">#F85149</color>
+</resources>

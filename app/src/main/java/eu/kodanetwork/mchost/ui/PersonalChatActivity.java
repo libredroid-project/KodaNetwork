@@ -56,7 +56,14 @@ import eu.kodanetwork.mchost.util.Material3ThemeHelper;
  * answers on the left. messages go through the same device-token RPCs as the support chat,
  * but nothing diagnostic is ever attached here.
  */
-public class PersonalChatActivity extends AppCompatActivity {
+public class PersonalChatActivity extends AppCompatActivity implements OnlineFeatures.Listener {
+    private boolean wasOffline;
+
+    @Override public void onInternetChanged(boolean online) {
+        if (online && wasOffline) setupEncryption();
+        wasOffline = !online;
+    }
+
 
     private final Handler pollHandler = new Handler(Looper.getMainLooper());
     private final List<JSONObject> messages = new ArrayList<>();
@@ -122,6 +129,7 @@ public class PersonalChatActivity extends AppCompatActivity {
      * peer has published a key too, messages stay readable plaintext (old devices).
      */
     private void setupEncryption() {
+        if (!OnlineFeatures.available(this)) return;
         new Thread(() -> {
             String pub = eu.kodanetwork.mchost.util.E2EE.ensureKeyPair(this);
             try {
@@ -180,6 +188,7 @@ public class PersonalChatActivity extends AppCompatActivity {
     }
 
     private void send(String text, EditText input) {
+        if (!OnlineFeatures.available(this)) return;
         if (text.isEmpty()) return;
         input.setText("");
         // network call has to run off the ui thread, otherwise android throws
@@ -207,6 +216,7 @@ public class PersonalChatActivity extends AppCompatActivity {
     }
 
     private void loadMessages() {
+        if (!OnlineFeatures.available(this)) return;
         new Thread(() -> {
             try {
                 JSONObject body = new JSONObject();

@@ -147,6 +147,7 @@ public class PraetorVersionActivity extends AppCompatActivity {
 
     /** creates the backup (when asked for) and swaps the server jar for the new version. */
     private void start(final boolean withBackup) {
+        if (!OnlineFeatures.available(this)) return;
         final TextView progress = findViewById(R.id.tv_change_progress);
         findViewById(R.id.layout_buttons).setVisibility(View.VISIBLE);
         findViewById(R.id.btn_confirm).setEnabled(false);

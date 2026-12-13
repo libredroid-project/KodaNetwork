@@ -40,7 +40,7 @@
 
                 <ImageView android:id="@+id/iv_server_icon"
                     android:layout_width="48dp" android:layout_height="48dp"
-                    android:background="@drawable/server_icon_bg"
+                    android:background="@drawable/server_icon_bg" android:clipToOutline="true"
                     android:scaleType="centerCrop" />
 
                 <LinearLayout
@@ -51,6 +51,7 @@
                     
                     <TextView android:id="@+id/tv_name"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
+                        app:autoSizeTextType="uniform" app:autoSizeMinTextSize="14sp" app:autoSizeMaxTextSize="18sp"
                         android:text="Server Name" android:textColor="#F0F0F0"
                         android:textSize="18sp" android:fontFamily="@font/font_koda"
                         android:textStyle="bold"
@@ -65,6 +66,7 @@
 
                 <!-- status badge -->
                 <LinearLayout
+                    android:id="@+id/status_pill"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
@@ -95,27 +97,28 @@
                 android:gravity="center_vertical">
                 
                 <TextView android:id="@+id/tv_ver"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_width="0dp" android:layout_weight="1"
+                    android:maxLines="2" android:breakStrategy="balanced" android:ellipsize="end" android:layout_height="wrap_content"
                     android:text="Version 1.21" android:textColor="#AAAAAA"
-                    android:textSize="12sp" android:fontFamily="@font/font_koda" />
+                    android:textSize="@dimen/main_metric_size" android:fontFamily="@font/font_koda" />
                     
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="  •  " android:textColor="#555555"
-                    android:textSize="12sp" />
+                    android:text=" • " android:textColor="#8A8A9A"
+                    android:textSize="@dimen/main_metric_size" />
                     
                 <TextView android:id="@+id/tv_uptime"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1"
                     android:text="00:00:00" android:textColor="#AAAAAA"
-                    android:textSize="12sp" android:fontFamily="@font/font_koda" />
+                    android:textSize="@dimen/main_metric_size" android:fontFamily="@font/font_koda" />
                     
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="  •  TPS: " android:textColor="#555555"
-                    android:textSize="12sp" />
+                    android:text=" • TPS: " android:textColor="#8A8A9A"
+                    android:textSize="@dimen/main_metric_size" />
                     
                 <TextView android:id="@+id/tv_tps"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1"
                     android:text="20.0" android:textColor="#00E676"
-                    android:textSize="12sp" android:fontFamily="@font/font_koda"
+                    android:textSize="@dimen/main_metric_size" android:fontFamily="@font/font_koda"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -155,21 +158,18 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_action"
-                    android:layout_width="100dp" android:layout_height="40dp"
+                    android:layout_width="100dp" android:layout_height="wrap_content"
+                    android:minHeight="40dp" android:paddingHorizontal="6dp" android:paddingVertical="6dp"
                     android:text="@string/start"
                     android:textAllCaps="false"
                     android:textColor="#111111" android:textSize="13sp"
                     android:fontFamily="@font/font_koda" android:textStyle="bold"
-                    app:backgroundTint="#FF6B00" app:cornerRadius="20dp"
+                    app:backgroundTint="#FF6B00" app:cornerRadius="@dimen/koda_control_radius"
                     android:insetTop="0dp" android:insetBottom="0dp" />
 
             </LinearLayout>
             </LinearLayout>
             
-            <View android:id="@+id/status_line"
-                android:layout_width="match_parent" android:layout_height="3dp"
-                android:background="#2A2A30" />
-                
         </LinearLayout>
 
     <!-- hidden, but the ids have to stay or the adapter npes -->

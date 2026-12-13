@@ -72,13 +72,16 @@ public final class DevicesSheet {
     }
 
     public static void show(Activity activity, Runnable onClose) {
+        if (!OnlineFeatures.available(activity)) return;
         BottomSheetDialog sheet = new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog);
         View content = activity.getLayoutInflater().inflate(R.layout.sheet_devices, null);
         sheet.setContentView(content);
         KodaSheet.styleWindow(sheet.getWindow());
         KodaSheet.applyInsets(content, 24);
         SheetFix.apply(sheet);
+        OnlineFeatures.dismissOffline(sheet);
         sheet.show();
+        eu.kodanetwork.mchost.util.MonoSkinHelper.applyToSheet(activity, sheet);
         if (sheet.getWindow() != null) {
             sheet.getWindow().setNavigationBarColor(0xFF241C18);
             if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -333,6 +336,7 @@ public final class DevicesSheet {
         });
         options.secondary(activity.getString(R.string.praetor_action_cancel),
                 x -> options.sheet.dismiss());
+        OnlineFeatures.dismissOffline(options.sheet);
         options.show();
     }
 
@@ -353,6 +357,7 @@ public final class DevicesSheet {
         });
         sheet.secondary(activity.getString(R.string.praetor_action_cancel),
                 v -> sheet.sheet.dismiss());
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 

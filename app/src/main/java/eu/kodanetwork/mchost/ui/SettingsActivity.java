@@ -32,7 +32,7 @@ import android.widget.Toast;
 import eu.kodanetwork.mchost.R;
 import eu.kodanetwork.mchost.App;
 
-public class SettingsActivity extends Activity {
+public class SettingsActivity extends Activity implements OnlineFeatures.Listener {
 
     private static final int REQ_AVATAR = 9301;
 
@@ -42,6 +42,7 @@ public class SettingsActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.NotionSkinHelper.applyTheme(this);
         eu.kodanetwork.mchost.util.AppleSkinHelper.applyTheme(this);
+        eu.kodanetwork.mchost.util.MonoSkinHelper.applyTheme(this);
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         if (eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)) {
@@ -112,7 +113,6 @@ public class SettingsActivity extends Activity {
             });
         }
 
-        setupAccountLink();
         setupAccountManagement();
         setupThemeMode();
         setupStyleOptions();
@@ -143,9 +143,15 @@ public class SettingsActivity extends Activity {
         // then the premium button styling
         stylePremiumButtons();
 
-        // the cards come in one after another instead of appearing all at once
+        // the mono skin paints last, after every classic styling pass above
+        eu.kodanetwork.mchost.util.MonoSkinHelper.apply(this);
+
+        // the cards come in one after another instead of appearing all at once.
+        // mono brings its own, quieter entrance, so only one of them may run.
         android.view.View settingsContent = findViewById(android.R.id.content);
-        if (settingsContent instanceof android.view.ViewGroup && ((android.view.ViewGroup) settingsContent).getChildCount() > 0) {
+        if (!eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(this)
+                && settingsContent instanceof android.view.ViewGroup
+                && ((android.view.ViewGroup) settingsContent).getChildCount() > 0) {
             android.view.View revealRoot = ((android.view.ViewGroup) settingsContent).getChildAt(0);
             while (revealRoot instanceof android.view.ViewGroup
                     && ((android.view.ViewGroup) revealRoot).getChildCount() == 1) {
@@ -271,7 +277,7 @@ public class SettingsActivity extends Activity {
         } else {
             androidx.cardview.widget.CardView ccard = new androidx.cardview.widget.CardView(this);
             ccard.setCardBackgroundColor(0xFF241C18);
-            ccard.setRadius((int) (12 * d));
+            ccard.setRadius(getResources().getDimension(R.dimen.koda_corner_radius));
             ccard.setCardElevation(0f);
             ccard.addView(inner);
             card = ccard;
@@ -386,6 +392,8 @@ public class SettingsActivity extends Activity {
         com.google.android.material.switchmaterial.SwitchMaterial switchLiquidGlass = findViewById(R.id.switch_dev_liquid_glass);
 
         if (cardAppInfo == null || cardDevOptions == null || switchLiquidGlass == null) return;
+
+        BlockPreviews.bind(this);
 
         // KodaCluster: the USB accessory attach dialog lands here and opens the slave link.
         // the activity is exported so the system can deliver that intent, which means any app could
@@ -524,18 +532,20 @@ public class SettingsActivity extends Activity {
             });
         }
 
-        // Home screen in the new website design
         com.google.android.material.switchmaterial.SwitchMaterial swWebsite = findViewById(R.id.switch_dev_website);
         if (swWebsite != null) {
-            swWebsite.setChecked(prefs.getBoolean("dev_website_design", false));
-            swWebsite.setOnCheckedChangeListener((btn, checked) -> {
-                prefs.edit().putBoolean("dev_website_design", checked).apply();
-                Toast.makeText(this, checked
-                        ? "Website design on. Go back to the home screen."
-                        : "Website design off. Go back to the home screen.", Toast.LENGTH_LONG).show();
-            });
+            swWebsite.setChecked(prefs.getBoolean(WebsiteDesign.PREFERENCE, false));
+            swWebsite.setOnCheckedChangeListener((btn, checked) ->
+                    prefs.edit().putBoolean(WebsiteDesign.PREFERENCE, checked).apply());
         }
-       switchLiquidGlass.setChecked(prefs.getBoolean("dev_liquid_glass", false));
+
+        com.google.android.material.switchmaterial.SwitchMaterial serverTabs = findViewById(R.id.switch_dev_server_tabs);
+        if (serverTabs != null) {
+            serverTabs.setChecked(ServerTabsTheme.enabled(this));
+            serverTabs.setOnCheckedChangeListener((btn, checked) ->
+                    prefs.edit().putBoolean(ServerTabsTheme.PREFERENCE, checked).apply());
+        }
+        switchLiquidGlass.setChecked(prefs.getBoolean("dev_liquid_glass", false));
         switchLiquidGlass.setOnCheckedChangeListener((buttonView, isChecked) -> {
             prefs.edit().putBoolean("dev_liquid_glass", isChecked).apply();
             eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
@@ -546,6 +556,7 @@ public class SettingsActivity extends Activity {
         android.widget.Button btnNickSync = findViewById(R.id.btn_dev_nick_sync);
         if (btnNickSync != null) {
             btnNickSync.setOnClickListener(v -> {
+                if (!OnlineFeatures.available(this)) return;
                 eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
                 eu.kodanetwork.mchost.util.NicknameSync.sync(this, true);
             });
@@ -816,19 +827,39 @@ public class SettingsActivity extends Activity {
             });
         }
         
+        // mono skin, dev option. black and white, follows dark/light/auto.
+        com.google.android.material.switchmaterial.SwitchMaterial switchMono = findViewById(R.id.switch_dev_mono);
+        if (switchMono != null) {
+            switchMono.setChecked(eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(this));
+            switchMono.setOnCheckedChangeListener((btn, checked) -> {
+                if (checked) {
+                    exclusiveSkin("mono");
+                    eu.kodanetwork.mchost.util.MonoSkinHelper.markIntroPending(this);
+                } else {
+                    prefs.edit().putBoolean("dev_mono_skin_enabled", false).apply();
+                }
+                eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
+                Toast.makeText(this, checked
+                        ? getString(R.string.dev_mono_skin_on)
+                        : getString(R.string.dev_mono_skin_off), Toast.LENGTH_SHORT).show();
+                btn.postDelayed(this::recreate, 320);
+            });
+        }
+
         setupM3ColorModeSegmented();
         setupM3ColorPresets();
     }
 
     /**
      * every skin paints the same activity tree, so enabling one has to switch the others off.
-     * keep is "notion", "apple" or null, and cyber steps aside too because its cards would fight
-     * the skin palette.
+     * keep is "notion", "apple", "mono" or null, and cyber steps aside too because its cards
+     * would fight the skin palette.
      */
     private void exclusiveSkin(String keep) {
         prefs.edit()
                 .putBoolean("dev_notion_skin_enabled", "notion".equals(keep))
                 .putBoolean("dev_apple_skin_enabled", "apple".equals(keep))
+                .putBoolean("dev_mono_skin_enabled", "mono".equals(keep))
                 .putBoolean("dev_sleek_enabled", "sleek".equals(keep))
                 .putBoolean("dev_terminal_enabled", "terminal".equals(keep))
                 .putBoolean("dev_material3_enabled", "m3".equals(keep))
@@ -933,8 +964,8 @@ public class SettingsActivity extends Activity {
     private int btnTextNormal() { return isLight() ? 0xFF6B7280 : 0xFFE6E2DE; } // light enough to read on the fill
     private int btnTextActive() { return 0xFFFFFFFF; } // active text is white
     private int cardBg()        { return isLight() ? 0xFFFFFFFF : 0xFF16110D; }
-    private int pageBg()        { return isLight() ? 0xFFF3F4F6 : 0xFF0A0807; }
-    private int headerBg()      { return isLight() ? 0xFFFFFFFF : 0xFF0A0807; }
+    private int pageBg()        { return isLight() ? 0xFFF5F5F5 : 0xFF0A0807; }
+    private int headerBg()      { return pageBg(); }
     private int textPrimary()   { return isLight() ? 0xFF111827 : 0xFFE6E6FA; } // lavender vs slate
     private int textSecondary() { return isLight() ? 0xFF6B7280 : 0xFF7E7E8F; }
 
@@ -942,7 +973,7 @@ public class SettingsActivity extends Activity {
         if (track == null) return;
         android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
         gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-        gd.setCornerRadius(getResources().getDisplayMetrics().density * 10); // 10dp
+        gd.setCornerRadius(getResources().getDimension(R.dimen.koda_control_radius));
         gd.setColor(isLight() ? 0xFFE5E7EB : 0xFF161622); // the track behind the pill
         track.setBackground(gd);
         track.setPadding(
@@ -960,12 +991,11 @@ public class SettingsActivity extends Activity {
      */
     private void tintBtn(Button btn, int bgColor, int textColor) {
         if (btn == null) return;
-        float d = getResources().getDisplayMetrics().density;
         if (bgColor == 0) {
             btn.setBackground(null);
         } else {
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setCornerRadius(10 * d);
+            bg.setCornerRadius(getResources().getDimension(R.dimen.koda_control_radius));
             bg.setColor(bgColor);
             btn.setBackground(bg);
         }
@@ -1015,6 +1045,7 @@ public class SettingsActivity extends Activity {
             
             if (btnSave != null) {
                 btnSave.setOnClickListener(v -> {
+                if (!OnlineFeatures.available(this)) return;
                     String key = etApiKey.getText().toString().trim();
                     if (key.isEmpty()) return;
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
@@ -1064,6 +1095,21 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        refreshAccountLink();
+    }
+
+    private boolean wasOffline;
+
+    @Override public void onInternetChanged(boolean online) {
+        if (online && wasOffline) {
+            setupAccountManagement();
+            refreshAccountLink();
+        }
+        wasOffline = !online;
+    }
+
+    private void refreshAccountLink() {
+        if (!OnlineFeatures.available(this)) return;
         setupAccountLink();
         if (prefs.getBoolean("auto_generate_code", false) && eu.kodanetwork.mchost.network.supabase.SupabaseAuth.isLoggedIn(this)) {
             prefs.edit().putBoolean("auto_generate_code", false).apply();
@@ -1077,6 +1123,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void setupAccountLink() {
+        if (!OnlineFeatures.available(this)) return;
         LinearLayout container = findViewById(R.id.ll_linked_accounts_container);
         if (container == null) return;
         
@@ -1100,6 +1147,7 @@ public class SettingsActivity extends Activity {
         // generate code button (only generates, unlinking lives elsewhere now)
         btnGen.setText("Link New Account");
         btnGen.setOnClickListener(v -> {
+            if (!OnlineFeatures.available(this)) return;
             eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
             if (!eu.kodanetwork.mchost.network.supabase.SupabaseAuth.isLoggedIn(this)) {
                 Toast.makeText(this, R.string.acc_link_login_first, Toast.LENGTH_LONG).show();
@@ -1272,7 +1320,7 @@ public class SettingsActivity extends Activity {
                 android.widget.ImageView ivHead = new android.widget.ImageView(this);
                 int headSize = (int) (44 * accD);
                 ivHead.setLayoutParams(new LinearLayout.LayoutParams(headSize, headSize));
-                eu.kodanetwork.mchost.util.MinecraftHeadLoader.load(mcName, headSize, bmp -> {
+                eu.kodanetwork.mchost.util.MinecraftHeadLoader.load(this, mcName, headSize, bmp -> {
                     if (bmp != null) ivHead.setImageBitmap(bmp);
                 });
                 accLayout.addView(ivHead);
@@ -1400,11 +1448,12 @@ public class SettingsActivity extends Activity {
     private void setupAccountManagement() {
         TextView tvEmail = findViewById(R.id.tv_account_email);
         androidx.cardview.widget.CardView cardAccount = findViewById(R.id.card_account);
-        loadAccountAvatar();
+        if (OnlineFeatures.available(this)) loadAccountAvatar();
         
         if (!eu.kodanetwork.mchost.network.supabase.SupabaseAuth.isLoggedIn(this)) {
             tvEmail.setText("Not logged in (Local Mode)");
             cardAccount.setOnClickListener(v -> {
+                if (!OnlineFeatures.available(this)) return;
                 eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
                 startActivity(new Intent(this, eu.kodanetwork.mchost.ui.design.LoginPageActivity.class));
             });
@@ -1414,7 +1463,7 @@ public class SettingsActivity extends Activity {
         String email = prefs.getString("account_email", "Unknown Email");
         tvEmail.setText(email);
         // keep the verified badge in the account sheet current
-        eu.kodanetwork.mchost.util.EmailVerification.check(this,
+        if (OnlineFeatures.available(this)) eu.kodanetwork.mchost.util.EmailVerification.check(this,
                 verified -> prefs.edit().putBoolean("email_verified", verified).apply());
 
         cardAccount.setOnClickListener(v -> {
@@ -1433,6 +1482,7 @@ public class SettingsActivity extends Activity {
 
     /** the short main account sheet; each category opens its own sheet. */
     private void showAccountSheet(final String email) {
+        if (!OnlineFeatures.available(this)) return;
         final eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
                 this, getString(R.string.account_sheet_title), email);
         sheet.accessory(avatarAccessory(sheet));
@@ -1474,6 +1524,7 @@ public class SettingsActivity extends Activity {
                     showAccountActionsSheet(email);
                 });
         sheet.secondary(getString(R.string.praetor_action_cancel), x -> sheet.sheet.dismiss());
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -1626,6 +1677,7 @@ public class SettingsActivity extends Activity {
             sheet.sheet.dismiss();
         });
         sheet.secondary(getString(R.string.praetor_action_cancel), v -> sheet.sheet.dismiss());
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -1642,6 +1694,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void uploadAvatar(android.net.Uri uri) {
+        if (!OnlineFeatures.available(this)) return;
         Toast.makeText(this, R.string.account_avatar_uploading, Toast.LENGTH_SHORT).show();
         eu.kodanetwork.mchost.util.AvatarUploader.upload(this, uri,
                 new eu.kodanetwork.mchost.util.AvatarUploader.Callback() {
@@ -1689,6 +1742,7 @@ public class SettingsActivity extends Activity {
             }
         });
         sheet.secondary(getString(R.string.praetor_action_cancel), v -> sheet.sheet.dismiss());
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -1732,6 +1786,7 @@ public class SettingsActivity extends Activity {
             sheet.sheet.dismiss();
             showAccountSheet(email);
         });
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -1753,6 +1808,7 @@ public class SettingsActivity extends Activity {
             sheet.sheet.dismiss();
             showAccountSheet(email);
         });
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -1780,6 +1836,7 @@ public class SettingsActivity extends Activity {
             sheet.sheet.dismiss();
             showAccountSheet(email);
         });
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -1802,6 +1859,7 @@ public class SettingsActivity extends Activity {
             sheet.sheet.dismiss();
             showAccountSheet(email);
         });
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -1828,6 +1886,7 @@ public class SettingsActivity extends Activity {
             createDataRequest(eu.kodanetwork.mchost.util.DataRequests.DELETE);
         });
         sheet.secondary(getString(R.string.praetor_action_cancel), v -> sheet.sheet.dismiss());
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -1852,6 +1911,7 @@ public class SettingsActivity extends Activity {
                     });
         });
         sheet.secondary(getString(R.string.praetor_action_cancel), v -> sheet.sheet.dismiss());
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -1881,6 +1941,7 @@ public class SettingsActivity extends Activity {
             }));
         });
         sheet.secondary(getString(R.string.praetor_action_cancel), v -> sheet.sheet.dismiss());
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -1969,6 +2030,7 @@ public class SettingsActivity extends Activity {
         });
 
         sheet.secondary(getString(R.string.praetor_action_cancel), x -> sheet.sheet.dismiss());
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -1983,6 +2045,7 @@ public class SettingsActivity extends Activity {
             recreate();
         });
         sheet.secondary(getString(R.string.praetor_action_cancel), x -> sheet.sheet.dismiss());
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -2077,6 +2140,7 @@ public class SettingsActivity extends Activity {
 
         if (btnAskAi != null) {
             btnAskAi.setOnClickListener(v -> {
+                if (!OnlineFeatures.available(this)) return;
                 eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 30);
                 AiHelpSheet.show(this, null, null, null);
             });
@@ -2093,6 +2157,7 @@ public class SettingsActivity extends Activity {
 
         if (btnReportBug != null) {
             btnReportBug.setOnClickListener(v -> {
+                if (!OnlineFeatures.available(this)) return;
                 Intent intent = new Intent(SettingsActivity.this, CreateSupportTicketActivity.class);
                 intent.putExtra("TICKET_TYPE", "BUG");
                 startActivity(intent);
@@ -2101,6 +2166,7 @@ public class SettingsActivity extends Activity {
         
         if (btnReportServer != null) {
             btnReportServer.setOnClickListener(v -> {
+                if (!OnlineFeatures.available(this)) return;
                 Intent intent = new Intent(SettingsActivity.this, CreateSupportTicketActivity.class);
                 intent.putExtra("TICKET_TYPE", "SERVER_REPORT");
                 startActivity(intent);
@@ -2109,6 +2175,7 @@ public class SettingsActivity extends Activity {
         
         if (btnMyTickets != null) {
             btnMyTickets.setOnClickListener(v -> {
+                if (!OnlineFeatures.available(this)) return;
                 startActivity(new Intent(SettingsActivity.this, SupportTicketListActivity.class));
             });
         }
@@ -2116,12 +2183,14 @@ public class SettingsActivity extends Activity {
 
 
     private void fetchLinkStatus(String appUuid, String expectedCode) {
+        if (!OnlineFeatures.available(this)) return;
         new Thread(() -> {
             try {
                 String deviceToken = prefs.getString("device_token", "");
                 if (deviceToken.isEmpty()) return;
                 for (int i = 0; i < 30; i++) {
                     Thread.sleep(2000);
+                    if (!OnlineFeatures.available(this)) return;
                     try {
                         java.net.URL url = new java.net.URL(eu.kodanetwork.mchost.security.PraetorSecurity.getSupabaseUrl() + "/rest/v1/rpc/rpc_get_pending_link");
                         java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
@@ -2265,7 +2334,7 @@ public class SettingsActivity extends Activity {
         enable.setText(getString(R.string.legacy_sheet_waiting, 5));
         enable.setTextColor(0xFFFFFFFF);
         enable.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFFF5449));
-        enable.setCornerRadius((int) (10 * d));
+        enable.setCornerRadius(getResources().getDimensionPixelSize(R.dimen.koda_control_radius));
         enable.setTextSize(13f);
         enable.setAllCaps(false);
         enable.setInsetTop(0);
@@ -2401,6 +2470,7 @@ public class SettingsActivity extends Activity {
 
     /** the 8 permissions of one linked account, editable in a sheet. */
     private void showAccountPermissionsSheet(final String rowId, final String mcName) {
+        if (!OnlineFeatures.available(this)) return;
         final float d = getResources().getDisplayMetrics().density;
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
                 new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog);
@@ -2460,7 +2530,7 @@ public class SettingsActivity extends Activity {
         save.setText(getString(R.string.acc_sheet_save));
         save.setTextColor(0xFF1A0F00);
         save.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFFF6B00));
-        save.setCornerRadius((int) (10 * d));
+        save.setCornerRadius(getResources().getDimensionPixelSize(R.dimen.koda_control_radius));
         save.setTextSize(13f);
         save.setAllCaps(false);
         save.setInsetTop(0);
@@ -2738,6 +2808,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void sync2FAToSupabase(boolean enabled, String password) {
+        if (!OnlineFeatures.available(this)) return;
         String appUuid = prefs.getString("app_uuid", null);
         if (appUuid == null) return;
         new Thread(() -> {
@@ -2890,6 +2961,10 @@ public class SettingsActivity extends Activity {
             getWindow().getDecorView().setSystemUiVisibility(flags);
         }
 
+        // mono owns the palette. the window/insets above still matter, the classic
+        // repaint below would undo every hairline the skin just painted.
+        if (eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(this)) return;
+
         // then the card backgrounds and text colors, all of them
         applyThemeToAllViews(getWindow().getDecorView());
 
@@ -2907,7 +2982,7 @@ public class SettingsActivity extends Activity {
             // the danger zone rows bring their own colors now
 
             View geminiInput = findViewById(R.id.ll_gemini_input_container);
-            if (geminiInput != null) geminiInput.setBackgroundColor(btnBg);
+            if (geminiInput != null) geminiInput.setBackgroundTintList(android.content.res.ColorStateList.valueOf(btnBg));
             TextView tvGeminiInput = findViewById(R.id.et_gemini_api_key);
             if (tvGeminiInput != null) {
                 tvGeminiInput.setTextColor(textCol);
@@ -2926,7 +3001,9 @@ public class SettingsActivity extends Activity {
         if (v instanceof androidx.cardview.widget.CardView) {
             androidx.cardview.widget.CardView cv = (androidx.cardview.widget.CardView) v;
             cv.setCardBackgroundColor(cardBg());
-            cv.setCardElevation(light ? 4f : 0f);
+            cv.setCardElevation(0f);
+        } else if (light && (v.getClass() == View.class || v instanceof android.view.ViewGroup)) {
+            eu.kodanetwork.mchost.util.ThemeHelper.applyLightSurface(v);
         }
 
         if (v instanceof android.view.ViewGroup) {
@@ -3114,8 +3191,7 @@ public class SettingsActivity extends Activity {
             com.google.android.material.button.MaterialButton mb =
                     (com.google.android.material.button.MaterialButton) btnSelector;
             mb.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFEDEDED));
-            mb.setStrokeColor(android.content.res.ColorStateList.valueOf(0xFFE0E0E0));
-            mb.setStrokeWidth(3);
+            mb.setStrokeWidth(0);
             mb.setTextColor(0xFF111111);
         }
         
@@ -3240,6 +3316,7 @@ public class SettingsActivity extends Activity {
      * waits for approval. the app shows the MC name and asks allow/deny.
      */
     private void checkPendingLinkRequest(String appUuid) {
+        if (!OnlineFeatures.available(this)) return;
         new Thread(() -> {
             String mcName = null;
             try {
@@ -3270,6 +3347,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void showLinkApprovalDialog(String appUuid, String mcName) {
+        if (!OnlineFeatures.available(this)) return;
         android.app.Dialog dialog = new android.app.Dialog(this);
         dialog.setContentView(R.layout.activity_praetor_warning);
         eu.kodanetwork.mchost.util.DialogLandFix.apply(dialog);
@@ -3306,10 +3384,12 @@ public class SettingsActivity extends Activity {
             dialog.dismiss();
             resolvePendingLink(appUuid, false);
         });
+        OnlineFeatures.dismissOffline(dialog);
         dialog.show();
     }
 
     private void resolvePendingLink(String appUuid, boolean accept) {
+        if (!OnlineFeatures.available(this)) return;
         new Thread(() -> {
             try {
                 String deviceToken = prefs.getString("device_token", "");
@@ -3338,9 +3418,9 @@ public class SettingsActivity extends Activity {
     /** grey when off, purple when on, no matter which theme skin is active. */
     private void styleDevSwitches() {
         int[] ids = {R.id.switch_bio_main, R.id.switch_dev_liquid_glass, R.id.switch_dev_playful, R.id.switch_dev_material3,
-                R.id.switch_dev_sleek, R.id.switch_dev_old_icon, R.id.switch_dev_v2_cards,
+                R.id.switch_dev_sleek, R.id.switch_dev_website, R.id.switch_dev_server_tabs, R.id.switch_dev_old_icon, R.id.switch_dev_v2_cards,
                 R.id.switch_dev_cluster_master, R.id.switch_dev_cluster_slave,
-                R.id.switch_dev_terminal, R.id.switch_dev_notion, R.id.switch_dev_apple};
+                R.id.switch_dev_terminal, R.id.switch_dev_notion, R.id.switch_dev_apple, R.id.switch_dev_mono};
         android.content.res.ColorStateList thumb = new android.content.res.ColorStateList(
                 new int[][]{{android.R.attr.state_checked}, {}},
                 new int[]{0xFFB388FF, 0xFF6B6B75});

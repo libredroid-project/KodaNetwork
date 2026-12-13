@@ -34,6 +34,13 @@ public class AntiTamperSystem {
     private static final String TAG = "AntiTamperSystem";
     private static Context appContext;
     private static boolean hasChecked = false;
+    private static final java.util.concurrent.CompletableFuture<Void> initialCheck =
+            new java.util.concurrent.CompletableFuture<>();
+
+    /** Completion of the existing process-wide worker, not a remote access verdict. */
+    public static java.util.concurrent.CompletionStage<Void> initialCheckFinished() {
+        return initialCheck;
+    }
 
     private static final String[] HIGH_RISK_APPS = {
         "com.topjohnwu.magisk", "eu.chainfire.supersu", "com.noshufou.android.su",
@@ -185,6 +192,9 @@ public class AntiTamperSystem {
                 }
             } catch (Exception e) {
                 Log.e(TAG, "AntiTamper check failed", e);
+                initialCheck.completeExceptionally(e);
+            } finally {
+                initialCheck.complete(null);
             }
         }).start();
     }

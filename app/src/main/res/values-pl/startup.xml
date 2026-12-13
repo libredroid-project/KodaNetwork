@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="startup_internet">Sprawdzanie połączenia z internetem</string>
+    <string name="startup_security">Sprawdzanie zabezpieczeń urządzenia</string>
+    <string name="startup_account">Sprawdzanie dostępu do konta</string>
+    <string name="startup_cloud">Sprawdzanie dostępności usług</string>
+    <string name="startup_database">Przygotowywanie lokalnych baz danych</string>
+    <string name="startup_service">Łączenie z usługą hostingu</string>
+    <string name="startup_vps">Sprawdzanie tunelu VPS</string>
+    <string name="startup_waiting">Oczekiwanie na odpowiedź</string>
+    <string name="startup_unavailable">Nie ukończono sprawdzania</string>
+    <string name="startup_continue">Kontynuuj</string>
+    <string name="startup_offline_help">Możesz uruchamiać zainstalowane serwery i łączyć się z nimi na tym urządzeniu przez localhost. Po przywróceniu połączenia znów będą dostępne adresy publiczne, pobieranie, tworzenie serwerów, zgłoszenia, powiadomienia i łączenie kont.</string>
+    <string name="continue_offline">Kontynuuj offline</string>
+    <string name="offline_install_required">Połącz się z internetem, aby zainstalować brakujące pliki serwera lub środowisko uruchomieniowe.</string>
+    <string name="startup_security_help">Nie ukończono kontroli zabezpieczeń urządzenia. Jeśli problem się powtarza, uruchom aplikację ponownie.</string>
+    <string name="startup_account_help">Nie udało się potwierdzić dostępu do konta. Połącz się ponownie i spróbuj jeszcze raz.</string>
+    <string name="startup_cloud_help">Nie udało się pobrać z bazy ustawień konserwacji i aktualizacji. Spróbuj ponownie za chwilę.</string>
+    <string name="startup_database_help">Lokalne bazy danych nie są gotowe. Serwery korzystające z MariaDB lub Redis mogą się nie uruchomić.</string>
+    <string name="startup_service_help">Brak połączenia z usługą hostingu. Sterowanie serwerami jest niedostępne.</string>
+    <string name="startup_vps_help">Brak aktualnego stanu VPS. Gracze mogą mieć trudności z połączeniem przez adresy publiczne.</string>
+    <string name="preview_blocks">Podgląd uruchamiania i blokad</string>
+    <string name="preview_only">Tylko podgląd</string>
+    <string name="preview_safe">To tylko przykładowe ekrany. Konto, urządzenie i serwery pozostaną bez zmian.</string>
+    <string name="preview_timeout">Przekroczony czas uruchamiania (18 sekund)</string>
+    <string name="preview_maintenance">Przerwa techniczna</string>
+    <string name="preview_device_block">Blokada urządzenia</string>
+    <string name="preview_debugging">Ostrzeżenie o debugowaniu</string>
+    <string name="preview_security">Ostrzeżenie dotyczące bezpieczeństwa</string>
+    <string name="preview_overload">Przeciążenie infrastruktury</string>
+    <string name="preview_version">Zmiana wersji serwera</string>
+</resources>

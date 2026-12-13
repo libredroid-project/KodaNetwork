@@ -25,4 +25,11 @@
     <!-- marker: SleekTouch owns this view's OnTouchListener (click + visuals + haptic),
          so HapticUtil.applyHapticsToView must not overwrite it. -->
     <item name="sleek_touch_tag" type="id" />
+    <!-- Home actions live in the More sheet. -->
+    <item name="btn_support_main" type="id" />
+    <item name="btn_donate_main" type="id" />
+    <item name="btn_discord_main" type="id" />
+    <item name="btn_github_main" type="id" />
+    <item name="btn_debug_log" type="id" />
+    <item name="fab_add_db" type="id" />
 </resources>

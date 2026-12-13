@@ -39,6 +39,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
     private Handler afkHandler = new Handler(Looper.getMainLooper());
     private int activeActivities = 0;
     private Activity currentActivity;
+    private final java.util.Map<Activity, eu.kodanetwork.mchost.ui.OnlineFeatures> onlineFeatures =
+            new java.util.IdentityHashMap<>();
 
     private static SharedPreferences cachedPrefs;
 
@@ -158,11 +160,23 @@ public class App extends Application implements Application.ActivityLifecycleCal
         androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(appLocale);
     }
 
-    @Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {}
+    @Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {
+        eu.kodanetwork.mchost.util.ButtonMetrics.install(activity);
+    }
     @Override public void onActivityStarted(@NonNull Activity activity) {
         activeActivities++;
+        onlineFeatures.put(activity, new eu.kodanetwork.mchost.ui.OnlineFeatures(activity));
         eu.kodanetwork.mchost.service.KodaServerService.appIsForeground = true;
         if (activeActivities == 1) doResetAfkTimer();
+        // These layouts own their system bar insets, colors and typography.
+        if (eu.kodanetwork.mchost.ui.WebsiteDesign.isActive(activity)) return;
+        if (eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(activity)) {
+            android.view.View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
+            if (decor != null) {
+                decor.postDelayed(() -> eu.kodanetwork.mchost.util.MonoSkinHelper.applyToView(
+                        activity, decor, false), 250);
+            }
+        }
 
         try {
             android.view.View root = ((android.view.ViewGroup) activity.findViewById(android.R.id.content)).getChildAt(0);
@@ -225,6 +239,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
         }
     }
     @Override public void onActivityStopped(@NonNull Activity activity) {
+        eu.kodanetwork.mchost.ui.OnlineFeatures controls = onlineFeatures.remove(activity);
+        if (controls != null) controls.stop();
         activeActivities--;
         if (activeActivities == 0) {
             eu.kodanetwork.mchost.service.KodaServerService.appIsForeground = false;

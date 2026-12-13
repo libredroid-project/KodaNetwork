@@ -439,6 +439,7 @@
     <!-- strings only the developer mode ever shows -->
     <string name="dev_options">开发者选项</string>
     <string name="dev_liquid_glass">液态玻璃超载模式</string>
+    <string name="database_creation_disabled">目前已停用新建数据库功能。</string>
     <string name="new_database">新数据库</string>
     <string name="database_name">数据库名称</string>
     <string name="database_name_hint">例如 LobbyDB</string>
@@ -734,7 +735,7 @@
     <string name="tutorial_next">下一步</string>
     <string name="tutorial_replay_hint">教程将在下次启动应用时开始</string>\n
     <string name="net_quality_warning">检测到网络连接较慢。卡顿可能是你的网络造成的，而不是服务器。</string>
-    <string name="net_offline_warning">无网络连接。玩家无法连接到服务器。</string>
+    <string name="net_offline_warning">离线 · 请在本机使用 localhost 连接</string>
     <string name="net_usage_label">网络：%1$s / %2$s（%3$d%%）\u00b7 %4$s</string>
     <string name="net_start_blocked">已达到网络限额。请修改规则或使用 WiFi。</string>
     <string name="nickname_question">在 KodaHosting 中我们该怎么称呼你？</string>
@@ -1514,7 +1515,7 @@
     <string name="tickets_empty_title">没有工单</string>
     <string name="tickets_empty_hint">现在一切正常。如果有什么问题，直接告诉我们。</string>
 
-    <!-- 皮肤：Notion 与 Apple，仅开发者选项，默认关闭 -->
+    <!-- 皮肤：Notion、Apple 与 Mono，仅开发者选项，默认关闭 -->
     <string name="dev_notion_skin">Notion 主题</string>
     <string name="dev_notion_skin_hint">白色画布、衬线标题、蓝色链接</string>
     <string name="dev_notion_skin_on">Notion 主题已开启，应用将重新载入。</string>
@@ -1523,6 +1524,10 @@
     <string name="dev_apple_skin_hint">分组卡片、箭头、系统蓝</string>
     <string name="dev_apple_skin_on">Apple 主题已开启，应用将重新载入。</string>
     <string name="dev_apple_skin_off">Apple 主题已关闭。</string>
+    <string name="dev_mono_skin">Mono 主题</string>
+    <string name="dev_mono_skin_hint">黑白界面、扁平卡片、细线与克制的动画</string>
+    <string name="dev_mono_skin_on">Mono 主题已开启，应用将重新载入。</string>
+    <string name="dev_mono_skin_off">Mono 主题已关闭。</string>
     <!-- 控制台输出：服务器启动、设置和后台任务写入服务器控制台的内容 -->
     <string name="con_net_limit">\u0020\u0020🚫 已达网络流量上限（%1$s）— 操作：%2$s</string>
     <string name="con_not_starting_overloaded">⚠ 无法启动：隧道服务器负载过高</string>
@@ -1939,14 +1944,31 @@
     <string name="ban_server_start_blocked">此账号已被暂停。无法启动服务器。</string>
     <string name="chat_type_unban">封禁申诉</string>
 
-    <string name="dev_website_design">网站设计（主屏幕）</string>
-    <string name="dev_website_design_desc">让主屏幕与新网站设计一致。修改后请重新打开应用。</string>
+    <string name="dev_server_tabs_desc">在服务器内的所有标签页中使用移动端主题。服务器列表保持不变。</string>
+    <string name="mobile_command_hint">输入命令</string>
+    <string name="mobile_send_command">发送命令</string>
+    <string name="mobile_search">搜索</string>
+    <string name="mobile_download">下载</string>
+    <string name="mobile_server_icon">服务器图标</string>
+    <string name="mobile_upload_icon">上传图标</string>
+    <string name="mobile_parent_folder">上级文件夹</string>
+    <string name="mobile_path">文件路径</string>
+    <string name="mobile_files">服务器文件</string>
+    <string name="dev_website_design">网站风格</string>
+    <string name="dev_website_design_desc">在主屏幕和服务器仪表板上使用网站布局。</string>
+    <string name="website_updating">更新中</string>
+    <string name="website_network">网络</string>
+    <string name="website_rust">原生 Rust 服务器</string>
     <string name="website_home_title">Minecraft 服务器</string>
     <plurals name="website_server_count">
         <item quantity="other">%1$d 个服务器</item>
     </plurals>
     <string name="website_empty_title">还没有服务器</string>
-    <string name="website_empty_body">在 KodaHosting 应用中创建一个。它会在这里显示地址和控制选项。</string>
+    <string name="website_empty_body">点按“新服务器”即可在此设备上设置服务器。</string>
+    <string name="website_shared_address">Java 版和基岩版地址</string>
+    <string name="website_expanded">已展开</string>
+    <string name="website_collapsed">已折叠</string>
+    <string name="website_overview">概览</string>
     <string name="website_players">玩家</string>
     <string name="website_memory">内存</string>
     <string name="website_version">版本</string>

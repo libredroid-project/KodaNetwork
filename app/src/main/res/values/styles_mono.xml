@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) 2026 KodaHosting
+
+  This file is part of KodaHosting (KodaNetwork).
+  KodaHosting is free software: you can redistribute it and/or modify it under the
+  terms of the GNU General Public License as published by the Free Software
+  Foundation, version 3 of the License.
+
+  KodaHosting is distributed in the hope that it will be useful, but WITHOUT ANY
+  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+  PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License along with
+  KodaHosting. If not, see <https://www.gnu.org/licenses/>.
+
+  SPDX-FileCopyrightText: 2026 KodaHosting
+  SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources>
+    <!-- the mono skin theme. light is the base, the dark overlay is applied in
+         MonoSkinHelper.applyTheme when theme_mode says dark. black and white only:
+         the accent is the ink colour, not a brand hue. -->
+    <style name="Theme.KodaNetwork.Mono" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/mono_accent_light</item>
+        <item name="colorPrimaryVariant">@color/mono_accent_dark</item>
+        <item name="colorOnPrimary">@color/mono_on_accent_light</item>
+        <item name="colorSecondary">@color/mono_accent_light</item>
+        <item name="colorOnSecondary">@color/mono_on_accent_light</item>
+        <item name="colorSurface">@color/mono_surface_light</item>
+        <item name="colorOnSurface">@color/mono_text_light</item>
+        <item name="colorOnSurfaceVariant">@color/mono_text_muted_light</item>
+        <item name="colorOutline">@color/mono_line_light</item>
+        <item name="android:colorBackground">@color/mono_bg_light</item>
+        <item name="android:windowBackground">@color/mono_bg_light</item>
+        <item name="android:textColorPrimary">@color/mono_text_light</item>
+        <item name="android:textColorSecondary">@color/mono_text_muted_light</item>
+        <item name="android:statusBarColor">@color/mono_bg_light</item>
+        <item name="android:navigationBarColor">@color/mono_bg_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:fontFamily">@font/golos_text</item>
+        <item name="fontFamily">@font/golos_text</item>
+        <item name="android:windowContentTransitions">true</item>
+    </style>
+
+    <style name="ThemeOverlay.KodaNetwork.Mono.Light" parent="">
+        <item name="colorPrimary">@color/mono_accent_light</item>
+        <item name="colorOnPrimary">@color/mono_on_accent_light</item>
+        <item name="colorSecondary">@color/mono_accent_light</item>
+        <item name="colorOnSecondary">@color/mono_on_accent_light</item>
+        <item name="colorSurface">@color/mono_surface_light</item>
+        <item name="colorOnSurface">@color/mono_text_light</item>
+        <item name="colorOnSurfaceVariant">@color/mono_text_muted_light</item>
+        <item name="colorOutline">@color/mono_line_light</item>
+        <item name="android:colorBackground">@color/mono_bg_light</item>
+        <item name="android:windowBackground">@color/mono_bg_light</item>
+        <item name="android:textColorPrimary">@color/mono_text_light</item>
+        <item name="android:textColorSecondary">@color/mono_text_muted_light</item>
+        <item name="android:statusBarColor">@color/mono_bg_light</item>
+        <item name="android:navigationBarColor">@color/mono_bg_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="ThemeOverlay.KodaNetwork.Mono.Dark" parent="">
+        <item name="colorPrimary">@color/mono_accent_dark</item>
+        <item name="colorOnPrimary">@color/mono_on_accent_dark</item>
+        <item name="colorSecondary">@color/mono_accent_dark</item>
+        <item name="colorOnSecondary">@color/mono_on_accent_dark</item>
+        <item name="colorSurface">@color/mono_surface_dark</item>
+        <item name="colorOnSurface">@color/mono_text_dark</item>
+        <item name="colorOnSurfaceVariant">@color/mono_text_muted_dark</item>
+        <item name="colorOutline">@color/mono_line_dark</item>
+        <item name="android:colorBackground">@color/mono_bg_dark</item>
+        <item name="android:windowBackground">@color/mono_bg_dark</item>
+        <item name="android:textColorPrimary">@color/mono_text_dark</item>
+        <item name="android:textColorSecondary">@color/mono_text_muted_dark</item>
+        <item name="android:statusBarColor">@color/mono_bg_dark</item>
+        <item name="android:navigationBarColor">@color/mono_bg_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

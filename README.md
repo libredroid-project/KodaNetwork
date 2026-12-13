@@ -67,6 +67,10 @@ Think of it as a full server control panel in your pocket: create a server, pres
 
 Grab the latest APK from [Releases](https://github.com/libredroid-project/KodaNetwork/releases/latest) and install it (allow "install unknown apps" for your browser). Documentation is available in the app and on [host.kodanetwork.eu](https://host.kodanetwork.eu).
 
+## Design the mobile app
+
+Open the [mobile design guide](design/README.md) for an editable, offline HTML prototype, Android block previews and the full test list. A static design contribution is welcome. The prototype needs no account or Android build.
+
 ## Building from source
 
 ```bash

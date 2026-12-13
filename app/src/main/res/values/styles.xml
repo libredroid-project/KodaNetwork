@@ -45,6 +45,12 @@
         <item name="alertDialogTheme">@style/ThemeOverlay.KodaNetwork.Dialog.Alert</item>
     </style>
 
+    <style name="Theme.KodaNetwork.Launcher" parent="Theme.KodaNetwork">
+        <item name="android:windowBackground">@color/koda_startup_background</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/koda_startup_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@drawable/koda_splash_icon</item>
+    </style>
+
     <style name="Theme.KodaNetwork.Translucent" parent="Theme.KodaNetwork">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -64,29 +70,29 @@
         <item name="android:fontFamily">@font/font_koda</item>
         <item name="android:letterSpacing">0.04</item>
         <item name="android:textSize">13sp</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">@dimen/koda_control_radius</item>
         <item name="rippleColor">#CC5500</item>
     </style>
 
-    <!-- outlined orange button for the second-best action -->
-    <style name="KodaButton.Outline" parent="Widget.MaterialComponents.Button.OutlinedButton">
-        <item name="strokeColor">#88FF6B00</item>
-        <item name="strokeWidth">1dp</item>
+    <!-- Secondary action. Keep the existing style name for callers. -->
+    <style name="KodaButton.Outline" parent="KodaButton.Neutral">
+        <item name="android:textAllCaps">false</item>
         <item name="android:textColor">#FF8C38</item>
         <item name="android:fontFamily">@font/font_koda</item>
         <item name="android:letterSpacing">0.04</item>
         <item name="android:textSize">13sp</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">@dimen/koda_control_radius</item>
     </style>
 
     <!-- quiet button on a card or sheet: dark fill, no colour, so the orange stays special -->
     <style name="KodaButton.Neutral" parent="Widget.MaterialComponents.Button">
-        <item name="backgroundTint">#2A2226</item>
+        <item name="backgroundTint">#2E2A26</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:textColor">#F0F0F0</item>
         <item name="android:fontFamily">@font/font_koda</item>
         <item name="android:letterSpacing">0.04</item>
         <item name="android:textSize">13sp</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">@dimen/koda_control_radius</item>
     </style>
 
     <!-- red button, only for the destructive stuff -->
@@ -96,9 +102,8 @@
         <item name="android:fontFamily">@font/font_koda</item>
         <item name="android:letterSpacing">0.04</item>
         <item name="android:textSize">13sp</item>
-        <item name="cornerRadius">12dp</item>
-        <item name="strokeColor">#88FF3344</item>
-        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">@dimen/koda_control_radius</item>
+        <item name="android:textAllCaps">false</item>
     </style>
 
     <!-- bottom tab labels: small and spaced out, normal casing -->
@@ -125,24 +130,29 @@
 
     <style name="KodaBottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
         <item name="backgroundTint">#0A0807</item>
-        <!-- koda sheets are rounded 24dp on the two top corners -->
+        <!-- Only round the top corners of a docked sheet. -->
         <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Koda.BottomSheet</item>
+    </style>
+
+    <style name="ShapeAppearanceOverlay.Koda.Control" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/koda_control_radius</item>
     </style>
 
     <style name="ShapeAppearanceOverlay.Koda.BottomSheet" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSizeTopLeft">24dp</item>
-        <item name="cornerSizeTopRight">24dp</item>
+        <item name="cornerSizeTopLeft">@dimen/koda_corner_radius</item>
+        <item name="cornerSizeTopRight">@dimen/koda_corner_radius</item>
         <item name="cornerSizeBottomLeft">0dp</item>
         <item name="cornerSizeBottomRight">0dp</item>
     </style>
 
     <!-- ── dialogs: one koda theme, the same look the hand-built dialogs carry
-         (bg_dialog_custom: #241C18 surface, 12dp corners) ── -->
+         (bg_dialog_custom: #241C18 surface, rounded corners) ── -->
 
     <style name="ShapeAppearance.Koda.Dialog" parent="ShapeAppearance.MaterialComponents.MediumComponent">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">12dp</item>
+        <item name="cornerSize">@dimen/koda_corner_radius</item>
     </style>
 
     <!-- MaterialAlertDialogBuilder dialogs -->
@@ -152,7 +162,7 @@
         <item name="colorPrimary">#FF6B00</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Koda.Dialog</item>
         <!-- MaterialAlertDialogBuilder reads this one on api 28+ -->
-        <item name="android:dialogCornerRadius" tools:targetApi="p">12dp</item>
+        <item name="android:dialogCornerRadius" tools:targetApi="p">@dimen/koda_corner_radius</item>
         <item name="android:fontFamily">@font/font_koda</item>
         <item name="fontFamily">@font/font_koda</item>
     </style>

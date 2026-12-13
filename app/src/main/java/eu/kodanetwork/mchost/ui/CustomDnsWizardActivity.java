@@ -110,6 +110,10 @@ public class CustomDnsWizardActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
+        if (!OnlineFeatures.available(this)) {
+            finish();
+            return;
+        }
         setContentView(eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
                 ? R.layout.activity_custom_dns_wizard_m3 : R.layout.activity_custom_dns_wizard);
 
@@ -399,6 +403,7 @@ public class CustomDnsWizardActivity extends AppCompatActivity {
     }
 
     private void startVerification() {
+        if (!OnlineFeatures.available(this)) return;
         pbVerify.setVisibility(View.VISIBLE);
         tvStep3Title.setText(getString(R.string.cdns_step3_title));
         tvStep3Desc.setText(getString(R.string.cdns_step3_desc));

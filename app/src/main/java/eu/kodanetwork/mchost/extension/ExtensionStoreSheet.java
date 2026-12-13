@@ -219,7 +219,9 @@ public final class ExtensionStoreSheet {
 
         sheet.setContentView(scroll);
         SheetFix.apply(sheet);
+        eu.kodanetwork.mchost.ui.OnlineFeatures.dismissOffline(sheet);
         sheet.show();
+        eu.kodanetwork.mchost.util.MonoSkinHelper.applyToSheet(activity, sheet);
     }
 
     private static TextView text(Activity activity, String value, int color, int sizeSp, float d, int topMargin) {

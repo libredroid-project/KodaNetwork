@@ -51,6 +51,10 @@ public class DownloadJreActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
+        if (!OnlineFeatures.available(this)) {
+            finish();
+            return;
+        }
         setContentView(Material3ThemeHelper.isM3Enabled(this)
                 ? R.layout.activity_update_server_m3 : R.layout.activity_update_server);
 

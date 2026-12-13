@@ -1,5 +1,5 @@
 Google Play Services SDKs
-(Auth: play-services-auth, App Update: play:app-update, Integrity: play:integrity)
+(Auth: play-services-auth, App Update: play:app-update)
 Copyright (C) Google LLC
 
 Licensed under the Apache License, Version 2.0 (the "License");

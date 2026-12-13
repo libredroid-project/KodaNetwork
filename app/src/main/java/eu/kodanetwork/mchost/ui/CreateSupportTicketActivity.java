@@ -118,6 +118,7 @@ public class CreateSupportTicketActivity extends AppCompatActivity {
     }
 
     private void createTicket(String reference, String message) {
+        if (!OnlineFeatures.available(this)) return;
         String uuid = eu.kodanetwork.mchost.App.getPrefs(this).getString("app_uuid", null);
         String sessionToken = eu.kodanetwork.mchost.App.getPrefs(this).getString("koda_session_token", null);
         String deviceToken = eu.kodanetwork.mchost.App.getPrefs(this).getString("device_token", "");

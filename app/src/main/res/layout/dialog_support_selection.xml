@@ -96,8 +96,6 @@
             android:textStyle="bold"
             android:fontFamily="@font/font_koda"
             app:backgroundTint="#FF9EC6"
-            app:strokeColor="#FF7EB9"
-            app:strokeWidth="2dp"
             app:cornerRadius="12dp"
             android:layout_marginBottom="12dp"/>
 
@@ -110,8 +108,6 @@
             android:textSize="16sp"
             android:fontFamily="@font/font_koda"
             app:backgroundTint="#241E1A"
-            app:strokeColor="#FF6B00"
-            app:strokeWidth="1dp"
             app:cornerRadius="12dp"
             android:layout_marginBottom="12dp"/>
 
@@ -125,8 +121,6 @@
             android:textSize="16sp"
             android:fontFamily="@font/font_koda"
             app:backgroundTint="#241E1A"
-            app:strokeColor="#FF6B00"
-            app:strokeWidth="1dp"
             app:cornerRadius="12dp"
             android:layout_marginBottom="12dp"/>
         <!-- Question -->
@@ -139,8 +133,6 @@
             android:textSize="16sp"
             android:fontFamily="@font/font_koda"
             app:backgroundTint="#241E1A"
-            app:strokeColor="#FF6B00"
-            app:strokeWidth="1dp"
             app:cornerRadius="12dp"
             android:layout_marginBottom="12dp"/>
 
@@ -154,8 +146,6 @@
             android:textSize="16sp"
             android:fontFamily="@font/font_koda"
             app:backgroundTint="#241E1A"
-            app:strokeColor="#FF6B00"
-            app:strokeWidth="1dp"
             app:cornerRadius="12dp"
             android:layout_marginBottom="12dp"/>
 
@@ -169,8 +159,6 @@
             android:textSize="16sp"
             android:fontFamily="@font/font_koda"
             app:backgroundTint="#16110D"
-            app:strokeColor="#444444"
-            app:strokeWidth="1dp"
             app:cornerRadius="12dp"/>
     </LinearLayout>
 

@@ -161,13 +161,32 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             statusLine.setBackgroundColor(statusColor);
         }
 
-        private void bindUptime(ServerInstance s) {
+        private int badgeTextColor(int color, boolean light) {
+            // The status line keeps its original color. Text sits on a separate pill.
+            if (light) {
+                switch (color) {
+                    case 0xFF69781D: return 0xFF566413;
+                    case 0xFFFFCC00: return 0xFF765500;
+                    case 0xFFFF8800: return 0xFF934300;
+                    case 0xFFFF3333: return 0xFFB22424;
+                    case 0xFFB388FF: return 0xFF68349E;
+                    case 0xFF2277FF:
+                    case 0xFF44AAFF: return 0xFF125D9C;
+                }
+            } else {
+                if (color == 0xFF555555) return 0xFFAAAAAA;
+                if (color == 0xFF69781D) return 0xFFA8BD54;
+            }
+            return color;
+        }
+
+        private void bindUptime(ServerInstance s, boolean isLight) {
             if (tvUptime == null) return;
             tvUptime.setText(s.getFormattedUptime());
             if (s.state == ServerInstance.State.ONLINE && s.startTime > 0) {
-                tvUptime.setTextColor(0xFFAAFFAA); // light green
+                tvUptime.setTextColor(isLight ? 0xFF24663A : 0xFFAAFFAA);
             } else {
-                tvUptime.setTextColor(0xFFF0F0F0); // white-ish, just like the dashboard
+                tvUptime.setTextColor(isLight ? 0xFF666666 : 0xFFF0F0F0);
             }
         }
 
@@ -176,29 +195,9 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             boolean isLight = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(ctx);
             boolean isCyber = "cyber".equals(prefs.getString("app_theme", "modern"));
 
-            // the v2 card gets a neutral row around it. the release card already has its
-            // own face, so wrapping it again would read as a card inside a card.
-            if (isLight) {
-                if (chipVersion != null) {
-                    android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-                    gd.setColor(0xFFF5F5F5); // neutral row background, the card face sits on top
-                    gd.setStroke(3, 0xFFE0E0E0); // neutral border
-                    gd.setCornerRadius(12f * ctx.getResources().getDisplayMetrics().density);
-                    int pL = itemView.getPaddingLeft(), pT = itemView.getPaddingTop(), pR = itemView.getPaddingRight(), pB = itemView.getPaddingBottom();
-                    itemView.setBackground(gd);
-                    itemView.setPadding(pL, pT, pR, pB);
-
-                    // margins so the cards do not touch each other
-                    if (itemView.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
-                        android.view.ViewGroup.MarginLayoutParams p = (android.view.ViewGroup.MarginLayoutParams) itemView.getLayoutParams();
-                        p.setMargins(16, 16, 16, 16);
-                        itemView.setLayoutParams(p);
-                    }
-                }
-                if (statusPill != null) {
-                    statusPill.setTag(R.id.tag_themed, "BLOCKED");
-                    statusPill.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFEEEEEE));
-                }
+            if (isLight && statusPill != null) {
+                statusPill.setTag(R.id.tag_themed, "BLOCKED");
+                statusPill.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFEEEEEE));
             }
 
             int themeColor = android.graphics.Color.parseColor(prefs.getString("theme_color", "#FF6B00"));
@@ -275,7 +274,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                     }
                 }
                 badge.setText(label);
-                badge.setTextColor(textCol);
+                badge.setTextColor(badgeTextColor(textCol, isLight));
                 dot.setBackground(ctx.getDrawable(dotDrw));
                 tintCardStroke(isLight && st == ServerInstance.State.OFFLINE ? 0xFFE0E0E0 : textCol);
 
@@ -335,7 +334,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                     }
                 }
                 eu.kodanetwork.mchost.util.ThemeHelper.applyToView(itemView, isLight, themeColor, isCyber);
-                bindUptime(s);
+                bindUptime(s, isLight);
                 return; // Done for databases
             }
 
@@ -381,12 +380,12 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 if (s.state == ServerInstance.State.ONLINE) {
                     float tps = s.currentTps;
                     tvTps.setText(String.format(java.util.Locale.US, "%.1f", tps));
-                    if (tps >= 18.0f) tvTps.setTextColor(0xFF00E676);
-                    else if (tps >= 15.0f) tvTps.setTextColor(0xFFFFCC00);
-                    else tvTps.setTextColor(0xFFFF3333);
+                    if (tps >= 18.0f) tvTps.setTextColor(isLight ? 0xFF16703A : 0xFF00E676);
+                    else if (tps >= 15.0f) tvTps.setTextColor(isLight ? 0xFF806000 : 0xFFFFCC00);
+                    else tvTps.setTextColor(isLight ? 0xFFBA2323 : 0xFFFF3333);
                 } else {
                     tvTps.setText("---");
-                    tvTps.setTextColor(0xFF8A8A9A);
+                    tvTps.setTextColor(isLight ? 0xFF666666 : 0xFF8A8A9A);
                 }
             }
 
@@ -418,7 +417,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 }
             }
 
-            addr.setText(s.getJoinAddress());
+            addr.setText(OnlineFeatures.address(ctx, s));
 
             // ── v2 card elements: chip_version only exists in the redesigned item_server.xml ──
             if (chipVersion != null) {
@@ -433,7 +432,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                     // tint the card face per mode ourselves
                     cardFace.setTag(R.id.tag_themed, "BLOCKED");
                     android.graphics.drawable.GradientDrawable face = new android.graphics.drawable.GradientDrawable();
-                    face.setCornerRadius(ctx.getResources().getDisplayMetrics().density * 12); // koda card corner
+                    face.setCornerRadius(ctx.getResources().getDimension(R.dimen.koda_corner_radius));
                     face.setColor(isLight ? 0xFFFFFFFF : 0xFF1D1714);
                     face.setStroke((int)(ctx.getResources().getDisplayMetrics().density + 0.5f),
                             isLight ? 0xFFE0E0E0 : 0xFF2A2A30);
@@ -506,7 +505,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 default: label=ctx.getString(R.string.status_offline); dotDrw=R.drawable.dot_offline; textCol=0xFF555555; break; // gray for offline
             }
             badge.setText(label);
-            badge.setTextColor(textCol);
+            badge.setTextColor(badgeTextColor(textCol, isLight));
             tintCardStroke(isLight && st == ServerInstance.State.OFFLINE ? 0xFFE0E0E0 : textCol);
             
             String verText = s.getTypeDisplayName();
@@ -522,19 +521,16 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
 
             if (btnAction != null) {
                 btnAction.setTag(R.id.tag_themed, "BLOCKED");
-                if (st == ServerInstance.State.HIBERNATED) {
-                    btnAction.setText(ctx.getString(R.string.wake_up));
-                    btnAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFD9701A));
-                    btnAction.setTextColor(0xFFF7F3EB);
-                } else if (st == ServerInstance.State.ONLINE || st == ServerInstance.State.STARTING) {
-                    btnAction.setText(ctx.getString(R.string.stop));
-                    btnAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF241207));
-                    btnAction.setTextColor(0xFFF7F3EB);
-                } else {
-                    btnAction.setText(ctx.getString(R.string.start));
-                    btnAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFD9701A));
-                    btnAction.setTextColor(0xFFF7F3EB);
-                }
+                boolean canAct = st != ServerInstance.State.HIBERNATED || OnlineFeatures.available(ctx);
+                btnAction.setEnabled(canAct);
+                btnAction.setAlpha(canAct ? 1f : .38f);
+                boolean running = st == ServerInstance.State.ONLINE || st == ServerInstance.State.STARTING;
+                btnAction.setText(st == ServerInstance.State.HIBERNATED ? R.string.wake_up
+                        : running ? R.string.stop : R.string.start);
+                int fill = running ? (isLight ? 0xFFFFE6E0 : 0xFF40211D) : 0xFFFF6B00;
+                int ink = running ? (isLight ? 0xFF982D21 : 0xFFFFACA0) : 0xFF1A0F00;
+                btnAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(fill));
+                btnAction.setTextColor(ink);
                 btnAction.setOnClickListener(v -> {
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(v.getContext(), 50);
                     if (st == ServerInstance.State.HIBERNATED) {
@@ -574,7 +570,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 }
             }
 
-            bindUptime(s);
+            bindUptime(s, isLight);
 
             // theme last, otherwise the dynamic colors on btnAction miss the light styling
             eu.kodanetwork.mchost.util.ThemeHelper.applyToView(itemView, isLight, themeColor, isCyber);

@@ -51,6 +51,7 @@ public class PraetorWarningActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        eu.kodanetwork.mchost.util.MonoSkinHelper.applyTheme(this);
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
@@ -87,6 +88,7 @@ public class PraetorWarningActivity extends Activity {
             blink.setRepeatCount(5);
             warningIcon.startAnimation(blink);
         }
+        eu.kodanetwork.mchost.util.MonoSkinHelper.apply(this);
     }
 
     private void showRamNetworkUI(String reason, String actionStr) {

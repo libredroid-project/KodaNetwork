@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="startup_internet">正在检查网络连接</string>
+    <string name="startup_security">正在检查设备安全性</string>
+    <string name="startup_account">正在验证账号访问权限</string>
+    <string name="startup_cloud">正在检查服务状态</string>
+    <string name="startup_database">正在准备本地数据库</string>
+    <string name="startup_service">正在连接托管服务</string>
+    <string name="startup_vps">正在检查 VPS 隧道</string>
+    <string name="startup_waiting">等待你的操作</string>
+    <string name="startup_unavailable">启动检查未完成</string>
+    <string name="startup_continue">继续</string>
+    <string name="startup_offline_help">你仍可启动已安装的服务器，并在本机通过 localhost 连接。联网后，公网地址、下载、新建服务器、工单、通知和账号关联功能会自动恢复。</string>
+    <string name="continue_offline">离线继续</string>
+    <string name="offline_install_required">请连接互联网以安装缺少的服务器文件或运行环境。</string>
+    <string name="startup_security_help">设备安全检查未完成。如果问题持续出现，请重新启动应用。</string>
+    <string name="startup_account_help">无法验证账号访问权限。请重新连接网络并重试。</string>
+    <string name="startup_cloud_help">无法从服务数据库获取维护和更新设置。请稍后重试。</string>
+    <string name="startup_database_help">本地数据库未就绪。使用 MariaDB 或 Redis 的服务器可能无法启动。</string>
+    <string name="startup_service_help">无法连接托管服务，暂时无法控制服务器。</string>
+    <string name="startup_vps_help">无法获取最新的 VPS 状态。玩家可能无法通过公网地址加入。</string>
+    <string name="preview_blocks">预览启动和限制</string>
+    <string name="preview_only">仅预览</string>
+    <string name="preview_safe">仅显示示例界面，不会更改账号、设备和服务器。</string>
+    <string name="preview_timeout">启动超时（18 秒）</string>
+    <string name="preview_maintenance">系统维护</string>
+    <string name="preview_device_block">设备停用</string>
+    <string name="preview_debugging">调试警告</string>
+    <string name="preview_security">安全警告</string>
+    <string name="preview_overload">基础设施过载</string>
+    <string name="preview_version">更改服务器版本</string>
+</resources>

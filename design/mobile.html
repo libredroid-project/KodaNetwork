@@ -1,0 +1,180 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 KodaHosting
+     SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KodaHosting mobile preview</title>
+<style>
+  @font-face { font-family: Koda; src: url(../app/src/main/res/font/golos_text.ttf) }
+  @font-face { font-family: Pixel; src: url(../app/src/main/res/font/press_start_2p.ttf) }
+  * { box-sizing: border-box }
+  body { margin: 0; background: #e6e5e3; color: #242323; font: 15px Koda, system-ui, sans-serif }
+  main { display: flex; justify-content: center; gap: 48px; align-items: flex-start; padding: 32px 16px }
+  aside { width: 202px; padding-top: 22px }
+  h1 { font-size: 19px; margin: 0 }
+  p { line-height: 1.5; margin: 8px 0 24px; color: #575552 }
+  label { display: block; font-size: 14px; margin-top: 16px }
+  select { width: 100%; font: inherit; margin-top: 5px; background: white; color: #222; padding: 10px; border: 0; border-radius: 8px }
+  #app {
+    --base: #0a0807; --surface: #1d1714; --raised: #2e2825; --text: #f5f2ee; --secondary: #b7afa8;
+    --orange: #ff6b00; --accent: #ff913f; --online: #b5c882; --danger: #ffaca0; --stop: #40211d;
+    width: min(390px,100%); height: 810px; position: relative; overflow: hidden;
+    background: var(--base); color: var(--text); border-radius: 22px; display: flex; flex-direction: column;
+  }
+  #app.light {
+    --base: #f5f5f5; --surface: #fff; --raised: #eee; --text: #191818; --secondary: #686460;
+    --accent: #ad4700; --online: #536916; --danger: #982d21; --stop: #ffe6e0;
+  }
+  header { padding: 8px 4px 8px 17px; min-height: 68px; display: flex; align-items: center }
+  header div { flex: 1 }
+  strong { font: 13px Pixel, monospace; color: var(--accent) }
+  small { font-size: 12px; color: var(--secondary); display: block; margin-top: 5px }
+  button { font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: start }
+  button:disabled { filter: grayscale(1); opacity: .4; cursor: default }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+  .icon { width: 46px; height: 48px; display: grid; place-items: center; color: var(--secondary) }
+  svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; width: 22px; height: 22px }
+  section { overflow-y: auto; padding-bottom: 90px; scrollbar-width: thin }
+  article { padding: 20px 17px; background: var(--surface) }
+  .line, .server { display: flex; align-items: center; gap: 12px; width: 100% }
+  .server img { width: 44px; height: 44px; border-radius: 10px }
+  .line > :first-child, .server > span { flex: 1; min-width: 0 }
+  .server > span { font-size: 18px; overflow-wrap: anywhere }
+  .status { background: var(--raised); padding: 5px 9px; font-size: 12px; border-radius: 20px; color: var(--secondary); font-weight: 500 }
+  .status.on { color: var(--online) }
+  .facts { margin: 16px 0; display: flex; justify-content: space-between; font-size: 13px; color: var(--secondary) }
+  .meter { height: 4px; background: var(--raised); margin-top: 6px; border-radius: 3px }
+  .meter div { height: 100%; background: var(--orange); border-radius: inherit }
+  .action { background: var(--orange); color: #1a0f00; border-radius: 10px; text-align: center; padding: 12px 18px; min-width: 94px; font-weight: 600 }
+  .stop { background: var(--stop); color: var(--danger) }
+  .new { position: absolute; bottom: 17px; right: 16px; height: 52px }
+  .dialog { position: absolute; inset: 0; display: flex; align-items: flex-end; background: #0008 }
+  .sheet { width: 100%; padding: 12px 24px 24px; background: var(--surface); border-radius: 24px 24px 0 0; max-height: 95%; overflow: auto }
+  .sheet::before { content: ''; display: block; width: 32px; height: 4px; margin: 0 auto 20px; background: var(--secondary); opacity: .4; border-radius: 4px }
+  h2 { font-size: 20px; margin: 0 0 12px }
+  .sheet p, .empty { color: var(--secondary) }
+  .sheet button { width: 100%; min-height: 51px }
+  .sheet button:not(.action) { display: flex; align-items: center; justify-content: space-between }
+  .sheet button:not(.action)::after { content: '›'; color: var(--secondary); font-size: 20px }
+  .muted { opacity: .68 }
+  .empty { margin: auto; text-align: center }
+  .card { margin: 0 16px 14px; padding: 18px; background: var(--surface); border-radius: 18px }
+  .card h2 { font-size: 14px; color: var(--accent) }
+  .card .line { padding: 9px 0 }
+  .card .line span { color: var(--secondary) }
+  .card .action { flex: 1 }
+  nav { display: flex; padding: 0 12px; margin-bottom: 16px; font-size: 13px; color: var(--secondary) }
+  nav button { flex: 1; text-align: center; padding: 12px 0 }
+  nav button:first-child { color: var(--accent); box-shadow: inset 0 -2px var(--orange) }
+  @media(max-width: 690px) {
+    main { flex-direction: column; align-items: center; padding: 0; gap: 12px }
+    aside { padding: 10px; width: min(390px,100%); display: flex; gap: 8px }
+    aside h1, aside p { display: none }
+    label { flex: 1; margin: 0; min-width: 0; font-size: 12px }
+    select { padding: 9px 4px }
+    #app { height: min(810px,calc(100dvh - 90px)); border-radius: 0 }
+  }
+</style>
+<main>
+  <aside>
+    <div><h1>KodaHosting</h1><p>Mobile design preview. All server data is fictional.</p></div>
+    <label>Screen<select id="screen">
+      <option>Servers</option><option>More</option><option>Dashboard</option><option>Empty</option>
+    </select></label>
+    <label>Theme<select id="mode"><option>Dark</option><option>Light</option></select></label>
+    <label>Connection<select id="network"><option>Online</option><option>Offline</option></select></label>
+  </aside>
+  <div id="app" aria-label="KodaHosting preview"></div>
+</main>
+<script>
+  const app = document.querySelector('#app');
+  const screenSelect = document.querySelector('#screen');
+  const mode = document.querySelector('#mode');
+  const network = document.querySelector('#network');
+  const worlds = [
+    { name:'Willow SMP', host:'willow', software:'Paper 1.21.8', players:4, used:948, running:true },
+    { name:'Build Lab', host:'build', software:'Vanilla 1.21.1', players:0, used:0, running:false },
+    { name:'Skyblock', host:'sky', software:'Fabric 1.20.1', players:2, used:733, running:true },
+    { name:'Redstone Academy', host:'redstone', software:'Paper 1.21.4', players:0, used:0, running:false }
+  ];
+  const icons = {
+    Notifications:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
+    Settings:'M10 2h4l.6 2.4 2 .9 2.3-1.1 2.4 3.9-2 1.8v4.2l2 1.8-2.4 3.9-2.3-1.1-2 .9L14 22h-4l-.6-2.4-2-.9-2.3 1.1-2.4-3.9 2-1.8V9.9l-2-1.8 2.4-3.9 2.3 1.1 2-.9ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+    More:'M5 12h.2M12 12h.2M19 12h.2', Servers:'M20 12H4m7-7-7 7 7 7'
+  };
+  let selected = 0;
+  const offline = () => network.value === 'Offline';
+  const remote = () => offline() ? ' disabled' : '';
+  const address = i => offline() ? 'localhost:'+(25565+i) : worlds[i].host+'.example.org';
+  const status = w => '<b class="status '+(w.running?'on':'')+'">● '+(w.running?'Online':'Offline')+'</b>';
+  const power = i => '<button data-toggle="'+i+'" class="action '+(worlds[i].running?'stop">Stop':'">Start')+'</button>';
+  function icon(label) {
+    return '<button class="icon" aria-label="'+label+'" data-action="'+label+'"'+(label==='Notifications'?remote():'')+
+      '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[label]+'" stroke-width="'+(label==='More'?4:1.8)+'"/></svg></button>';
+  }
+  function server(w,i) {
+    return `<article>
+      <button class="server" data-world="${i}"><img alt="" src="../app/src/main/res/mipmap-xxhdpi/ic_launcher.png">
+        <span>${w.name}<small>${address(i)}</small></span>${status(w)}</button>
+      <div class="facts"><span>${w.software}</span><span>${w.running?w.players+' players · 19.8 TPS':'Stopped'}</span></div>
+      <div class="line"><div><small>RAM  ${w.running?w.used:0} MB / 1.5 GB</small>
+        <div class="meter"><div style="width:${w.running?w.used/1536*100:0}%"></div></div></div>${power(i)}</div>
+    </article>`;
+  }
+  function dashboard(w) {
+    return `<header>${icon('Servers')}<div>${w.name}</div>${status(w)}</header>
+      <nav>${['Dashboard','Console','Files','Plugins','Settings'].map(t=>'<button data-action="'+t+'"'+(t==='Plugins'?remote():'')+'>'+t+'</button>').join('')}</nav>
+      <section><div class="card"><h2>Status &amp; info</h2>
+      <div class="line"> <span>Software</span>${w.software}</div>
+      <div class="line"><span>Players</span>${w.running?w.players:0} / 20</div>
+      <div class="line"><span>Memory</span>${w.running?w.used:0} MB / 1.5 GB</div>
+      <div class="line"><span>TPS</span>${w.running?'19.8':'—'}</div></div>
+      <div class="card"><h2>Connection</h2><small>${offline()?'On this device':'Join address'}</small><div class="line">${address(selected)}</div></div>
+      <div class="card"><h2>Controls</h2><div class="line">${power(selected)}<button data-action="Restart" class="action" ${w.running?'':'disabled'}>Restart</button></div></div></section>`;
+  }
+  function sheet(title,body) {
+    app.querySelector('.dialog')?.remove();
+    app.insertAdjacentHTML('beforeend','<div class="dialog"><div role="dialog" aria-label="'+title+'" class="sheet"><h2>'+title+'</h2>'+body+'</div></div>');
+    app.querySelector('.sheet button:enabled')?.focus({preventScroll:true});
+  }
+  function render() {
+    app.classList.toggle('light',mode.value==='Light');
+    const empty = screenSelect.value==='Empty';
+    app.innerHTML = screenSelect.value==='Dashboard' ? dashboard(worlds[selected]) :
+      `<header><div><strong>KodaHosting</strong><small>${empty?0:worlds.length} servers</small></div>
+      ${icon('Notifications')}${icon('Settings')}${icon('More')}</header>
+      ${empty?'<div class="empty">No servers yet</div>':'<section>'+worlds.map(server).join('')+'</section>'}
+      <button class="action new" data-action="New server"${remote()}>＋ New server</button>`;
+    if (screenSelect.value==='More') {
+      sheet('More',['Support','Debug log','New database','Discord','GitHub','Donate'].map(label=>{
+        const local = ['Debug log','New database'].includes(label);
+        return '<button data-action="'+label+'"'+(local?'':remote())+(label==='New database'?' class="muted"':'')+'>'+label+(label==='New database'?' · Disabled':'')+'</button>';
+      }).join(''));
+    }
+  }
+  function closeSheet() {
+    if (screenSelect.value==='More') screenSelect.value='Servers';
+    app.querySelector('.dialog')?.remove();
+  }
+  app.onclick = event => {
+    if (event.target.classList.contains('dialog')) return closeSheet();
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    const {action,world,toggle} = button.dataset;
+    if (world!==undefined) { selected=Number(world); screenSelect.value='Dashboard'; }
+    else if (toggle!==undefined) {
+      const w=worlds[toggle]; w.running=!w.running; w.players=0; w.used=w.running?512:0;
+    } else if (action==='Close') return closeSheet();
+    else if (action==='More'||action==='Servers') screenSelect.value=action;
+    else {
+      const message = action==='New database'?'Creating new databases is currently disabled.':'This action is a design placeholder.';
+      return sheet(action,'<p>'+message+'</p><button class="action" data-action="Close">OK</button>');
+    }
+    render();
+  };
+  document.onkeydown = e => { if (e.key==='Escape') closeSheet(); };
+  for (const select of [screenSelect,mode,network]) select.onchange=render;
+  render();
+</script>
+</html>

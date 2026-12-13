@@ -42,7 +42,14 @@ import eu.kodanetwork.mchost.R;
 import eu.kodanetwork.mchost.network.supabase.SupportApi;
 import eu.kodanetwork.mchost.util.ThemeHelper;
 
-public class SupportTicketListActivity extends AppCompatActivity {
+public class SupportTicketListActivity extends AppCompatActivity implements OnlineFeatures.Listener {
+    private boolean wasOffline;
+
+    @Override public void onInternetChanged(boolean online) {
+        if (online && wasOffline) loadTickets();
+        wasOffline = !online;
+    }
+
 
     private RecyclerView rvTickets;
     private android.widget.LinearLayout llEmpty;
@@ -73,6 +80,7 @@ public class SupportTicketListActivity extends AppCompatActivity {
     }
 
     private void loadTickets() {
+        if (!OnlineFeatures.available(this)) return;
         String uuid = eu.kodanetwork.mchost.App.getPrefs(this).getString("app_uuid", null);
         String sessionToken = eu.kodanetwork.mchost.App.getPrefs(this).getString("koda_session_token", null);
         if (uuid == null) return;

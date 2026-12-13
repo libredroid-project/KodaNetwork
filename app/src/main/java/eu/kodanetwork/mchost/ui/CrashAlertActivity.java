@@ -244,6 +244,7 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
                 fixParams.setMargins(0, dp(14), 0, 0);
                 btnFix.setLayoutParams(fixParams);
                 btnFix.setTextSize(12f);
+                if (crashFixAction.startsWith("REDOWNLOAD")) OnlineFeatures.onlyOnline(btnFix);
                 final String fixActionFinal = crashFixAction;
                 btnFix.setOnClickListener(v -> {
                     HapticUtil.forceVibrate(this, 80);
@@ -408,6 +409,7 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
             HapticUtil.forceVibrate(this, 40);
             showAiDialog();
         });
+        OnlineFeatures.onlyOnline(btnAskAi);
         card.addView(btnAskAi);
 
         if (getIntent() != null && getIntent().getBooleanExtra("start_ai", false)) {
@@ -494,6 +496,7 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
 
     /** the AI answer as a praetor bottom sheet, same language as the other sheets. */
     private void showAiDialog() {
+        if (!OnlineFeatures.available(this)) return;
         if (!eu.kodanetwork.mchost.util.AiHelper.hasConsent(this)) {
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                     .setTitle(getString(R.string.ai_consent_title))
@@ -512,6 +515,7 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
         final View sheetView = buildAiSheetContent();
         aiSheet.setContentView(sheetView);
         aiSheet.setCancelable(true);
+        OnlineFeatures.dismissOffline(aiSheet);
         aiSheet.show();
         if (aiSheet.getWindow() != null) {
             aiSheet.getWindow().setNavigationBarColor(0xFF241C18);

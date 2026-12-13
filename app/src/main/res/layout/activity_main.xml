@@ -31,75 +31,33 @@
         android:orientation="horizontal" android:gravity="center_vertical"
         android:id="@+id/main_top_bar"
         android:background="#0A0807"
-        android:paddingStart="20dp" android:paddingEnd="20dp"
-        android:elevation="4dp">
+        android:paddingStart="@dimen/main_bar_padding" android:paddingEnd="4dp"
+        android:elevation="0dp">
 
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:text="@string/app_name" android:textColor="#FF8C00"
                 android:textSize="12sp" android:fontFamily="@font/press_start_2p" android:textStyle="normal"
-                android:shadowColor="#FF4500" android:shadowDx="1.0" android:shadowDy="1.0" android:shadowRadius="1.5"
-                android:maxLines="1"         app:autoSizeTextType="uniform"
+                android:maxLines="1" app:autoSizeTextType="uniform"
                 app:autoSizeMinTextSize="6sp"
                 app:autoSizeMaxTextSize="12sp"/>
+            <TextView android:id="@+id/tv_footer_count" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="2dp" android:maxLines="1" android:ellipsize="end"
+                app:autoSizeTextType="uniform" app:autoSizeMinTextSize="9sp" app:autoSizeMaxTextSize="11sp"
+                android:text="" android:textColor="#8A8A9A"
+                android:textSize="11sp" android:fontFamily="@font/font_koda" android:letterSpacing="0.1"/>
         </LinearLayout>
-
-        <TextView android:id="@+id/btn_debug_log" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="@string/log_button" android:textColor="#8A8A9A"
-            android:textSize="11sp" android:fontFamily="@font/font_koda" android:letterSpacing="0.1"
-            android:layout_marginEnd="16dp" android:background="?attr/selectableItemBackground" android:padding="4dp"/>
-
-        <!-- black and white icons (lucide / simple icons), tinted to the grey the old emojis had -->
-        <ImageButton android:id="@+id/btn_discord_main"
-            android:layout_width="36dp" android:layout_height="36dp"
-            android:padding="8dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_si_discord"
-            app:tint="#8A8A9A"
-            android:layout_marginEnd="0dp"
-            android:contentDescription="@string/discord_open"
-            android:background="?attr/selectableItemBackgroundBorderless"/>
-
-        <ImageButton android:id="@+id/btn_github_main"
-            android:layout_width="36dp" android:layout_height="36dp"
-            android:padding="8dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_si_github"
-            app:tint="#8A8A9A"
-            android:layout_marginEnd="0dp"
-            android:contentDescription="@string/github_open_source"
-            android:background="?attr/selectableItemBackgroundBorderless"/>
-
-        <ImageButton android:id="@+id/btn_support_main"
-            android:layout_width="36dp" android:layout_height="36dp"
-            android:padding="8dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_lucide_ticket"
-            app:tint="#8A8A9A"
-            android:layout_marginEnd="0dp"
-            android:contentDescription="@string/support"
-            android:background="?attr/selectableItemBackgroundBorderless"/>
-
-        <ImageButton android:id="@+id/btn_donate_main"
-            android:layout_width="36dp" android:layout_height="36dp"
-            android:padding="8dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_lucide_coffee"
-            app:tint="#8A8A9A"
-            android:layout_marginEnd="0dp"
-            android:contentDescription="@string/support"
-            android:background="?attr/selectableItemBackgroundBorderless"/>
 
         <!-- notifications: the badge shows whether something is new -->
         <FrameLayout android:id="@+id/btn_notifications"
-            android:layout_width="36dp" android:layout_height="36dp"
+            android:layout_width="48dp" android:layout_height="48dp"
             android:clickable="true" android:focusable="true"
             android:background="?attr/selectableItemBackgroundBorderless">
 
             <ImageButton
-                android:layout_width="36dp" android:layout_height="36dp"
-                android:padding="8dp" android:scaleType="fitCenter"
+                android:layout_width="48dp" android:layout_height="48dp"
+                android:padding="13dp" android:scaleType="fitCenter"
                 android:src="@drawable/ic_lucide_bell" app:tint="#8A8A9A"
                 android:background="@null" android:clickable="false" android:focusable="false"
                 android:contentDescription="@string/notif_title"/>
@@ -107,25 +65,27 @@
             <View android:id="@+id/view_notif_badge"
                 android:layout_width="9dp" android:layout_height="9dp"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="6dp" android:layout_marginEnd="5dp"
+                android:layout_marginTop="9dp" android:layout_marginEnd="10dp"
                 android:background="@drawable/bg_notif_badge"
                 android:visibility="gone"/>
         </FrameLayout>
 
         <ImageButton android:id="@+id/btn_settings"
-            android:layout_width="36dp" android:layout_height="36dp"
-            android:padding="8dp"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:padding="13dp"
             android:scaleType="fitCenter"
-            android:src="@drawable/ic_mdi_cog"
+            android:src="@drawable/ic_lucide_settings"
             app:tint="#8A8A9A"
             android:layout_marginEnd="0dp"
             android:contentDescription="@string/settings"
             android:background="?attr/selectableItemBackgroundBorderless"/>
-    </LinearLayout>
 
-    <!-- orange accent line -->
-    <View android:layout_width="match_parent" android:layout_height="2dp"
-        android:background="#FF6B00"/>
+        <ImageButton android:id="@+id/btn_more"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:padding="12dp" android:src="@drawable/ic_website_more"
+            app:tint="#8A8A9A" android:contentDescription="@string/website_more"
+            android:background="?attr/selectableItemBackgroundBorderless"/>
+    </LinearLayout>
 
         <LinearLayout android:id="@+id/vps_status_bar"
             android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -154,8 +114,8 @@
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv"
             android:layout_width="match_parent" android:layout_height="match_parent"
-            android:clipToPadding="false" android:paddingBottom="80dp"
-            android:paddingTop="0dp"/>
+            android:clipToPadding="false" android:layout_marginBottom="80dp"
+            android:requiresFadingEdge="vertical" android:fadingEdgeLength="20dp"/>
 
         <!-- empty state -->
         <LinearLayout android:id="@+id/tv_empty"
@@ -180,40 +140,17 @@
             </LinearLayout>
         </LinearLayout>
 
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fab_add"
+            android:layout_gravity="bottom|end" android:layout_margin="16dp"
+            android:layout_width="wrap_content" android:layout_height="52dp"
+            android:paddingStart="16dp" android:paddingEnd="16dp"
+            android:maxLines="1" app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="10sp" app:autoSizeMaxTextSize="14sp"
+            android:textAllCaps="false" android:text="@string/new_server_btn"
+            android:textColor="#111111" android:textSize="14sp"
+            android:fontFamily="@font/font_koda"
+            app:backgroundTint="#FF6B00" app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Koda.Control"
+            app:elevation="3dp" app:pressedTranslationZ="2dp"/>
     </FrameLayout>
-
-    <!-- bottom bar with the database fab and the new server fab -->
-    <View android:layout_width="match_parent" android:layout_height="1dp"
-        android:background="#1A1A24"/>
-    <LinearLayout android:id="@+id/main_bottom_bar"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:minHeight="60dp"
-        android:orientation="horizontal" android:gravity="center_vertical"
-        android:background="#16110D"
-        android:paddingStart="16dp" android:paddingEnd="16dp"
-        android:paddingTop="6dp" android:paddingBottom="6dp">
-        <TextView android:id="@+id/tv_footer_count" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="" android:textColor="#8A8A9A"
-            android:textSize="11sp" android:fontFamily="@font/font_koda" android:letterSpacing="0.1"/>
-        
-        <com.google.android.material.button.MaterialButton android:id="@+id/fab_add_db"
-            android:layout_width="wrap_content" android:layout_height="40dp"
-            android:text="＋ DB" android:textColor="#AAAAAA"
-            android:textSize="11sp" android:fontFamily="@font/font_koda"
-            android:backgroundTint="#1A1A24"
-            app:cornerRadius="20dp"
-            android:insetTop="0dp" android:insetBottom="0dp"
-            android:layout_marginEnd="8dp"
-            android:minWidth="0dp"
-            android:paddingStart="14dp" android:paddingEnd="14dp"
-            app:strokeColor="#2A2A35" app:strokeWidth="1dp"/>
-        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton android:id="@+id/fab_add"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="@string/new_server_btn" android:textColor="#FFFFFF"
-            android:textSize="13sp" android:fontFamily="@font/font_koda"
-            app:backgroundTint="#FF6B00" app:iconTint="#FFFFFF"
-            app:elevation="4dp" app:pressedTranslationZ="8dp"/>
-    </LinearLayout>
-
 </LinearLayout>

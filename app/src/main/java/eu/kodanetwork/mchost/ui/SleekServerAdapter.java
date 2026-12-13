@@ -75,7 +75,7 @@ public class SleekServerAdapter extends RecyclerView.Adapter<SleekServerAdapter.
             eu.kodanetwork.mchost.util.KodaMotion.revealItem(holder.itemView, introDone.size() - 1);
         }
         holder.tvName.setText(s.getName());
-        holder.tvAddress.setText(s.getJoinAddress());
+        holder.tvAddress.setText(OnlineFeatures.address(holder.itemView.getContext(), s));
         holder.tvType.setText(s.getTypeDisplayName());
         holder.tvPlayers.setText(s.onlinePlayers + "/" + s.getMaxPlayers());
         holder.tvRam.setText((s.getRamMB() / 1024) + "GB");

@@ -34,6 +34,12 @@ public final class KodaSheetMotion {
 
     public static void reveal(View root) {
         if (!(root instanceof ViewGroup)) return;
+        // a sheet that opens while the mono theme is on follows the same palette
+        if (eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(root.getContext())) {
+            eu.kodanetwork.mchost.util.MonoSkinHelper.applyToView(root.getContext(), root, true);
+        }
+        eu.kodanetwork.mchost.util.ButtonMetrics.trim(
+                root, root.getResources().getDisplayMetrics().density);
         ViewGroup group = (ViewGroup) root;
         float density = group.getResources().getDisplayMetrics().density;
         for (int i = 0; i < group.getChildCount(); i++) {

@@ -60,6 +60,10 @@ public class DeleteServerActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
+        if (!OnlineFeatures.available(this)) {
+            finish();
+            return;
+        }
         setContentView(eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
                 ? R.layout.activity_delete_server_m3 : R.layout.activity_delete_server);
         
@@ -217,6 +221,7 @@ public class DeleteServerActivity extends AppCompatActivity {
     }
     
     private void startDeletionProcess() {
+        if (!OnlineFeatures.available(this)) { finish(); return; }
         new Thread(() -> {
             try {
                 // 1. kill the server if it is running

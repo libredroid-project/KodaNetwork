@@ -107,7 +107,7 @@ public class LicensesActivity extends AppCompatActivity {
         addLicense(container, "org.json", "orgjson.txt");
         addLicense(container, "XZ for Java", "xz_java.txt");
         addLicense(container, "Apache Commons Compress", "commons_compress.txt");
-        addLicense(container, "Google Play Services (Auth, App Update, Integrity)", "play_services.txt");
+        addLicense(container, "Google Play Services (Auth, App Update)", "play_services.txt");
         addLicense(container, "RootBeer", "rootbeer.txt");
         addLicense(container, "BlurView", "blurview.txt");
     }

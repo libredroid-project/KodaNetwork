@@ -156,12 +156,12 @@
                 android:id="@+id/btn_create"
                 android:layout_width="match_parent" android:layout_height="60dp"
                 android:text="@string/btn_create_database"
-                android:backgroundTint="#FF6B00"
+                app:backgroundTint="#FF6B00"
                 android:textColor="#FFFFFF"
                 android:fontFamily="@font/font_koda"
                 android:textSize="16sp"
                 android:letterSpacing="0.05"
-                app:cornerRadius="12dp"
+                app:cornerRadius="@dimen/koda_control_radius"
                 android:layout_marginBottom="32dp"/>
 
         </LinearLayout>

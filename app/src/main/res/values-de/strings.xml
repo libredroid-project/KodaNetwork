@@ -22,7 +22,7 @@
     <string name="settings">Einstellungen</string>
     <string name="language">Sprache</string>
     <string name="system_default">Systemstandard</string>
-    <string name="danger_zone">GEFAHRENZONE</string>
+    <string name="danger_zone">Gefahrenzone</string>
     <string name="export_as_zip">ALS ZIP EXPORTIEREN</string>
     <string name="hibernate">Winterschlaf</string>
     <string name="wake_up">Aufwecken</string>
@@ -53,13 +53,13 @@
     <string name="dl_error_mojang">Version %1$s im Mojang Manifest nicht gefunden</string>
     <string name="dl_error_http">HTTP-Fehler %1$d</string>
 
-    <string name="minecraft_account">MINECRAFT ACCOUNT</string>
+    <string name="minecraft_account">Minecraft-Konto</string>
     <string name="select_language">SPRACHE AUSWÄHLEN</string>
     <string name="link_minecraft_instructions">Verknüpfe deinen Minecraft Account um /join zu nutzen</string>
     <string name="not_linked">Nicht verknüpft</string>
     <string name="link_steps">1. Klicke \'Neuen Account verknüpfen\'\n2. Betrete lobby.kodanetwork.eu (oder .kodaserv.eu)\n3. Tippe /link &lt;code&gt;</string>
     <string name="link_new_account">Neuen Account verknüpfen</string>
-    <string name="appearance">AUSSEHEN</string>
+    <string name="appearance">Aussehen</string>
     <string name="theme_mode">Theme-Modus</string>
     <string name="theme_dark">Dunkel</string>
     <string name="theme_light">Hell</string>
@@ -67,8 +67,8 @@
     <string name="theme_auto">Auto</string>
     <string name="haptic_feedback">Haptisches Feedback</string>
     <string name="on">AN</string>
-    <string name="off">AUS</string>
-    <string name="screensaver">BILDSCHIRMSCHONER</string>
+    <string name="off">Aus</string>
+    <string name="screensaver">Bildschirmschoner</string>
     <string name="style">Stil</string>
     <string name="squares">Quadrate</string>
     <string name="black">Schwarz</string>
@@ -85,7 +85,7 @@
     <string name="twofa_disabled">2FA Status: Deaktiviert</string>
     <string name="enable_2fa">2FA Aktivieren</string>
     <string name="set_2fa_password">2FA Passwort setzen</string>
-    <string name="account">ACCOUNT</string>
+    <string name="account">Account</string>
     <string name="loading">Lädt...</string>
 
     <string name="logout">Abmelden</string>
@@ -123,7 +123,7 @@
     <string name="clear_docs">Dokumente löschen</string>
     <string name="clear_app_data">App-Daten löschen</string>
 
-    <string name="support">SUPPORT</string>
+    <string name="support">Support</string>
     <string name="report_server">Server melden</string>
     <string name="report_bug">Bug melden</string>
     <string name="my_tickets">Meine Tickets</string>
@@ -140,7 +140,10 @@
     <string name="error_report_failed">Meldung konnte nicht gesendet werden.</string>
 
     <string name="mc_server_manager">Minecraft Server Manager</string>
-    <string name="log_button">LOG</string>
+    <string name="new_server_btn">＋ Neuer Server</string>
+    <string name="server_singular">\u0020Server</string>
+    <string name="server_plural">\u0020Server</string>
+    <string name="log_button">Log</string>
     <string name="server_name_header">SERVER NAME</string>
     <string name="type_header">TYP</string>
     <string name="ram_header">RAM</string>
@@ -156,10 +159,10 @@
     <string name="installing">INSTALLIERT...</string>
     <string name="controls">Steuerung</string>
     <string name="hard_reset">Hard Reset</string>
-    <string name="copy_log">LOG KOPIEREN</string>
+    <string name="copy_log">Log kopieren</string>
     <string name="console_fullscreen">Vollbild</string>
     <string name="console_fullscreen_exit">Vollbild verlassen</string>
-    <string name="clear">LEEREN</string>
+    <string name="clear">Leeren</string>
     <string name="server_info">Server-Info</string>
     <string name="run_script">Startskript</string>
     <string name="run_script_default">Standard</string>
@@ -317,7 +320,7 @@
     <string name="type_not_supported_title">NOCH NICHT UNTERSTÜTZT</string>
     <string name="forge_in_dev">⚠ Forge ist noch in Entwicklung und kann noch nicht verwendet werden. Wird bald unterstützt.</string>
     <string name="neoforge_in_dev">⚠ NeoForge ist noch in Entwicklung und kann noch nicht verwendet werden. Wird bald unterstützt.</string>
-    <string name="modpack_button">MODPACK</string>
+    <string name="modpack_button">Modpack</string>
     <string name="modpack_button_hint">Wähle ein Modpack von Modrinth statt einen leeren Server</string>
     <string name="modpack_browser_title">MODPACK DOWNLOADER</string>
     <string name="modpack_search_hint">Modpacks suchen…</string>
@@ -418,19 +421,20 @@
     <string name="praetor_delete_account_explanation">Das entfernt nur dein KodaHosting-Konto und den Login auf diesem Gerät. Deine Server, Welten und Dateien bleiben auf dem Handy und laufen weiter.
 
 Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantragen" im Konto-Sheet.</string>
+    <string name="database_creation_disabled">Das Erstellen neuer Datenbanken ist derzeit deaktiviert.</string>
     <string name="new_database">Neue Datenbank</string>
-    <string name="database_name">DATENBANK NAME</string>
+    <string name="database_name">Datenbankname</string>
     <string name="database_name_hint">z.B. LobbyDB</string>
-    <string name="database_engine">DATENBANK ENGINE</string>
-    <string name="database_port">PORT</string>
+    <string name="database_engine">Datenbank-Engine</string>
+    <string name="database_port">Port</string>
     <string name="database_port_hint">Port (Standard: 3306 für MariaDB, 6379 für Redis)</string>
-    <string name="database_username">BENUTZERNAME</string>
+    <string name="database_username">Benutzername</string>
     <string name="database_username_default">admin</string>
-    <string name="database_password">PASSWORT</string>
+    <string name="database_password">Passwort</string>
     <string name="database_password_default">passwort</string>
-    <string name="btn_create_database">DATENBANK ERSTELLEN</string>
+    <string name="btn_create_database">Datenbank erstellen</string>
     <string name="new_server">Neuer Server</string>
-    <string name="wizard_next">WEITER</string>
+    <string name="wizard_next">Weiter</string>
     <string name="first_server_first_title">Erster Minecraft-Server?</string>
     <string name="first_server_first_body">Ist das dein erster Minecraft-Server? Beantworte ein paar kurze Fragen, den Rest fülle ich aus.</string>
     <string name="first_server_help_yes">Ja, hilf mir</string>
@@ -466,37 +470,37 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="auto_status_bedrock">Bedrock: %1$s</string>
     <string name="auto_status_bedrock_paper">Bedrock: braucht Paper</string>
     <string name="auto_status_online">Online-Modus · %1$s RAM</string>
-    <string name="wizard_back">ZURÜCK</string>
-    <string name="wizard_summary_label">ZUSAMMENFASSUNG</string>
+    <string name="wizard_back">Zurück</string>
+    <string name="wizard_summary_label">Zusammenfassung</string>
     <string name="security_game_label">SICHERHEIT &amp; SPIEL</string>
-    <string name="extras_services_label">ZUSATZ-DIENSTE</string>
-    <string name="console_auto_scroll">KONSOLE AUTO-SCROLL</string>
-    <string name="wizard_step_options">OPTIONEN</string>
-    <string name="gamemode_label">SPIELMODUS</string>
+    <string name="extras_services_label">Zusatzdienste</string>
+    <string name="console_auto_scroll">Konsole automatisch scrollen</string>
+    <string name="wizard_step_options">Optionen</string>
+    <string name="gamemode_label">Spielmodus</string>
     <string name="motd_label">MOTD</string>
     <string name="motd_hint">Steht in der Serverliste</string>
-    <string name="server_icon_label">SERVER-ICON</string>
-    <string name="pick_image">BILD WÄHLEN</string>
-    <string name="backup_mode_label">BACKUPS</string>
+    <string name="server_icon_label">Server-Icon</string>
+    <string name="pick_image">Bild wählen</string>
+    <string name="backup_mode_label">Backups</string>
     <string name="backup_off">Aus</string>
     <string name="backup_daily">Täglich</string>
     <string name="backup_on_stop">Beim Serverstop</string>
-    <string name="backup_keep_label">AUFBEWAHREN</string>
+    <string name="backup_keep_label">Aufbewahren</string>
     <string name="online_mode_label">Online-Modus</string>
     <string name="online_mode_hint">AN: nur Microsoft-Konten kommen rein. AUS: gecrackte und Offline-Clients sind erlaubt.</string>
-    <string name="whitelist_label">WHITELIST</string>
+    <string name="whitelist_label">Whitelist</string>
     <string name="pvp_label">PVP</string>
-    <string name="view_distance_label">SICHTWEITE</string>
-    <string name="wizard_step_server">SERVER</string>
-    <string name="wizard_step_power">LEISTUNG</string>
-    <string name="wizard_step_setup">EINRICHTUNG</string>
+    <string name="view_distance_label">Sichtweite</string>
+    <string name="wizard_step_server">Server</string>
+    <string name="wizard_step_power">Leistung</string>
+    <string name="wizard_step_setup">Setup</string>
     <string name="import_folder">Ordner importieren</string>
     <string name="import_zip">ZIP importieren</string>
-    <string name="server_name_label">SERVER NAME</string>
+    <string name="server_name_label">Servername</string>
     <string name="server_name_hint">z.B. MySurvival</string>
-    <string name="connect_address_label">VERBINDUNGSADRESSE</string>
+    <string name="connect_address_label">Verbindungsadresse</string>
     <string name="server_type_label">Server-Typ</string>
-    <string name="version_label">VERSION</string>
+    <string name="version_label">Version</string>
     <string name="ram_label">RAM</string>
     <string name="execution_mode_native">Nativer Modus (Standalone)</string>
     <string name="execution_mode_desc">Direktes In-App-Hosting (Experimentell)</string>
@@ -508,7 +512,7 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="ai_chat_hint">Sprich mit Gemini...</string>
     <string name="ai_approve_btn">Plan genehmigen &amp; Server erstellen</string>
     <string name="ai_chat_desc">Besprich deine Server-Idee. Wenn du mit Geminis Plugin-Auswahl zufrieden bist, klicke auf Genehmigen.</string>
-    <string name="theme_color_label">DESIGN FARBE</string>
+    <string name="theme_color_label">Designfarbe</string>
     <string name="tap_to_change">Tippen zum Ändern</string>
     <string name="btn_create_server">Server erstellen</string>
     <string name="preparing_java">Java wird vorbereitet...</string>
@@ -552,8 +556,8 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="sd_native_mode_active">Native Mode: Active</string>
     <string name="sd_domain_not_linked">Domain: not linked</string>
     <string name="sd_link_custom_domain">EIGENE DOMAIN VERLINKEN</string>
-    <string name="share_card_title">TEILEN</string>
-    <string name="share_create_link">EINLADUNGSLINK ERSTELLEN</string>
+    <string name="share_card_title">Teilen</string>
+    <string name="share_create_link">Einladungslink erstellen</string>
     <string name="share_sheet_title">Einladungslink</string>
     <string name="share_validity_label">Gültig für</string>
     <string name="share_uses_label">Aufrufe</string>
@@ -764,7 +768,7 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="tutorial_replay_hint">Tutorial startet beim nächsten App-Start</string>\n
     <string name="net_quality_warning">Langsame Internetverbindung erkannt. Lag kann an deiner Verbindung liegen, nicht am Server.</string>
     
-    <string name="net_offline_warning">Keine Internetverbindung. Spieler können sich nicht mit dem Server verbinden.</string>
+    <string name="net_offline_warning">Offline · Auf diesem Gerät localhost verwenden</string>
     <string name="net_usage_label">Netzwerk: %1$s / %2$s (%3$d%%) \u00b7 %4$s</string>
     <string name="net_start_blocked">Netzwerk-Limit erreicht. Regel bearbeiten oder WLAN nutzen.</string>
     <string name="nickname_question">Wie möchten wir dich in KodaHosting nennen?</string>
@@ -975,7 +979,7 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="extras_backup_keep_label">Kopien aufbewahren</string>
 
     <!-- automation: the schedules live in the app, KodaDash only mirrors them -->
-    <string name="schedule_title">AUTOMATIK</string>
+    <string name="schedule_title">Automatik</string>
     <string name="schedule_hint">Läuft in der App: Neustarts, Befehle und Ankündigungen nach Zeitplan.</string>
     <string name="schedule_add">Job anlegen</string>
     <string name="schedule_empty">Noch keine Jobs. Ein nächtlicher Neustart und ein Speichern mittags sind der übliche Anfang.</string>
@@ -1545,7 +1549,7 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="tickets_empty_title">Keine Tickets</string>
     <string name="tickets_empty_hint">Gerade ist alles ruhig. Wenn dich etwas stört, schreib uns einfach.</string>
 
-    <!-- skins: notion und apple, nur für entwickler, standardmäßig aus -->
+    <!-- skins: notion, apple und mono, nur für entwickler, standardmäßig aus -->
     <string name="dev_notion_skin">Notion-Design</string>
     <string name="dev_notion_skin_hint">Weißer Hintergrund, Serif-Überschriften und blaue Links.</string>
     <string name="dev_notion_skin_on">Notion-Design an, die App lädt damit neu.</string>
@@ -1554,6 +1558,10 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="dev_apple_skin_hint">Gruppierte Karten mit Pfeilen, wie bei iOS.</string>
     <string name="dev_apple_skin_on">Apple-Design an, die App lädt damit neu.</string>
     <string name="dev_apple_skin_off">Apple-Design aus.</string>
+    <string name="dev_mono_skin">Mono-Design</string>
+    <string name="dev_mono_skin_hint">Schwarz-weiß, flache Karten, Haarlinien und ruhige Bewegung.</string>
+    <string name="dev_mono_skin_on">Mono-Design an, die App lädt damit neu.</string>
+    <string name="dev_mono_skin_off">Mono-Design aus.</string>
     <!-- Konsolen-Ausgaben: was der Serverstart, das Setup und die Hintergrund-Jobs in die Server-Konsole schreiben -->
     <string name="con_net_limit">\u0020\u0020🚫 Netzwerk-Limit erreicht (%1$s) — Aktion: %2$s</string>
     <string name="con_not_starting_overloaded">⚠ Start nicht möglich: Der Tunnel-Server ist überlastet</string>
@@ -1970,15 +1978,32 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="ban_server_start_blocked">Dieses Konto ist gesperrt. Server können nicht gestartet werden.</string>
     <string name="chat_type_unban">Einspruch</string>
 
-    <string name="dev_website_design">Website-Design (Home-Screen)</string>
-    <string name="dev_website_design_desc">Gestaltet den Home-Screen wie die neue Website. Nach dem Ändern die App neu öffnen.</string>
+    <string name="dev_server_tabs_desc">Verwendet das mobile Design für alle Tabs eines Servers. Die Serverliste bleibt unverändert.</string>
+    <string name="mobile_command_hint">Befehl eingeben</string>
+    <string name="mobile_send_command">Befehl senden</string>
+    <string name="mobile_search">Suchen</string>
+    <string name="mobile_download">Herunterladen</string>
+    <string name="mobile_server_icon">Serversymbol</string>
+    <string name="mobile_upload_icon">Symbol hochladen</string>
+    <string name="mobile_parent_folder">Übergeordneter Ordner</string>
+    <string name="mobile_path">Dateipfad</string>
+    <string name="mobile_files">Serverdateien</string>
+    <string name="dev_website_design">Website-Design</string>
+    <string name="dev_website_design_desc">Verwendet das Website-Design auf dem Startbildschirm und im Server-Dashboard.</string>
+    <string name="website_updating">Aktualisierung</string>
+    <string name="website_network">Netzwerk</string>
+    <string name="website_rust">Nativer Rust-Server</string>
     <string name="website_home_title">Minecraft-Server</string>
     <plurals name="website_server_count">
         <item quantity="one">%1$d Server</item>
         <item quantity="other">%1$d Server</item>
     </plurals>
     <string name="website_empty_title">Noch keine Server</string>
-    <string name="website_empty_body">Erstelle einen in der KodaHosting-App. Er erscheint hier mit Join-Adresse und Steuerung.</string>
+    <string name="website_empty_body">Tippe auf „Neuer Server“, um auf diesem Gerät einen Server einzurichten.</string>
+    <string name="website_shared_address">Adresse für Java und Bedrock</string>
+    <string name="website_expanded">Ausgeklappt</string>
+    <string name="website_collapsed">Eingeklappt</string>
+    <string name="website_overview">Übersicht</string>
     <string name="website_players">Spieler</string>
     <string name="website_memory">Speicher</string>
     <string name="website_version">Version</string>

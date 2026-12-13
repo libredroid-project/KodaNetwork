@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) 2026 KodaHosting
+
+  This file is part of KodaHosting (KodaNetwork).
+  KodaHosting is free software: you can redistribute it and/or modify it under the
+  terms of the GNU General Public License as published by the Free Software
+  Foundation, version 3 of the License.
+
+  KodaHosting is distributed in the hope that it will be useful, but WITHOUT ANY
+  WARRANTY, without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+  PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License along with
+  KodaHosting. If not, see <https://www.gnu.org/licenses/>.
+
+  SPDX-FileCopyrightText: 2026 KodaHosting
+  SPDX-License-Identifier: GPL-3.0-only
+-->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- the physics loading animation that covers the raw progress -->
+    <FrameLayout android:id="@+id/layout_physics_container"
+        android:layout_width="match_parent" android:layout_height="300dp"
+        android:visibility="gone"
+        android:background="#0A0A0F">
+        <eu.kodanetwork.mchost.ui.PhysicsLoadingView
+            android:id="@+id/physics_view"
+            android:layout_width="match_parent" android:layout_height="match_parent"/>
+        <TextView android:id="@+id/tv_physics_msg"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal|bottom"
+            android:layout_marginBottom="24dp"
+            android:text="@string/installing"
+            android:textColor="#F0F0F0"
+            android:fontFamily="@font/font_koda"
+            android:textStyle="bold"
+            android:letterSpacing="0.08"
+            android:textSize="13sp"/>
+    </FrameLayout>
+
+    <LinearLayout android:id="@+id/dl_progress"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:visibility="gone"
+        android:layout_marginBottom="8dp">
+        <ProgressBar android:layout_width="match_parent" android:layout_height="4dp"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:indeterminate="true"
+            android:indeterminateTint="#FF6B00"/>
+    </LinearLayout>
+    <TextView android:id="@+id/tv_dl_msg"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="#FF8C38" android:textSize="11sp"
+        android:fontFamily="@font/font_koda" android:visibility="gone"
+        android:layout_marginBottom="10dp"/>
+</merge>

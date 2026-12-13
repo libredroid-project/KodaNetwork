@@ -122,7 +122,7 @@ public class InfraOverloadActivity extends AppCompatActivity {
 
     private void refresh() {
         boolean overloaded = eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("infra_overload", false);
-        if (!overloaded) {
+        if (!overloaded || !OnlineFeatures.available(this)) {
             finish();
             return;
         }

@@ -49,7 +49,7 @@ public final class MinecraftHeadLoader {
     private MinecraftHeadLoader() {
     }
 
-    public static void load(String name, int sizePx, Callback callback) {
+    public static void load(android.content.Context context, String name, int sizePx, Callback callback) {
         if (name == null || name.isEmpty() || callback == null) return;
         final String key = name.toLowerCase(java.util.Locale.ROOT);
         synchronized (cache) {
@@ -59,8 +59,9 @@ public final class MinecraftHeadLoader {
                 return;
             }
         }
+        android.content.Context app = context.getApplicationContext();
         worker.execute(() -> {
-            android.graphics.Bitmap head = fetch(name);
+            android.graphics.Bitmap head = NetworkMonitorManager.isInternetAvailable(app) ? fetch(name) : null;
             if (head != null) {
                 synchronized (cache) {
                     if (cache.size() > 128) cache.clear();

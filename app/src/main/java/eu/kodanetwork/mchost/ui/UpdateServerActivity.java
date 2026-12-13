@@ -57,6 +57,10 @@ public class UpdateServerActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
+        if (!OnlineFeatures.available(this)) {
+            finish();
+            return;
+        }
         setContentView(eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
                 ? R.layout.activity_update_server_m3 : R.layout.activity_update_server);
         

@@ -21,7 +21,11 @@ package eu.kodanetwork.mchost.util;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
@@ -31,6 +35,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
 
+import androidx.cardview.widget.CardView;
 import com.google.android.material.button.MaterialButton;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -50,13 +55,11 @@ public class ThemeHelper {
     // ─── light mode colors, a plain neutral light skin ───────────
     private static final int LIGHT_BG       = 0xFFF5F5F5; // neutral page background
     private static final int LIGHT_SURFACE  = 0xFFFFFFFF; // white surfaces
-    private static final int LIGHT_CELL     = 0xFFFFFFFF; // white cards on top of the page
     private static final int LIGHT_TEXT     = 0xFF1A1A1A; // near black for titles
     private static final int LIGHT_TEXT_SEC = 0xFF6B6B6B; // neutral gray for secondary text
-    private static final int LIGHT_HEADER   = 0xFFF5F5F5;
     private static final int LIGHT_STATUS   = 0xFFF5F5F5; // same as the page so the bar does not stick out
-    private static final int LIGHT_BORDER   = 0xFFE0E0E0; // thin neutral border around cards
-    private static final int LIGHT_ACCENT   = 0xFFFF6B00; // koda orange
+    private static final int LIGHT_BORDER   = 0xFFE0E0E0; // dividers and existing outlines
+    private static final int LIGHT_ACCENT   = 0xFFAD4700; // deeper orange for text on white
 
     // ─── dark mode colors ────────────────────────────────────────
     private static final int DARK_BG        = 0xFF0A0807;
@@ -104,6 +107,11 @@ public class ThemeHelper {
      * why light mode works outside settings where the content is static XML.
      */
     public static void reapply(Activity activity) {
+        // the mono skin paints its own tree, re-running the classic pass would undo it
+        if (eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoHost(activity)) {
+            eu.kodanetwork.mchost.util.MonoSkinHelper.repaint(activity);
+            return;
+        }
         View root = activity.findViewById(android.R.id.content);
         if (root != null) clearStyledTags(root);
         apply(activity);
@@ -129,6 +137,20 @@ public class ThemeHelper {
         main.postDelayed(() -> {
             try {
                 android.content.Context ctx = dialog.getContext();
+                View monoRoot = dialog.findViewById(android.R.id.content);
+                // mono repaints dialogs with its own palette, including the nav bar strip
+                if (eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(ctx)) {
+                    if (monoRoot != null) {
+                        eu.kodanetwork.mchost.util.MonoSkinHelper.applyToDialog(ctx, monoRoot);
+                        eu.kodanetwork.mchost.util.ButtonMetrics.trim(
+                                monoRoot, ctx.getResources().getDisplayMetrics().density);
+                    }
+                    if (dialog.getWindow() != null) {
+                        dialog.getWindow().setNavigationBarColor(
+                                eu.kodanetwork.mchost.util.MonoSkinHelper.sheetNavBarColor(ctx, 0xFF241C18));
+                    }
+                    return;
+                }
                 android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(ctx);
                 boolean lightMode = isLightMode(ctx);
                 int themeColor = 0xFFFF6A00;
@@ -145,6 +167,8 @@ public class ThemeHelper {
                 View root = dialog.findViewById(android.R.id.content);
                 if (root != null) {
                     applyToView(root, lightMode, themeColor, isCyber);
+                    eu.kodanetwork.mchost.util.ButtonMetrics.trim(
+                            root, ctx.getResources().getDisplayMetrics().density);
                 }
             } catch (Exception ignored) {}
         }, 50);
@@ -159,6 +183,11 @@ public class ThemeHelper {
             return;
         }
 
+        // the mono skin owns the three core screens while it is enabled
+        if (eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoHost(activity)) {
+            return;
+        }
+
         android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(activity);
         if (!prefs.getBoolean("animations_enabled", true)) {
             activity.getWindow().setWindowAnimations(0);
@@ -167,6 +196,10 @@ public class ThemeHelper {
 
         // small delay, the activity needs a moment before it can be repainted
         main.postDelayed(() -> {
+            // a skin may have been enabled between scheduling and this pass
+            if (eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoHost(activity)) {
+                return;
+            }
             try {
                 String themeName = prefs.getString("app_theme", "modern");
                 boolean lightMode = isLightMode(activity);
@@ -398,6 +431,11 @@ public class ThemeHelper {
             Material3ThemeHelper.styleTree(root, Material3ThemeHelper.resolveRoles(root.getContext()));
             return;
         }
+        // adapter rows and sheets opened while mono is on follow the skin
+        if (eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(root.getContext())) {
+            eu.kodanetwork.mchost.util.MonoSkinHelper.applyToView(root.getContext(), root);
+            return;
+        }
         boolean isLiquidGlass = prefs.getBoolean("dev_liquid_glass", false);
         if (isLiquidGlass) {
             themeColor = 0xFFB388FF;
@@ -442,17 +480,17 @@ public class ThemeHelper {
             boolean isButton = (v instanceof Button || v instanceof MaterialButton || v.getClass().getSimpleName().contains("Button"))
                                && !(v instanceof android.widget.CompoundButton);
 
-            // TabLayout: light mode gets a soft gray indicator and dark tab text,
-            // the orange selection line is far too loud on cream
+            // Keep the selected tab visible against the light page.
             if (v instanceof com.google.android.material.tabs.TabLayout) {
                 com.google.android.material.tabs.TabLayout tl = (com.google.android.material.tabs.TabLayout) v;
                 if (lightMode) {
-                    tl.setSelectedTabIndicatorColor(0xFFE2E2E8);
-                    tl.setTabTextColors(0xFF555555, 0xFF111111);
+                    tl.setSelectedTabIndicatorColor(themeColor);
+                    tl.setTabTextColors(LIGHT_TEXT_SEC, LIGHT_ACCENT);
                     tl.setBackgroundColor(LIGHT_BG);
                 }
                 return;
             }
+            if (lightMode) applyLightSurface(v);
             boolean isSwitch = v instanceof android.widget.Switch || v instanceof androidx.appcompat.widget.SwitchCompat;
 
             // ═══════════════════════════════════════════════════════
@@ -472,9 +510,9 @@ public class ThemeHelper {
                     tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
                     tv.setLetterSpacing(isServerName ? 0.02f : 0.2f);
                     // the server name is user content, so it keeps the casing the user typed
-                    tv.setAllCaps(!isServerName);
-                    tv.setTextColor(themeColor);
-                    tv.setShadowLayer(lightMode ? 0 : 8, 0, 0, themeColor);
+                    tv.setAllCaps(isCyber && !isServerName);
+                    tv.setTextColor(lightMode && isOrange(themeColor) ? LIGHT_ACCENT : themeColor);
+                    tv.setShadowLayer(0, 0, 0, 0);
                     if (!isServerName && isCyber && !lightMode && !text.isEmpty() && !text.startsWith("[") && text.length() < 25 && !text.contains("\n")) {
                         tv.setText("[ " + text.toUpperCase() + " ]");
                     }
@@ -485,17 +523,22 @@ public class ThemeHelper {
                     int current = tv.getTextColors().getDefaultColor();
 
                     if (lightMode) {
-                        if (current == 0xFF888888 || current == 0xFF2A2A2A || current == 0xFF444444
-                            || current == 0xFF555566 || current == 0xFF8A8A9A || current == DARK_TEXT_SEC
-                            || current == 0xFFAAAAAA || current == 0xFFB7AE9F) {
+                        if (isOrange(current)) {
+                            tv.setTextColor(LIGHT_ACCENT);
+                        } else if (current == 0xFF888888 || current == 0xFF2A2A2A || current == 0xFF444444
+                            || current == 0xFF555566 || current == 0xFF888899 || current == 0xFF8A8A9A || current == DARK_TEXT_SEC
+                            || current == 0xFFAAAAAA || current == 0xFFB7AE9F || current == 0xFFBCBCC6) {
                             tv.setTextColor(LIGHT_TEXT_SEC);
                         } else if (current == Color.WHITE || current == 0xFFEEEEEE || current == 0xFFF0F0F0
                                    || current == DARK_TEXT || current == 0xFFDDDDDD || current == 0xFFBBBBCC
                                    || current == 0xFFE0E0E0 || current == 0xFFF2EFE9 || current == 0xFFE8E2D6
-                                   || current == 0xFFCCCCCC) {
+                                   || current == 0xFFCCCCCC || current == 0xFFF5F5F7 || current == 0xFFE0DEDB) {
                             tv.setTextColor(LIGHT_TEXT);
                         }
                     } else {
+                        if (tv instanceof android.widget.EditText && tv.getCurrentHintTextColor() == 0xFF3A3A48) {
+                            tv.setHintTextColor(0xFF9696A5);
+                        }
                         if (current == 0xFF888888 || current == 0xFF2A2A2A || current == 0xFF444444) {
                             if (isCyber && !text.isEmpty() && !text.startsWith("//") && text.length() < 30 && !text.contains("\n")) {
                                 tv.setText("// " + text.toUpperCase());
@@ -572,87 +615,34 @@ public class ThemeHelper {
                     }
                 }
             } // the button branch ends here
-            if (v instanceof com.google.android.material.button.MaterialButton) {
-                com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) v;
-                if (lightMode) {
+            if (v instanceof MaterialButton mb) {
+                if (v.getId() == R.id.fab_add) {
+                    // The floating action keeps its shadow over the scrolling list.
+                    mb.setTextColor(LIGHT_TEXT);
+                } else if (lightMode) {
                     mb.setElevation(0f);
-                    mb.setStateListAnimator(null); // kills the shadow for good
-                    // the background styles are gone, so the radius is set by hand
-                    boolean isTarget = mb.getId() == R.id.btn_import || mb.getId() == R.id.btn_import_zip 
-                                    || mb.getId() == R.id.btn_copy_log || mb.getId() == R.id.btn_clear;
-                    int tint = mb.getBackgroundTintList() != null ? mb.getBackgroundTintList().getDefaultColor() : 0;
-                    
-                    if (isTarget || (isDark(tint) && !isOrange(tint) && tint != 0)) {
-                        mb.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFEDEDED));
-                        mb.setStrokeColor(android.content.res.ColorStateList.valueOf(LIGHT_BORDER)); // subtle neutral border, the orange was too loud
-                        mb.setStrokeWidth(3);
-                        mb.setTextColor(0xFF111111); // the text has to stay readable
+                    mb.setStateListAnimator(null);
+                    ColorStateList fill = mb.getBackgroundTintList();
+                    if (fill != null && Color.alpha(fill.getDefaultColor()) == 255 && isDark(fill.getDefaultColor())) {
+                        mb.setBackgroundTintList(ColorStateList.valueOf(0xFFEAEAEA));
+                        if (mb.getStrokeWidth() > 0) mb.setStrokeColor(ColorStateList.valueOf(LIGHT_BORDER));
+                        mb.setTextColor(isRedishText(mb.getCurrentTextColor()) ? 0xFFB22424 : LIGHT_TEXT);
                         if (mb.getIconTint() != null) {
-                            int icTint = mb.getIconTint().getDefaultColor();
-                            if (icTint == Color.WHITE || icTint == 0xFFF0F0F0 || icTint == 0xFFEEEEEE || icTint == 0xFFDDDDDD) {
-                                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF555566));
-                            }
+                            mb.setIconTint(ColorStateList.valueOf(mb.getCurrentTextColor()));
                         }
                     }
                 }
-                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight() + 8, v.getPaddingBottom());
             } else if (v.getId() == R.id.btn_back && v instanceof android.widget.ImageButton) {
                 if (lightMode) {
                     ((android.widget.ImageButton) v).setColorFilter(0xFFFF8C38);
                 }
-            } else if ((v instanceof ViewGroup || v instanceof android.widget.EditText) 
-                    && v.getBackground() != null 
-                    && v.getId() != android.R.id.content 
+            } else if (!lightMode && (v instanceof ViewGroup || v instanceof android.widget.EditText)
+                    && v.getBackground() != null
+                    && v.getId() != android.R.id.content
                     && !(v instanceof android.widget.NumberPicker)
                     && !v.getClass().getSimpleName().equals("SwipeRefreshLayout")
                     && !v.getClass().getSimpleName().equals("RecyclerView")) {
-                if (lightMode) {
-                    try {
-                        android.graphics.drawable.Drawable bg = v.getBackground();
-                        if (bg instanceof android.graphics.drawable.GradientDrawable) {
-                            android.graphics.drawable.GradientDrawable gd = (android.graphics.drawable.GradientDrawable) bg;
-                            gd.setColor(LIGHT_CELL);
-                            gd.setStroke(0, 0); // no orange stroke inside cards like stats_card_bg
-                        } else if (v instanceof android.widget.EditText) {
-                            android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-                            gd.setColor(LIGHT_CELL);
-                            gd.setStroke(3, LIGHT_BORDER);
-                            gd.setCornerRadius(16f); // a small corner so inputs do not look like boxes
-                            int pL = v.getPaddingLeft(), pT = v.getPaddingTop(), pR = v.getPaddingRight(), pB = v.getPaddingBottom();
-                            v.setBackground(gd);
-                            v.setPadding(pL, pT, pR, pB);
-                        } else {
-                            // fallback for plain ViewGroups (headers, tabs, lists), keeps the crash away
-                            String idName = "";
-                            try {
-                                if (v.getId() != android.view.View.NO_ID) {
-                                    idName = v.getResources().getResourceEntryName(v.getId());
-                                }
-                            } catch (Exception e) {}
-                            
-                            int pL = v.getPaddingLeft(), pT = v.getPaddingTop(), pR = v.getPaddingRight(), pB = v.getPaddingBottom();
-                            boolean isFullScreen = v.getLayoutParams() != null && v.getLayoutParams().width == ViewGroup.LayoutParams.MATCH_PARENT && v.getLayoutParams().height == ViewGroup.LayoutParams.MATCH_PARENT;
-                            
-                            if ("app_top_bar".equals(idName)) {
-                                v.setBackgroundColor(LIGHT_CELL);
-                            } else if (isFullScreen || "tabs".equals(idName) || v.getClass().getSimpleName().contains("Tab")) {
-                                v.setBackgroundColor(LIGHT_BG); // headers and tabs blend into the page
-                            } else if (!"card_players".equals(idName) && !idName.startsWith("layout_header") 
-                                    && !(bg instanceof android.graphics.drawable.RippleDrawable) 
-                                    && !(bg instanceof android.graphics.drawable.StateListDrawable)) {
-                                // anything else with a background becomes a bounded box, CardViews mostly
-                                android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-                                gd.setColor(LIGHT_CELL);
-                                gd.setStroke(3, LIGHT_BORDER);
-                                gd.setCornerRadius(24f);
-                                v.setBackground(gd);
-                            }
-                            v.setPadding(pL, pT, pR, pB);
-                        }
-                    } catch (Exception e) {
-                        v.setBackgroundColor(LIGHT_CELL);
-                    }
-                } else if (isLiquidGlass) {
+                if (isLiquidGlass) {
                     try {
                         String idName = "";
                         if (v.getId() != android.view.View.NO_ID) {
@@ -691,6 +681,49 @@ public class ThemeHelper {
                 }
             }
         } catch (Exception ignored) {}
+    }
+
+    /** Recolor existing surfaces in place. A layout container is not a card. */
+    public static void applyLightSurface(View view) {
+        if (view instanceof CardView card) {
+            card.setCardBackgroundColor(LIGHT_SURFACE);
+            return;
+        }
+        if (view.getId() == R.id.pb_ram && view instanceof android.widget.ProgressBar bar) {
+            bar.setProgressBackgroundTintList(ColorStateList.valueOf(LIGHT_BORDER));
+            return;
+        }
+        Drawable background = view.getBackground();
+        if (background instanceof ColorDrawable flat) {
+            int color = flat.getColor();
+            if (Color.alpha(color) != 255 || !isDark(color)) return;
+            if (view.getClass() == View.class) {
+                // Only hairline separators, not status dots or progress indicators.
+                ViewGroup.LayoutParams lp = view.getLayoutParams();
+                int line = Math.round(view.getResources().getDisplayMetrics().density);
+                if (lp != null && ((lp.height > 0 && lp.height <= line)
+                        || (lp.width > 0 && lp.width <= line))) {
+                    view.setBackgroundColor(LIGHT_BORDER);
+                }
+            } else if (view instanceof ViewGroup || view instanceof android.widget.EditText) {
+                view.setBackgroundColor(LIGHT_BG);
+            }
+            return;
+        }
+        if (!(background instanceof GradientDrawable shape) || shape.getColor() == null) return;
+        if (view.getId() == R.id.iv_server_icon && shape.getColor().getDefaultColor() == 0xFF1B1613) {
+            view.setBackgroundTintList(ColorStateList.valueOf(0xFFEDEDED));
+            return;
+        }
+        if (!(view instanceof ViewGroup || view instanceof android.widget.EditText)) return;
+
+        int fill = shape.getColor().getDefaultColor();
+        if (Color.alpha(fill) != 255 || !isDark(fill)) return;
+        shape.mutate();
+        // Keep segmented controls distinct from the card they sit on.
+        boolean track = view.getId() == R.id.container_domain || fill == 0xFF0A0A0F;
+        shape.setColor(track || view instanceof android.widget.EditText ? 0xFFEDEDED : LIGHT_SURFACE);
+        shape.setStroke(0, 0);
     }
 
     /** true for every orange this app actually uses. */

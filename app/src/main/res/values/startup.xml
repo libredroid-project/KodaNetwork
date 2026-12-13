@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="koda_startup_background">#111213</color>
+    <string name="startup_count">%1$d / %2$d</string>
+    <string name="startup_internet">Checking internet access</string>
+    <string name="startup_security">Checking device security</string>
+    <string name="startup_account">Verifying account access</string>
+    <string name="startup_cloud">Checking service availability</string>
+    <string name="startup_database">Preparing local databases</string>
+    <string name="startup_service">Connecting to the hosting service</string>
+    <string name="startup_vps">Checking the VPS tunnel</string>
+    <string name="startup_waiting">Waiting for your response</string>
+    <string name="startup_unavailable">Startup checks incomplete</string>
+    <string name="startup_continue">Continue</string>
+    <string name="startup_offline_help">You can still start installed servers and connect on this device using localhost. Public addresses, downloads, new servers, tickets, notifications and account linking will return automatically when you reconnect.</string>
+    <string name="continue_offline">Continue offline</string>
+    <string name="offline_install_required">Connect to the internet to install the missing server files or runtime.</string>
+    <string name="startup_security_help">The device security check did not finish. Restart the app if this keeps happening.</string>
+    <string name="startup_account_help">Account access could not be verified. Reconnect and try again.</string>
+    <string name="startup_cloud_help">The service database did not return the maintenance and update settings. Try again in a moment.</string>
+    <string name="startup_database_help">Local database setup did not finish. Servers that use MariaDB or Redis may not start.</string>
+    <string name="startup_service_help">The hosting service did not connect. Server controls are unavailable.</string>
+    <string name="startup_vps_help">No recent VPS status is available. Players may have trouble joining through public addresses.</string>
+    <string name="preview_blocks">Preview startup and blocks</string>
+    <string name="preview_only">Preview only</string>
+    <string name="preview_safe">Sample screens only. Your account, device and servers stay unchanged.</string>
+    <string name="preview_timeout">Startup timeout (18 seconds)</string>
+    <string name="preview_maintenance">Maintenance</string>
+    <string name="preview_device_block">Device suspension</string>
+    <string name="preview_debugging">Debugging warning</string>
+    <string name="preview_security">Security warning</string>
+    <string name="preview_overload">Infrastructure overload</string>
+    <string name="preview_version">Server version change</string>
+</resources>

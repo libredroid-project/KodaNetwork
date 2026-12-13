@@ -67,6 +67,7 @@
                 android:layout_marginTop="10dp">
 
                 <LinearLayout
+                    android:id="@+id/status_pill"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"

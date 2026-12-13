@@ -54,16 +54,49 @@ public class NetworkMonitorManager {
     }
 
     public static boolean isInternetAvailable(Context context) {
-        ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
         if (cm == null) return false;
-        if (android.os.Build.VERSION.SDK_INT >= 23) {
-            Network network = cm.getActiveNetwork();
-            if (network == null) return false;
-            NetworkCapabilities capabilities = cm.getNetworkCapabilities(network);
-            return capabilities != null && (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
-        } else {
-            android.net.NetworkInfo activeNetwork = cm.getActiveNetworkInfo();
-            return activeNetwork != null && activeNetwork.isConnected();
+        Network network = cm.getActiveNetwork();
+        if (network == null) return false;
+        NetworkCapabilities caps = cm.getNetworkCapabilities(network);
+        return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
+
+    // One foreground poll for all visible screens. Read Android's validated state,
+    // including VPNs, without making a request to an external site every 2.5 seconds.
+    private static final long POLL_MS = 2500;
+    private final java.util.Set<java.util.function.Consumer<Boolean>> listeners = new java.util.LinkedHashSet<>();
+    private boolean online;
+    private final Runnable poll = new Runnable() {
+        @Override public void run() {
+            if (listeners.isEmpty()) return;
+            refresh();
+            if (!listeners.isEmpty()) handler.postDelayed(this, POLL_MS);
+        }
+    };
+
+    public static void observe(Context context, java.util.function.Consumer<Boolean> listener) {
+        init(context);
+        instance.refresh();
+        if (instance.listeners.add(listener) && instance.listeners.size() == 1) {
+            instance.handler.postDelayed(instance.poll, POLL_MS);
+        }
+        listener.accept(instance.online);
+    }
+
+    public static void removeObserver(java.util.function.Consumer<Boolean> listener) {
+        if (instance == null) return;
+        instance.listeners.remove(listener);
+        if (instance.listeners.isEmpty()) instance.handler.removeCallbacks(instance.poll);
+    }
+
+    private void refresh() {
+        boolean next = isInternetAvailable(context);
+        if (online == next) return;
+        online = next;
+        for (java.util.function.Consumer<Boolean> listener : new java.util.ArrayList<>(listeners)) {
+            if (listeners.contains(listener)) listener.accept(next);
         }
     }
 
@@ -73,7 +106,13 @@ public class NetworkMonitorManager {
 
         ConnectivityManager.NetworkCallback cb = new ConnectivityManager.NetworkCallback() {
             @Override
+            public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+                handler.post(NetworkMonitorManager.this::refresh);
+            }
+
+            @Override
             public void onAvailable(Network network) {
+                handler.post(NetworkMonitorManager.this::refresh);
                 isNetworkLost = false;
                 if (alarmRunnable != null) handler.removeCallbacks(alarmRunnable);
                 if (repeatingAlarmRunnable != null) handler.removeCallbacks(repeatingAlarmRunnable);
@@ -95,6 +134,7 @@ public class NetworkMonitorManager {
 
             @Override
             public void onLost(Network network) {
+                handler.post(NetworkMonitorManager.this::refresh);
                 isNetworkLost = true;
                 if (alarmRunnable != null) handler.removeCallbacks(alarmRunnable);
                 if (repeatingAlarmRunnable != null) handler.removeCallbacks(repeatingAlarmRunnable);

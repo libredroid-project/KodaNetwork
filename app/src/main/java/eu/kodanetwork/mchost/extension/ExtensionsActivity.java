@@ -45,7 +45,11 @@ import eu.kodanetwork.mchost.util.HapticUtil;
  * will hold the store in a later phase. new packages come in through the system
  * file picker (.kodaext sideload).
  */
-public class ExtensionsActivity extends AppCompatActivity {
+public class ExtensionsActivity extends AppCompatActivity implements eu.kodanetwork.mchost.ui.OnlineFeatures.Listener {
+    @Override public void onInternetChanged(boolean online) {
+        if (online && !storeLoaded) loadStore();
+    }
+
 
     private static final int REQ_INSTALL = 8801;
 
@@ -266,6 +270,7 @@ public class ExtensionsActivity extends AppCompatActivity {
     // ────────────────────────────────────────────────────────────────
 
     private void loadStore() {
+        if (!eu.kodanetwork.mchost.ui.OnlineFeatures.available(this)) return;
         if (storeLoading) return;
         storeLoading = true;
         storeLoadFailed = false;
@@ -366,6 +371,7 @@ public class ExtensionsActivity extends AppCompatActivity {
 
     /** fetches the full detail (description, screenshots, versions) before opening the sheet. */
     private void openDetail(final ExtensionStoreApi.StoreExtension ext) {
+        if (!eu.kodanetwork.mchost.ui.OnlineFeatures.available(this)) return;
         Toast.makeText(this, R.string.ext_store_loading_detail, Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             ExtensionStoreApi.StoreExtension detail = ext;
@@ -413,6 +419,7 @@ public class ExtensionsActivity extends AppCompatActivity {
 
     /** downloads the package (sha256 verified) and hands it to the installer. */
     private void downloadAndInstall(final ExtensionStoreApi.StoreExtension ext) {
+        if (!eu.kodanetwork.mchost.ui.OnlineFeatures.available(this)) return;
         Toast.makeText(this, getString(R.string.ext_store_downloading, ext.name), Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             final File tmp = new File(getCacheDir(), "kodaext-store.zip");
@@ -479,6 +486,7 @@ public class ExtensionsActivity extends AppCompatActivity {
                 onPick.accept(index);
                 moveTabIndicator(items, indicator, index, d);
             });
+            if (index == 1) eu.kodanetwork.mchost.ui.OnlineFeatures.onlyOnline(tv);
             items[i] = tv;
             row.addView(tv);
         }

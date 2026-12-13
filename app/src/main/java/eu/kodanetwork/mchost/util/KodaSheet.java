@@ -314,8 +314,7 @@ public final class KodaSheet {
         et.setPadding((int) (14 * d), 0, (int) (14 * d), 0);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setColor(0xFF1C1614);
-        bg.setCornerRadius(10 * d);
-        bg.setStroke(Math.max(1, (int) d), 0xFF2A2226);
+        bg.setCornerRadius(activity.getResources().getDimension(R.dimen.koda_control_radius));
         et.setBackground(bg);
         if (numeric) et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         android.graphics.Typeface koda = androidx.core.content.res.ResourcesCompat.getFont(

@@ -51,7 +51,14 @@ import eu.kodanetwork.mchost.util.ThemeHelper;
  * the account's devices, natively on the phone instead of a link to the web
  * dashboard. mirrors GET /v1/me/devices and POST /v1/me/devices/{id}/unlink.
  */
-public class DevicesActivity extends Activity {
+public class DevicesActivity extends Activity implements OnlineFeatures.Listener {
+    private boolean wasOffline;
+
+    @Override public void onInternetChanged(boolean online) {
+        if (online && wasOffline) loadDevices();
+        wasOffline = !online;
+    }
+
 
     private static final String API = "https://api.kodanetwork.eu";
 
@@ -67,6 +74,7 @@ public class DevicesActivity extends Activity {
     }
 
     private void loadDevices() {
+        if (!OnlineFeatures.available(this)) return;
         LinearLayout container = findViewById(R.id.devices_container);
         if (container == null) return;
         container.removeAllViews();

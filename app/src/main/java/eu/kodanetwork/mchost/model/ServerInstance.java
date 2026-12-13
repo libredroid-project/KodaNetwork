@@ -58,6 +58,9 @@ public class ServerInstance {
     public transient long lastTpsCommand = 0L;
     public transient int ramUsageMB = 0;
     public transient float currentTps = 20.0f;
+    // A configured limit or a fallback estimate is not a measured resource sample.
+    public transient boolean ramMeasured;
+    public transient long lastTpsSampleAt;
     public transient java.util.List<String> onlinePlayerNames = new java.util.ArrayList<>();
 
     // crash diagnostics, transient so they never land in the JSON

@@ -45,7 +45,14 @@ import eu.kodanetwork.mchost.util.ThemeHelper;
  * the notification inbox: filters per category, the notes themselves and the
  * per category delivery settings. rows open their deep link, the small x deletes one.
  */
-public class NotificationsActivity extends AppCompatActivity {
+public class NotificationsActivity extends AppCompatActivity implements OnlineFeatures.Listener {
+    private boolean wasOffline;
+
+    @Override public void onInternetChanged(boolean online) {
+        if (online && wasOffline) reload();
+        wasOffline = !online;
+    }
+
 
     private LinearLayout list;
     private LinearLayout filters;
@@ -141,6 +148,7 @@ public class NotificationsActivity extends AppCompatActivity {
         if (!hasAction) {
             sheet.secondary(getString(R.string.praetor_action_cancel), v -> sheet.sheet.dismiss());
         }
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
         render();
     }
@@ -173,6 +181,7 @@ public class NotificationsActivity extends AppCompatActivity {
     }
 
     private void reload() {
+        if (!OnlineFeatures.available(this)) return;
         new Thread(() -> {
             final List<NotificationCenter.Item> fetched = NotificationCenter.refresh(this);
             runOnUiThread(() -> {
@@ -337,6 +346,7 @@ public class NotificationsActivity extends AppCompatActivity {
 
     /** per category delivery settings, server side so they survive a reinstall. */
     private void showSettings() {
+        if (!OnlineFeatures.available(this)) return;
         new Thread(() -> {
             NotificationCenter.loadMutes(this);
             runOnUiThread(this::showSettingsSheet);
@@ -356,6 +366,7 @@ public class NotificationsActivity extends AppCompatActivity {
             sheet.divider();
         }
         sheet.secondary(getString(R.string.praetor_action_cancel), v -> sheet.sheet.dismiss());
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 
@@ -375,6 +386,7 @@ public class NotificationsActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.notif_settings_saved, Toast.LENGTH_SHORT).show();
         });
         sheet.secondary(getString(R.string.praetor_action_cancel), v -> sheet.sheet.dismiss());
+        OnlineFeatures.dismissOffline(sheet.sheet);
         sheet.show();
     }
 }

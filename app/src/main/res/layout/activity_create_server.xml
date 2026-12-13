@@ -51,9 +51,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="2dp"
-        android:background="#FF6B00"/>
-
     <!-- step indicator: three labels with a segment under the active one -->
     <LinearLayout android:id="@+id/wizard_steps"
         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -64,28 +61,28 @@
             <TextView android:id="@+id/tv_step_1"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="center" android:text="@string/wizard_step_server"
-                android:textColor="#FF6B00" android:textSize="11sp" android:singleLine="true"
+                android:textColor="#FF6B00" android:textSize="11sp" android:maxLines="1" android:paddingHorizontal="3dp"
                 android:autoSizeTextType="uniform" android:autoSizeMinTextSize="7sp"
                 android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="0.5sp"
                 android:fontFamily="@font/font_koda" android:letterSpacing="0.1"/>
             <TextView android:id="@+id/tv_step_2"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="center" android:text="@string/wizard_step_power"
-                android:textColor="#8A8A9A" android:textSize="11sp" android:singleLine="true"
+                android:textColor="#8A8A9A" android:textSize="11sp" android:maxLines="1" android:paddingHorizontal="3dp"
                 android:autoSizeTextType="uniform" android:autoSizeMinTextSize="7sp"
                 android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="0.5sp"
                 android:fontFamily="@font/font_koda" android:letterSpacing="0.1"/>
             <TextView android:id="@+id/tv_step_3"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="center" android:text="@string/wizard_step_options"
-                android:textColor="#8A8A9A" android:textSize="11sp" android:singleLine="true"
+                android:textColor="#8A8A9A" android:textSize="11sp" android:maxLines="1" android:paddingHorizontal="3dp"
                 android:autoSizeTextType="uniform" android:autoSizeMinTextSize="7sp"
                 android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="0.5sp"
                 android:fontFamily="@font/font_koda" android:letterSpacing="0.1"/>
             <TextView android:id="@+id/tv_step_4"
                 android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="center" android:text="@string/wizard_step_setup"
-                android:textColor="#8A8A9A" android:textSize="11sp" android:singleLine="true"
+                android:textColor="#8A8A9A" android:textSize="11sp" android:maxLines="1" android:paddingHorizontal="3dp"
                 android:autoSizeTextType="uniform" android:autoSizeMinTextSize="7sp"
                 android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="0.5sp"
                 android:fontFamily="@font/font_koda" android:letterSpacing="0.1"/>
@@ -130,30 +127,30 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_import"
                     style="@style/KodaButton"
-                    android:layout_width="0dp" android:layout_height="52dp"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="40dp"
+                    android:insetTop="0dp" android:insetBottom="0dp"
+                    android:paddingHorizontal="6dp" android:paddingVertical="6dp"
                     android:layout_weight="1"
                     android:text="@string/import_folder"
-                    android:backgroundTint="#241C18"
+                    app:backgroundTint="#241C18"
                     android:textColor="#B7AE9F"
                     android:fontFamily="@font/font_koda"
                     android:textSize="13sp"
-                    app:cornerRadius="12dp"
-                    app:strokeColor="#2A241E"
-                    app:strokeWidth="1dp"
+                    app:cornerRadius="@dimen/koda_control_radius"
                     android:layout_marginEnd="10dp"/>
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_import_zip"
                     style="@style/KodaButton"
-                    android:layout_width="0dp" android:layout_height="52dp"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="40dp"
+                    android:insetTop="0dp" android:insetBottom="0dp"
+                    android:paddingHorizontal="6dp" android:paddingVertical="6dp"
                     android:layout_weight="1"
                     android:text="@string/import_zip"
-                    android:backgroundTint="#241C18"
+                    app:backgroundTint="#241C18"
                     android:textColor="#B7AE9F"
                     android:fontFamily="@font/font_koda"
                     android:textSize="13sp"
-                    app:cornerRadius="12dp"
-                    app:strokeColor="#2A241E"
-                    app:strokeWidth="1dp"/>
+                    app:cornerRadius="@dimen/koda_control_radius"/>
             </LinearLayout>
 
             <!-- server name -->
@@ -189,7 +186,7 @@
                     <TextView android:id="@+id/tv_address_preview"
                         android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="yourserver.kodanetwork.eu"
-                        android:textColor="#F0F0F0" android:textSize="15sp"
+                        android:textColor="#F0F0F0" android:textSize="15sp" android:breakStrategy="balanced"
                         android:fontFamily="@font/font_koda" android:textStyle="bold"
                         android:layout_marginTop="6dp"/>
                     <TextView android:id="@+id/tv_velocity_label"
@@ -217,7 +214,8 @@
                                     android:layout_width="match_parent" android:layout_height="match_parent"
                                     android:text="kodanetwork.eu"
                                     android:gravity="center" android:textSize="11sp"
-                                    android:maxLines="1" android:ellipsize="end"
+                                    android:maxLines="1" app:autoSizeTextType="uniform"
+                                    app:autoSizeMinTextSize="9sp" app:autoSizeMaxTextSize="11sp" android:ellipsize="end"
                                     android:textColor="#FFFFFF" android:fontFamily="@font/font_koda" />
                             </FrameLayout>
                             <FrameLayout android:id="@+id/wrapper_domain_kodaserv"
@@ -227,16 +225,9 @@
                                     android:layout_width="match_parent" android:layout_height="match_parent"
                                     android:text="kodaserv.eu"
                                     android:gravity="center" android:textSize="11sp"
-                                    android:maxLines="1" android:ellipsize="end"
+                                    android:maxLines="1" app:autoSizeTextType="uniform"
+                                    app:autoSizeMinTextSize="9sp" app:autoSizeMaxTextSize="11sp" android:ellipsize="end"
                                     android:textColor="#888899" android:fontFamily="@font/font_koda" />
-                                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                    android:text="NEW" android:textSize="8sp" android:textColor="#FFFFFF"
-                                    android:background="@drawable/badge_new_bg"
-                                    android:paddingStart="4dp" android:paddingEnd="4dp"
-                                    android:paddingTop="2dp" android:paddingBottom="2dp"
-                                    android:layout_gravity="top|end"
-                                    android:layout_marginTop="2dp" android:layout_marginEnd="6dp"
-                                    android:fontFamily="@font/font_koda"/>
                             </FrameLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -520,7 +511,7 @@
                         android:layout_width="wrap_content" android:layout_height="40dp"
                         android:text="@string/pick_image" android:textSize="11sp"
                         android:fontFamily="@font/font_koda"
-                        app:cornerRadius="12dp"/>
+                        app:cornerRadius="@dimen/koda_control_radius"/>
                 </LinearLayout>
 
                                 <View android:layout_width="match_parent" android:layout_height="1dp"
@@ -861,7 +852,7 @@
                             app:icon="@android:drawable/ic_menu_send"
                             app:iconTint="#FFFFFF"
                             app:backgroundTint="#FF6B00"
-                            app:cornerRadius="12dp"
+                            app:cornerRadius="@dimen/koda_control_radius"
                             app:iconPadding="0dp"
                             app:iconGravity="textStart"
                             android:padding="0dp"
@@ -876,7 +867,7 @@
                         android:textSize="14sp" android:fontFamily="@font/font_koda"
                         android:textColor="#FFFFFF"
                         app:backgroundTint="#00E676"
-                        app:cornerRadius="12dp"
+                        app:cornerRadius="@dimen/koda_control_radius"
                         android:visibility="gone"/>
 
                     <TextView android:id="@+id/tv_ai_chat_hint" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -934,7 +925,7 @@
             android:text="@string/wizard_back"
             android:fontFamily="@font/font_koda"
             android:textSize="13sp"
-            app:cornerRadius="12dp"
+            app:cornerRadius="@dimen/koda_control_radius"
             android:layout_marginEnd="10dp"
             android:visibility="gone"/>
 
@@ -949,7 +940,7 @@
             android:textSize="14sp"
             android:textStyle="bold"
             app:backgroundTint="#FF6B00"
-            app:cornerRadius="12dp"/>
+            app:cornerRadius="@dimen/koda_control_radius"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_create"
@@ -962,7 +953,7 @@
             android:fontFamily="@font/font_koda"
             android:textStyle="bold"
             app:backgroundTint="#FF6B00"
-            app:cornerRadius="12dp"
+            app:cornerRadius="@dimen/koda_control_radius"
             android:visibility="gone"/>
     </LinearLayout>
 

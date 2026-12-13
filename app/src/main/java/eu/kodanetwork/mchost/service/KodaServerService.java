@@ -55,6 +55,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import eu.kodanetwork.mchost.R;
+import eu.kodanetwork.mchost.util.NetworkMonitorManager;
 import eu.kodanetwork.mchost.model.ServerInstance;
 import eu.kodanetwork.mchost.model.ServerRepo;
 import eu.kodanetwork.mchost.network.supabase.SupabaseFunctionsClient;
@@ -192,6 +193,26 @@ public class KodaServerService extends Service {
 
     public class LocalBinder extends Binder { public KodaServerService get() { return KodaServerService.this; } }
 
+    private boolean hasInternet() {
+        return NetworkMonitorManager.isInternetAvailable(this);
+    }
+
+    private boolean wasOffline;
+    private final java.util.function.Consumer<Boolean> connectivity = online -> {
+        boolean reconnect = wasOffline && online;
+        wasOffline = !online;
+        if (!reconnect || exec.isShutdown()) return;
+        for (ServerInstance server : ServerRepo.get(this).all()) {
+            if (server.isDatabase() || server.state != ServerInstance.State.ONLINE) continue;
+            exec.submit(() -> {
+                checkRemoteCommands(server);
+                if (server.banned || !hasInternet() || server.state != ServerInstance.State.ONLINE) return;
+                ensureTunnelAlive(server.getId(), server);
+                startBoreMonitor(server.getId(), server, new File(server.getServerDir()));
+            });
+        }
+    };
+
     private static class RT {
         Process proc;
         Process frpcProc;
@@ -229,6 +250,7 @@ public class KodaServerService extends Service {
             wakeLock.setReferenceCounted(false);
         }
         
+        NetworkMonitorManager.observe(this, connectivity);
         scheduler.scheduleAtFixedRate(() -> {
             for (ServerInstance srv : ServerRepo.get(this).all()) {
                 if (srv.state == ServerInstance.State.ONLINE) {
@@ -237,7 +259,7 @@ public class KodaServerService extends Service {
                 checkRemoteCommands(srv);
                 maybeStartPregeneration(srv);
             }
-            selfHealPendingRows();
+            if (hasInternet()) selfHealPendingRows();
             // the first pass runs quickly so a freshly started service already knows
             // about bans and domain switches before anyone taps start
         }, 2, 10, java.util.concurrent.TimeUnit.SECONDS);
@@ -303,6 +325,7 @@ public class KodaServerService extends Service {
     }
     
     private void pingAppStatus() {
+        if (!hasInternet()) return;
         android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
         String uuid = prefs.getString("app_uuid", "");
         if (uuid.isEmpty()) return;
@@ -422,6 +445,7 @@ public class KodaServerService extends Service {
     }
 
     private void pollNewRemoteServers() {
+        if (!hasInternet()) return;
         android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
         String uuid = prefs.getString("app_uuid", "");
         if (uuid.isEmpty()) return;
@@ -729,7 +753,7 @@ public class KodaServerService extends Service {
             return;
         }
         // safety net: while the tunnel server is overloaded nothing new starts
-        if (eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("infra_overload", false)) {
+        if (hasInternet() && eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("infra_overload", false)) {
             log(srv.getId(), getString(R.string.con_not_starting_overloaded));
             return;
         }
@@ -756,6 +780,7 @@ public class KodaServerService extends Service {
     }
 
     private void startPluginInstallFlow(ServerInstance srv) {
+        if (!hasInternet()) return;
         android.content.SharedPreferences prefs = getSharedPreferences("koda_prefs", MODE_PRIVATE);
         boolean useEmbeddedJvm = prefs.getBoolean("use_embedded_jvm", false);
         
@@ -862,6 +887,10 @@ public class KodaServerService extends Service {
             return;
         }
 
+        // A stopped process may never log leave events for its last players.
+        srv.onlinePlayerNames.clear();
+        srv.onlinePlayers = 0;
+
         // PumpkinMC: native Rust binary, no Java jar involved
         if (srv.getType() == ServerInstance.Type.PUMPKIN) {
             startPumpkin(srv);
@@ -875,7 +904,7 @@ public class KodaServerService extends Service {
         File dir = new File(srv.getServerDir());
         if (!dir.exists()) dir.mkdirs();
 
-        if (srv.getType() == ServerInstance.Type.PAPER) {
+        if (srv.getType() == ServerInstance.Type.PAPER && hasInternet()) {
             String version = srv.getVersion();
             if (version == null || version.isEmpty()) version = "1.21.1";
             eu.kodanetwork.mchost.util.PaperMCDownloader.downloadLatestPaperMC(this, version, dir, new eu.kodanetwork.mchost.util.PaperMCDownloader.DownloadCallback() {
@@ -1209,7 +1238,7 @@ public class KodaServerService extends Service {
     private void continueStartWithJar(ServerInstance srv, boolean writePluginConfigs, File jar, File dir) {
         String id = srv.getId();
         try { 
-            if (writePluginConfigs) {
+            if (writePluginConfigs && hasInternet()) {
                 if (srv.isBedrockSupport() && srv.getBedrockPort() == 0) {
                     srv.setBedrockPort(allocatePortSync(srv, "bedrock", 40000, 50000));
                     ServerRepo.get(this).update(srv);
@@ -1228,7 +1257,18 @@ public class KodaServerService extends Service {
             writeEula(dir); 
             ensureRconConfig(srv);
             writeProps(srv, dir);
-            writeFrpcConfig(srv, dir);
+            // Public forwarding must never prevent an installed world from starting locally.
+            File tunnel = new File(dir, ".frpc.toml");
+            if (hasInternet()) {
+                try {
+                    writeFrpcConfig(srv, dir);
+                } catch (IOException unavailable) {
+                    tunnel.delete();
+                    Log.w(TAG, "Public tunnel unavailable, continuing locally");
+                }
+            } else {
+                tunnel.delete();
+            }
             if (writePluginConfigs) writeDynamicPluginConfigs(srv, dir);
 
             Log.d(TAG, "Configs written for " + id);
@@ -1345,6 +1385,11 @@ public class KodaServerService extends Service {
                     // not the default version, so make sure it is installed
                     final int dlVer = javaVersion;
                     if (!eu.kodanetwork.mchost.util.RuntimeManager.isRuntimeInstalled(this, javaVersion)) {
+                        if (!hasInternet()) {
+                            log(id, getString(R.string.offline_install_required));
+                            setState(srv, ServerInstance.State.OFFLINE);
+                            return;
+                        }
                         log(id, getString(R.string.con_java_downloading, javaVersion));
                         eu.kodanetwork.mchost.util.RuntimeManager.Result res = 
                             eu.kodanetwork.mchost.util.RuntimeManager.ensureRuntimeSync(this, javaVersion,
@@ -1367,6 +1412,11 @@ public class KodaServerService extends Service {
                 // x86_64 means an emulator, that one gets the NDK build
                 jvmDir = new File(getFilesDir(), "jre21-ndk-x86_64");
                 if (!jvmDir.exists()) {
+                    if (!hasInternet()) {
+                        log(id, getString(R.string.offline_install_required));
+                        setState(srv, ServerInstance.State.OFFLINE);
+                        return;
+                    }
                     log(id, getString(R.string.con_jdk21_downloading));
                     jvmDir.mkdirs();
                     
@@ -2128,6 +2178,7 @@ public class KodaServerService extends Service {
     }
 
     private void startNativeTunnel(String id, ServerInstance srv, File dir, RT rt) {
+        if (!hasInternet() || !new File(dir, ".frpc.toml").isFile()) return;
         String frpcPath = new File(getApplicationInfo().nativeLibraryDir, "libfrpc.so").getAbsolutePath();
         File frpcBin = new File(frpcPath);
         if (frpcBin.exists()) {
@@ -2219,8 +2270,9 @@ public class KodaServerService extends Service {
             "fuser -k " + srv.getPort() + "/tcp || true\n" +
             "if [ -f frpc.pid ]; then kill -9 $(cat frpc.pid) || true; rm -f frpc.pid; fi\n" +
             "pkill -f .frpc || true\n" +
+            "if [ -f .frpc.toml ]; then\n" +
             "nohup ./.frpc -c .frpc.toml > bore.log 2>&1 & echo $! > frpc.pid\n" +
-            "(sleep 1 && rm -f .frpc.toml) &\n" +
+            "(sleep 1 && rm -f .frpc.toml) &\nfi\n" +
             "rm -f world/session.lock\n" +
             "rm -f " + inFifo + "\n" +
             "mkfifo " + inFifo + "\n";
@@ -2280,15 +2332,20 @@ public class KodaServerService extends Service {
      * of waiting for a manual restart.
      */
     private void ensureTunnelAlive(String id, ServerInstance srv) {
-        if (srv.state != ServerInstance.State.ONLINE) return;
+        if (srv.isDatabase() || srv.banned || srv.state != ServerInstance.State.ONLINE || !hasInternet()) return;
+        if (eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("is_banned_user", false)) return;
         RT rt = runtimes.get(id);
         if (rt == null) return;
-        if (rt.frpcProc != null && rt.frpcProc.isAlive()) return;
-        long now = System.currentTimeMillis();
-        if (now - rt.lastTunnelStart < 30000L) return;
+        synchronized (rt) {
+            if (rt.frpcProc != null && rt.frpcProc.isAlive()) return;
+            long now = System.currentTimeMillis();
+            if (now - rt.lastTunnelStart < 30000L) return;
+            rt.lastTunnelStart = now;
+        }
         File dir = new File(srv.getServerDir());
         try {
             writeFrpcConfig(srv, dir);
+            if (runtimes.get(id) != rt || srv.state != ServerInstance.State.ONLINE) return;
             log(id, getString(R.string.con_tunnel_reconnect));
             startNativeTunnel(id, srv, dir, rt);
         } catch (Exception e) {
@@ -2301,6 +2358,8 @@ public class KodaServerService extends Service {
         if (rt == null || srv.state != ServerInstance.State.ONLINE) {
             srv.ramUsageMB = 0;
             srv.currentTps = 20.0f;
+            srv.ramMeasured = false;
+            srv.lastTpsSampleAt = 0L;
             return;
         }
 
@@ -2330,7 +2389,8 @@ public class KodaServerService extends Service {
             }
         }
         
-        if (!fetchedReal || srv.ramUsageMB <= 10) {
+        srv.ramMeasured = fetchedReal && srv.ramUsageMB > 10;
+        if (!srv.ramMeasured) {
             // Approximate RAM usage for environments where cross-process statm is blocked.
             int max = srv.getRamMB();
             if (max <= 0) max = 1024;
@@ -2865,8 +2925,13 @@ public class KodaServerService extends Service {
             if (tps <= 0) return false;
 
             srv.currentTps = (float) Math.min(20.0, tps);
+            srv.lastTpsSampleAt = file.lastModified();
             if (json.has("players")) srv.onlinePlayers = json.optInt("players", srv.onlinePlayers);
-            if (json.has("ramUsedMb")) srv.ramUsageMB = json.optInt("ramUsedMb", srv.ramUsageMB);
+            int ram = json.optInt("ramUsedMb", -1);
+            if (ram >= 0) {
+                srv.ramUsageMB = ram;
+                srv.ramMeasured = true;
+            }
             setState(srv, srv.state);
             return true;
         } catch (Exception e) {
@@ -2892,6 +2957,7 @@ public class KodaServerService extends Service {
     }
 
     private void startBoreMonitor(String id, ServerInstance srv, File dir) {
+        if (!hasInternet()) return;
         exec.submit(() -> {
             // only ONE DNS record set per server: the A record plus _minecraft._tcp SRV.
             // voicechat, bedrock and KodaDash need NO records of their own:
@@ -2900,6 +2966,7 @@ public class KodaServerService extends Service {
             // - bedrock: the client uses subdomain:port, the A record is there, no SRV
             // - KodaDash: the web console uses subdomain:port, the A record is there
             sleep(5000);
+            if (!hasInternet() || !runtimes.containsKey(id)) return;
             try {
                 String vpsIp = BORE_HOST;
                 try {
@@ -2938,6 +3005,7 @@ public class KodaServerService extends Service {
                                     float realTps = Float.parseFloat(tpsStr);
                                     if (realTps > 0) {
                                         srv.currentTps = realTps;
+                                        srv.lastTpsSampleAt = System.currentTimeMillis();
                                         setState(srv, srv.state);
                                     }
                                 } catch (Exception ignored) {}
@@ -3035,7 +3103,7 @@ public class KodaServerService extends Service {
 
     private void handleSetupCompletion(String id, ServerInstance srv) {
         setState(srv, ServerInstance.State.ONLINE);
-        if (srv.isAutoSetup()) {
+        if (srv.isAutoSetup() && hasInternet()) {
             boolean useBetaJni = eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("beta_jni_embedded", true);
             int phase = setupPhase.getOrDefault(id, 0);
             if (phase == 0) {
@@ -3294,6 +3362,7 @@ public class KodaServerService extends Service {
     }
 
     private void checkInfraLimits() {
+        if (!hasInternet()) return;
         try {
             org.json.JSONObject limits = loadLimits();
             if (limits == null) { Log.i("KodaInfra", "no limits configured (app_settings.vps_limits) - nothing to enforce"); return; }
@@ -3456,6 +3525,10 @@ public class KodaServerService extends Service {
 
     private void setState(ServerInstance s, ServerInstance.State st) {
         s.state = st;
+        if (st != ServerInstance.State.ONLINE) {
+            s.ramMeasured = false;
+            s.lastTpsSampleAt = 0L;
+        }
         if (st == ServerInstance.State.SETTING_UP) setupStartedAt.put(s.getId(), System.currentTimeMillis());
         else if (st == ServerInstance.State.ONLINE) setupStartedAt.remove(s.getId());
         if (st == ServerInstance.State.ONLINE || st == ServerInstance.State.OFFLINE || st == ServerInstance.State.CRASHED) {
@@ -3658,6 +3731,7 @@ public class KodaServerService extends Service {
      * never notifies twice.
      */
     private void ticketReplyTick() {
+        if (!hasInternet()) return;
         long now = System.currentTimeMillis();
         if (now - lastTicketCheck < 25_000L) return;
         lastTicketCheck = now;
@@ -3940,6 +4014,8 @@ public class KodaServerService extends Service {
 
         // the KodaDash mod is the modded twin of the dashboard plugin
         installKodaDashMod(srv);
+
+        if (!hasInternet()) return; // the remaining add-ons are fetched from remote catalogs
 
         // chunky has to be in the folder before the server boots: a plugin that arrives while
         // it runs is never loaded, which is exactly why "chunky start" did nothing
@@ -5066,6 +5142,7 @@ public class KodaServerService extends Service {
                     }
                 }
                 
+                if (!hasInternet()) return;
                 String verStr = version;
                 if (!playersStr.isEmpty()) verStr = version + " | " + playersStr;
                 
@@ -5137,6 +5214,7 @@ public class KodaServerService extends Service {
     }
 
     private void checkRemoteCommands(ServerInstance srv) {
+        if (!hasInternet()) return;
         android.content.SharedPreferences rPrefs = eu.kodanetwork.mchost.App.getPrefs(this);
         exec.submit(() -> {
             try {
@@ -5576,6 +5654,7 @@ public class KodaServerService extends Service {
 
     @Override
     public void onDestroy() {
+        NetworkMonitorManager.removeObserver(connectivity);
         // schedulers go down FIRST, otherwise their tasks keep the service alive
         // past the FGS stop timeout and Android kills the app with
         // ForegroundServiceDidNotStopInTimeException
@@ -5661,6 +5740,11 @@ public class KodaServerService extends Service {
 
         exec.submit(() -> {
             if (!eu.kodanetwork.mchost.util.PumpkinRuntime.isInstalled(this)) {
+                if (!hasInternet()) {
+                    log(id, getString(R.string.offline_install_required));
+                    setState(srv, ServerInstance.State.OFFLINE);
+                    return;
+                }
                 log(id, getString(R.string.con_pumpkin_downloading));
                 boolean ok = eu.kodanetwork.mchost.util.PumpkinRuntime.ensureBinarySync(this,
                         (pct, msg) -> log(id, getString(R.string.con_pumpkin_progress, pct, msg)));

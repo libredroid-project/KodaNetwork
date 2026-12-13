@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 KodaHosting
+     SPDX-License-Identifier: GPL-3.0-only -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fitsSystemWindows="true" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="16dp" android:paddingEnd="8dp" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:text="@string/preview_only" android:textColor="#FF8C38" android:textSize="16sp" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/preview_close" style="@style/KodaButton.Neutral"
+            android:layout_width="wrap_content" android:layout_height="48dp"
+            android:text="@android:string/ok" />
+    </LinearLayout>
+    <FrameLayout android:id="@+id/preview_content"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+</LinearLayout>

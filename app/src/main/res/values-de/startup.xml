@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="startup_internet">Internetverbindung wird geprüft</string>
+    <string name="startup_security">Gerätesicherheit wird geprüft</string>
+    <string name="startup_account">Kontozugriff wird geprüft</string>
+    <string name="startup_cloud">Dienststatus wird geprüft</string>
+    <string name="startup_database">Lokale Datenbanken werden vorbereitet</string>
+    <string name="startup_service">Verbindung zum Hosting-Dienst</string>
+    <string name="startup_vps">VPS-Tunnel wird geprüft</string>
+    <string name="startup_waiting">Eingabe erforderlich</string>
+    <string name="startup_unavailable">Startprüfung unvollständig</string>
+    <string name="startup_continue">Weiter</string>
+    <string name="startup_offline_help">Du kannst installierte Server starten und dich auf diesem Gerät über localhost verbinden. Öffentliche Adressen, Downloads, neue Server, Tickets, Benachrichtigungen und Kontoverknüpfungen sind wieder verfügbar, sobald du online bist.</string>
+    <string name="continue_offline">Offline fortfahren</string>
+    <string name="offline_install_required">Verbinde dich mit dem Internet, um fehlende Serverdateien oder die Laufzeitumgebung zu installieren.</string>
+    <string name="startup_security_help">Die Sicherheitsprüfung wurde nicht abgeschlossen. Starte die App neu, falls das Problem weiterhin besteht.</string>
+    <string name="startup_account_help">Der Kontozugriff konnte nicht bestätigt werden. Stelle die Verbindung wieder her und versuche es erneut.</string>
+    <string name="startup_cloud_help">Die Wartungs- und Update-Einstellungen konnten nicht geladen werden. Versuche es gleich noch einmal.</string>
+    <string name="startup_database_help">Die lokalen Datenbanken sind noch nicht bereit. Server mit MariaDB oder Redis starten möglicherweise nicht.</string>
+    <string name="startup_service_help">Keine Verbindung zum Hosting-Dienst. Die Serversteuerung ist nicht verfügbar.</string>
+    <string name="startup_vps_help">Kein aktueller VPS-Status verfügbar. Der Beitritt über öffentliche Adressen könnte fehlschlagen.</string>
+    <string name="preview_blocks">Start und Sperren ansehen</string>
+    <string name="preview_only">Nur Vorschau</string>
+    <string name="preview_safe">Nur Beispielansichten. Konto, Gerät und Server bleiben unverändert.</string>
+    <string name="preview_timeout">Zeitüberschreitung beim Start (18 Sekunden)</string>
+    <string name="preview_maintenance">Wartung</string>
+    <string name="preview_device_block">Gerätesperre</string>
+    <string name="preview_debugging">Debugging-Warnung</string>
+    <string name="preview_security">Sicherheitswarnung</string>
+    <string name="preview_overload">Infrastruktur überlastet</string>
+    <string name="preview_version">Serverversion ändern</string>
+</resources>
