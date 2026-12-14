@@ -22,16 +22,20 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.signature.ObjectKey;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -39,23 +43,28 @@ import java.util.List;
 import java.util.Locale;
 
 import eu.kodanetwork.mchost.R;
-import eu.kodanetwork.mchost.databinding.ItemServerWebsiteBinding;
 import eu.kodanetwork.mchost.model.ServerInstance;
 import eu.kodanetwork.mchost.service.KodaServerService;
 
-/** Compact server rows. Expansion follows the server ID when the list is refreshed or recycled. */
+/**
+ * server cards for the website design mode. the card mirrors the dashboard cards on
+ * the website: glass panel, real server icon, mono metrics and three pill actions.
+ */
 public class WebsiteServerAdapter extends RecyclerView.Adapter<WebsiteServerAdapter.VH> {
 
     public interface OnOpen {
         void onOpen(ServerInstance server);
     }
 
+    private static final java.util.Map<String, Bitmap> iconCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     private final Context ctx;
     private final OnOpen listener;
     private static final String PAYLOAD_LIVE = "live";
 
     private final List<ServerInstance> servers = new ArrayList<>();
-    private final java.util.Set<String> expanded = new java.util.HashSet<>();
+    private final java.util.Set<String> introDone = new java.util.HashSet<>();
     private String lastStructural = "";
     private String lastLive = "";
 
@@ -76,15 +85,12 @@ public class WebsiteServerAdapter extends RecyclerView.Adapter<WebsiteServerAdap
         servers.clear();
         servers.addAll(next);
         if (structuralChanged) {
-            java.util.Set<String> ids = new java.util.HashSet<>();
-            for (ServerInstance server : servers) ids.add(server.getId());
-            expanded.retainAll(ids);
             lastStructural = structural;
             lastLive = live;
             notifyDataSetChanged();
         } else if (liveChanged) {
             lastLive = live;
-            // only the numbers change: rebind the visible rows with a payload instead
+            // only the numbers change: rebind the visible cards with a payload instead
             // of replacing the whole list every second
             for (int i = 0; i < servers.size(); i++) notifyItemChanged(i, PAYLOAD_LIVE);
         }
@@ -98,9 +104,7 @@ public class WebsiteServerAdapter extends RecyclerView.Adapter<WebsiteServerAdap
                     .append(s.state).append('|')
                     .append(s.getMaxPlayers()).append('|')
                     .append(s.getRamMB()).append('|')
-                    .append(s.getType()).append('|')
                     .append(s.getVersion()).append('|')
-                    .append(s.isUpdating()).append('|')
                     .append(s.banned).append('|')
                     .append(s.getName()).append('|')
                     .append(s.getJoinAddress()).append('\n');
@@ -112,10 +116,9 @@ public class WebsiteServerAdapter extends RecyclerView.Adapter<WebsiteServerAdap
     private static String liveSignature(List<ServerInstance> list) {
         StringBuilder sb = new StringBuilder();
         for (ServerInstance s : list) {
-            sb.append(WebsiteServerUi.players(s)).append('|')
-                    .append(s.ramMeasured).append('|')
+            sb.append(s.onlinePlayers).append('|')
                     .append(s.ramUsageMB).append('|')
-                    .append(WebsiteServerUi.tps(s, System.currentTimeMillis())).append('|')
+                    .append(s.currentTps).append('|')
                     .append(s.getFormattedUptime()).append('\n');
         }
         return sb.toString();
@@ -131,7 +134,12 @@ public class WebsiteServerAdapter extends RecyclerView.Adapter<WebsiteServerAdap
 
     @Override
     public void onBindViewHolder(@NonNull VH holder, int position) {
-        holder.bind(servers.get(position));
+        ServerInstance server = servers.get(position);
+        if (introDone.size() < 8 && !introDone.contains(server.getId())) {
+            introDone.add(server.getId());
+            eu.kodanetwork.mchost.util.KodaMotion.revealItem(holder.itemView, introDone.size() - 1);
+        }
+        holder.bind(server);
     }
 
     @Override
@@ -146,6 +154,25 @@ public class WebsiteServerAdapter extends RecyclerView.Adapter<WebsiteServerAdap
     @Override
     public int getItemCount() {
         return servers.size();
+    }
+
+    private static String memoryUsageLabel(int usedMb, int totalMb) {
+        if (totalMb <= 0) return "--";
+        int used = Math.max(0, usedMb);
+        if (totalMb >= 1024) {
+            return String.format(Locale.US, "%.1f / %.0f GB", used / 1024.0, totalMb / 1024.0);
+        }
+        return used + " / " + totalMb + " MB";
+    }
+
+    private static String versionLabel(ServerInstance server) {
+        String type = server.getType() == null ? "" : server.getType().name();
+        if (!type.isEmpty()) {
+            type = type.charAt(0) + type.substring(1).toLowerCase(Locale.ROOT);
+        }
+        String version = server.getVersion() == null ? "" : server.getVersion().trim();
+        if (version.isEmpty()) return type;
+        return type.isEmpty() ? version : type + " " + version;
     }
 
     private void send(ServerInstance server, String action) {
@@ -164,98 +191,239 @@ public class WebsiteServerAdapter extends RecyclerView.Adapter<WebsiteServerAdap
     }
 
     class VH extends RecyclerView.ViewHolder {
-        final ItemServerWebsiteBinding row;
-        private final Runnable resetCopy;
+        final TextView name, address, players, ram, version, meta, start, restart, stop;
+        final android.widget.ProgressBar ramBar, startSpin, restartSpin, stopSpin;
+        final View iconFrame;
+        final ImageView icon, copy;
 
         VH(View view) {
             super(view);
-            row = ItemServerWebsiteBinding.bind(view);
-            resetCopy = () -> row.websiteCopyIcon.setImageResource(R.drawable.ic_website_address);
+            name = view.findViewById(R.id.tv_name);
+            address = view.findViewById(R.id.tv_address);
+            players = view.findViewById(R.id.tv_players);
+            ram = view.findViewById(R.id.tv_ram);
+            version = view.findViewById(R.id.tv_version);
+            meta = view.findViewById(R.id.tv_meta);
+            ramBar = view.findViewById(R.id.pb_ram);
+            startSpin = view.findViewById(R.id.pb_start_spin);
+            restartSpin = view.findViewById(R.id.pb_restart_spin);
+            stopSpin = view.findViewById(R.id.pb_stop_spin);
+            start = view.findViewById(R.id.btn_start);
+            restart = view.findViewById(R.id.btn_restart);
+            stop = view.findViewById(R.id.btn_stop);
+            iconFrame = view.findViewById(R.id.icon_status_frame);
+            icon = view.findViewById(R.id.iv_server_icon);
+            copy = view.findViewById(R.id.iv_copy);
         }
 
         void bind(ServerInstance server) {
-            String name = server.getName() == null || server.getName().trim().isEmpty()
-                    ? server.getSubdomain() : server.getName().trim();
-            row.tvName.setText(name);
-            row.tvAddress.setText(OnlineFeatures.address(ctx, server));
-            row.tvVersion.setText(WebsiteServerUi.version(server));
-            row.websiteOpenServer.setOnClickListener(v -> listener.onOpen(server));
-            row.websiteToggleControls.setOnClickListener(v -> {
-                if (!expanded.add(server.getId())) expanded.remove(server.getId());
-                bindExpansion(server);
-            });
-            row.websiteListMemory.setVisibility(server.isDatabase() || server.getType() == ServerInstance.Type.PUMPKIN
-                    ? View.GONE : View.VISIBLE);
-            row.tvMeta.setVisibility(server.isDatabase() ? View.GONE : View.VISIBLE);
-            bindExpansion(server);
+            String displayName = server.getName() == null || server.getName().trim().isEmpty()
+                    ? server.getSubdomain() : server.getName();
+            name.setText(displayName);
+            address.setText(OnlineFeatures.address(ctx, server));
 
-            WebsiteServerUi.Status state = WebsiteServerUi.status(server, server.banned);
-            bindState(state);
-            bindIcon(server, name, state);
-            bindLive(server);
-            row.btnStart.setOnClickListener(v -> request(server, WebsiteServerUi.Status.STARTING, KodaServerService.ACTION_START));
-            row.btnRestart.setOnClickListener(v -> request(server, WebsiteServerUi.Status.RESTARTING, KodaServerService.ACTION_RESTART));
-            row.btnStop.setOnClickListener(v -> request(server, WebsiteServerUi.Status.STOPPING, KodaServerService.ACTION_STOP));
-            row.websiteCopyRow.removeCallbacks(resetCopy);
-            resetCopy.run();
-            row.websiteCopyRow.setOnClickListener(v -> {
-                copyAddress(OnlineFeatures.address(ctx, server));
-                row.websiteCopyIcon.setImageResource(R.drawable.ic_website_check);
-                v.removeCallbacks(resetCopy);
-                v.postDelayed(resetCopy, 1200);
-            });
-        }
-
-        private void bindExpansion(ServerInstance server) {
-            boolean open = expanded.contains(server.getId());
-            row.websiteQuickControls.setVisibility(open ? View.VISIBLE : View.GONE);
-            row.websiteExpand.setRotation(open ? 180 : 0);
-            androidx.core.view.ViewCompat.setStateDescription(row.websiteToggleControls,
-                    ctx.getText(open ? R.string.website_expanded : R.string.website_collapsed));
-        }
-
-        private void bindIcon(ServerInstance server, String name, WebsiteServerUi.Status state) {
-            String[] words = name == null ? new String[0] : name.split("\\s+");
-            StringBuilder initials = new StringBuilder();
-            for (int i = 0; i < Math.min(2, words.length); i++) {
-                if (!words[i].isEmpty()) initials.appendCodePoint(words[i].codePointAt(0));
-            }
-            row.websiteInitials.setText(initials.toString().toUpperCase(Locale.ROOT));
-            row.websiteInitials.setTextColor(WebsiteDesign.color(ctx, state == WebsiteServerUi.Status.ONLINE
-                    ? R.attr.websiteLink : R.attr.websiteMuted));
-            File file = server.getServerDir() == null ? null : new File(server.getServerDir(), "server-icon.png");
-            if (file != null && file.isFile()) {
-                Glide.with(row.ivServerIcon).load(file).signature(new ObjectKey(file.lastModified()))
-                        .centerCrop().into(row.ivServerIcon);
+            int color;
+            String label;
+            if (server.banned) {
+                color = 0xFFEF4444;
+                label = "Banned";
             } else {
-                Glide.with(row.ivServerIcon).clear(row.ivServerIcon);
+                switch (server.state) {
+                    case ONLINE:
+                        color = 0xFF4ADE80;
+                        label = "Online";
+                        break;
+                    case STARTING:
+                    case RESTARTING:
+                        color = 0xFFFBBF24;
+                        label = "Starting";
+                        break;
+                    case STOPPING:
+                        color = 0xFFF87171;
+                        label = "Stopping";
+                        break;
+                    case INSTALLING:
+                    case SETTING_UP:
+                        color = 0xFFFBBF24;
+                        label = "Setting up";
+                        break;
+                    case CRASHED:
+                        color = 0xFFEF4444;
+                        label = "Crashed";
+                        break;
+                    case HIBERNATED:
+                        color = 0xFF60A5FA;
+                        label = "Hibernated";
+                        break;
+                    default:
+                        color = 0xFFA1A1AA;
+                        label = "Offline";
+                        break;
+                }
+            }
+
+            // the server icon carries the status as a spinning/settling coloured ring
+            boolean busy = server.state == ServerInstance.State.STARTING
+                    || server.state == ServerInstance.State.RESTARTING
+                    || server.state == ServerInstance.State.STOPPING
+                    || server.state == ServerInstance.State.INSTALLING
+                    || server.state == ServerInstance.State.SETTING_UP;
+            applyStatusRing(color, label, busy);
+
+            version.setText(versionLabel(server));
+            bindLive(server);
+            bindIcon(server);
+
+            boolean running = server.state == ServerInstance.State.ONLINE
+                    || server.state == ServerInstance.State.STARTING
+                    || server.state == ServerInstance.State.RESTARTING;
+            start.setEnabled(!running);
+            start.setAlpha(running ? 0.45f : 1f);
+            stop.setEnabled(running);
+            stop.setAlpha(running ? 1f : 0.45f);
+            restart.setEnabled(server.state != ServerInstance.State.HIBERNATED);
+            restart.setAlpha(server.state == ServerInstance.State.HIBERNATED ? 0.45f : 1f);
+
+            // the button that is doing the work carries an indeterminate spinner
+            setLoading(start, startSpin, server.state == ServerInstance.State.STARTING
+                    || server.state == ServerInstance.State.INSTALLING
+                    || server.state == ServerInstance.State.SETTING_UP, 0xFFFFFFFF);
+            setLoading(restart, restartSpin,
+                    server.state == ServerInstance.State.RESTARTING, 0xFFA1A1AA);
+            setLoading(stop, stopSpin,
+                    server.state == ServerInstance.State.STOPPING, 0xFFF87171);
+
+            start.setOnClickListener(v -> {
+                pulse(v);
+                showPending("Starting", 0xFFFBBF24, start, startSpin);
+                eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(ctx, 40);
+                send(server, KodaServerService.ACTION_START);
+            });
+            restart.setOnClickListener(v -> {
+                pulse(v);
+                showPending("Restarting", 0xFFFBBF24, restart, restartSpin);
+                eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(ctx, 40);
+                send(server, KodaServerService.ACTION_RESTART);
+            });
+            stop.setOnClickListener(v -> {
+                pulse(v);
+                showPending("Stopping", 0xFFF87171, stop, stopSpin);
+                eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(ctx, 40);
+                send(server, KodaServerService.ACTION_STOP);
+            });
+            copy.setOnClickListener(v -> {
+                copyAddress(OnlineFeatures.address(ctx, server));
+                copy.animate().cancel();
+                copy.setImageResource(R.drawable.ic_website_check);
+                copy.setImageTintList(null);
+                copy.animate().scaleX(1.2f).scaleY(1.2f).setDuration(110)
+                        .withEndAction(() -> copy.animate().scaleX(1f).scaleY(1f).setDuration(150).start())
+                        .start();
+                copy.postDelayed(() -> {
+                    copy.setImageResource(R.drawable.ic_website_copy);
+                    copy.setImageTintList(null);
+                }, 1200);
+            });
+
+            itemView.setOnClickListener(v -> {
+                if (listener != null) listener.onOpen(server);
+            });
+        }
+
+        /** the cheap bind for the once-per-second numbers: no layout, no icon work. */
+        void bindLive(ServerInstance server) {
+            players.setText(server.onlinePlayers + " / " + server.getMaxPlayers());
+            int totalRam = Math.max(0, server.getRamMB());
+            int usedRam = Math.max(0, server.ramUsageMB);
+            ram.setText(memoryUsageLabel(usedRam, totalRam));
+            int usedPercent = totalRam > 0 ? Math.min(100, (usedRam * 100) / totalRam) : 0;
+            int memoryColor = usedPercent >= 85 ? 0xFFEF4444
+                    : usedPercent >= 60 ? 0xFFFBBF24 : 0xFF4ADE80;
+            if (ramBar != null) {
+                ramBar.setMax(Math.max(1, totalRam));
+                ramBar.setProgress(Math.min(usedRam, totalRam));
+                ramBar.setProgressTintList(android.content.res.ColorStateList.valueOf(memoryColor));
+            }
+            String tps = server.state == ServerInstance.State.ONLINE
+                    ? String.format(Locale.US, "%.1f", server.currentTps) : "--";
+            meta.setText(ctx.getString(R.string.website_meta, server.getFormattedUptime(), tps));
+        }
+
+        private void setLoading(TextView label, android.widget.ProgressBar spinner,
+                                 boolean loading, int normalColor) {
+            // keep the pill visible: only the text disappears behind the spinner
+            label.setTextColor(loading ? 0x00000000 : normalColor);
+            if (spinner != null) spinner.setVisibility(loading ? View.VISIBLE : View.GONE);
+        }
+
+        /** the service can finish a stop before the next one second poll, so the card
+         *  shows the transition immediately instead of keeping the old Online word. */
+        private void applyStatusRing(int color, String label, boolean busy) {
+            if (iconFrame == null) return;
+            iconFrame.setContentDescription(label);
+            if (iconFrame instanceof StatusRingFrame) {
+                ((StatusRingFrame) iconFrame).setState(color, busy);
             }
         }
 
-        void bindLive(ServerInstance server) {
-            boolean showPlayers = !server.isDatabase() && server.state == ServerInstance.State.ONLINE;
-            row.tvPlayers.setVisibility(showPlayers ? View.VISIBLE : View.GONE);
-            if (showPlayers) row.tvPlayers.setText(WebsiteServerUi.players(server) + " / " + server.getMaxPlayers());
-            WebsiteServerUi.bindMemory(server, row.tvRam, row.pbRam);
-            row.tvMeta.setText(ctx.getString(R.string.website_meta, server.getFormattedUptime(),
-                    WebsiteServerUi.tps(server, System.currentTimeMillis())));
+        private void showPending(String label, int color, TextView labelView,
+                                 android.widget.ProgressBar spinner) {
+            applyStatusRing(color, label, true);
+            setLoading(start, startSpin, false, 0xFFFFFFFF);
+            setLoading(restart, restartSpin, false, 0xFFA1A1AA);
+            setLoading(stop, stopSpin, false, 0xFFF87171);
+            setLoading(labelView, spinner, true, 0xFFFFFFFF);
+            start.setEnabled(false);
+            stop.setEnabled(false);
+            restart.setEnabled(false);
         }
 
-        private void bindState(WebsiteServerUi.Status state) {
-            state.bind(row.websiteState);
-            row.websiteToggleControls.setContentDescription(row.tvName.getText() + ", "
-                    + row.websiteState.getText() + ", " + ctx.getString(R.string.controls));
-            boolean start = state == WebsiteServerUi.Status.OFFLINE || state == WebsiteServerUi.Status.CRASHED;
-            boolean online = state == WebsiteServerUi.Status.ONLINE;
-            row.btnStart.setVisibility(start ? View.VISIBLE : View.GONE);
-            row.btnRestart.setVisibility(online ? View.VISIBLE : View.GONE);
-            row.btnStop.setVisibility(online || state == WebsiteServerUi.Status.STARTING ? View.VISIBLE : View.GONE);
+        private void pulse(android.view.View view) {
+            view.animate().cancel();
+            view.animate().scaleX(0.9f).scaleY(0.9f).setDuration(80)
+                    .withEndAction(() -> view.animate().scaleX(1f).scaleY(1f)
+                            .setDuration(200)
+                            .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f))
+                            .start())
+                    .start();
         }
 
-        private void request(ServerInstance server, WebsiteServerUi.Status pending, String action) {
-            bindState(pending);
-            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(ctx, 40);
-            send(server, action);
+        /** real server-icon.png, with the orange server glyph as the fallback. */
+        private void bindIcon(ServerInstance server) {
+            String dir = server.getServerDir();
+            File iconFile = dir == null ? null : new File(dir, "server-icon.png");
+            if (iconFile != null && iconFile.exists()) {
+                final String path = iconFile.getAbsolutePath();
+                icon.setPadding(0, 0, 0, 0);
+                icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                icon.setImageTintList(null);
+                icon.clearColorFilter();
+                if (iconCache.containsKey(path)) {
+                    icon.setImageBitmap(iconCache.get(path));
+                    icon.setTag(null);
+                } else {
+                    icon.setTag(path);
+                    new Thread(() -> {
+                        Bitmap bitmap = BitmapFactory.decodeFile(path);
+                        if (bitmap != null) iconCache.put(path, bitmap);
+                        new Handler(Looper.getMainLooper()).post(() -> {
+                            if (path.equals(icon.getTag())) {
+                                icon.setImageBitmap(bitmap);
+                            }
+                        });
+                    }).start();
+                }
+            } else {
+                icon.setTag(null);
+                icon.setImageTintList(null);
+                icon.setPadding((int) (7 * ctx.getResources().getDisplayMetrics().density),
+                        (int) (7 * ctx.getResources().getDisplayMetrics().density),
+                        (int) (7 * ctx.getResources().getDisplayMetrics().density),
+                        (int) (7 * ctx.getResources().getDisplayMetrics().density));
+                icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                icon.setImageResource(R.drawable.ic_server_simple);
+                icon.setColorFilter(0xFFFF8C38);
+            }
         }
     }
 }

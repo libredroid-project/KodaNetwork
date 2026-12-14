@@ -532,18 +532,16 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
             });
         }
 
+        // Home screen in the new website design (home only)
         com.google.android.material.switchmaterial.SwitchMaterial swWebsite = findViewById(R.id.switch_dev_website);
         if (swWebsite != null) {
-            swWebsite.setChecked(prefs.getBoolean(WebsiteDesign.PREFERENCE, false));
-            swWebsite.setOnCheckedChangeListener((btn, checked) ->
-                    prefs.edit().putBoolean(WebsiteDesign.PREFERENCE, checked).apply());
-        }
-
-        com.google.android.material.switchmaterial.SwitchMaterial serverTabs = findViewById(R.id.switch_dev_server_tabs);
-        if (serverTabs != null) {
-            serverTabs.setChecked(ServerTabsTheme.enabled(this));
-            serverTabs.setOnCheckedChangeListener((btn, checked) ->
-                    prefs.edit().putBoolean(ServerTabsTheme.PREFERENCE, checked).apply());
+            swWebsite.setChecked(prefs.getBoolean("dev_website_design", false));
+            swWebsite.setOnCheckedChangeListener((btn, checked) -> {
+                prefs.edit().putBoolean("dev_website_design", checked).apply();
+                Toast.makeText(this, checked
+                        ? "Website design on. Go back to the home screen."
+                        : "Website design off. Go back to the home screen.", Toast.LENGTH_LONG).show();
+            });
         }
         switchLiquidGlass.setChecked(prefs.getBoolean("dev_liquid_glass", false));
         switchLiquidGlass.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -3418,7 +3416,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
     /** grey when off, purple when on, no matter which theme skin is active. */
     private void styleDevSwitches() {
         int[] ids = {R.id.switch_bio_main, R.id.switch_dev_liquid_glass, R.id.switch_dev_playful, R.id.switch_dev_material3,
-                R.id.switch_dev_sleek, R.id.switch_dev_website, R.id.switch_dev_server_tabs, R.id.switch_dev_old_icon, R.id.switch_dev_v2_cards,
+                R.id.switch_dev_sleek, R.id.switch_dev_website, R.id.switch_dev_old_icon, R.id.switch_dev_v2_cards,
                 R.id.switch_dev_cluster_master, R.id.switch_dev_cluster_slave,
                 R.id.switch_dev_terminal, R.id.switch_dev_notion, R.id.switch_dev_apple, R.id.switch_dev_mono};
         android.content.res.ColorStateList thumb = new android.content.res.ColorStateList(

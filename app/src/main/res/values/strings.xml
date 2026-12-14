@@ -1963,25 +1963,9 @@ Just write what is on your mind. There is no right or wrong here, and nobody see
     <string name="ban_servers_zipping">Zipping %1$s…</string>
     <string name="ban_server_start_blocked">This account is suspended. Servers cannot be started.</string>
     <string name="chat_type_unban">Ban appeal</string>
-
-    <string name="dev_server_tabs" translatable="false">Koda Mobile</string>
-    <string name="dev_server_tabs_desc">Use the mobile theme for all tabs inside a server. The server list stays the same.</string>
-    <string name="mobile_command_hint">Enter a command</string>
-    <string name="mobile_send_command">Send command</string>
-    <string name="mobile_search">Search</string>
-    <string name="mobile_download">Download</string>
-    <string name="mobile_server_icon">Server icon</string>
-    <string name="mobile_upload_icon">Upload icon</string>
-    <string name="mobile_parent_folder">Parent folder</string>
-    <string name="mobile_path">File path</string>
-    <string name="mobile_files">Server files</string>
-    <string name="dev_website_design">Website design</string>
-    <string name="dev_website_design_desc">Use the website layout on the home screen and server dashboard.</string>
-    <string name="website_updating">Updating</string>
+    <string name="dev_website_design">Website design (home screen)</string>
+    <string name="dev_website_design_desc">Matches the home screen to the new website design. Reopen the app after changing.</string>
     <string name="website_network">Network</string>
-    <string name="website_rust">Native Rust server</string>
-    <string name="website_tps" translatable="false">TPS</string>
-    <string name="website_kodadash" translatable="false">KodaDash</string>
     <string name="website_home_title">Minecraft Servers</string>
     <plurals name="website_server_count">
         <item quantity="one">%1$d server</item>
@@ -1989,10 +1973,6 @@ Just write what is on your mind. There is no right or wrong here, and nobody see
     </plurals>
     <string name="website_empty_title">No servers yet</string>
     <string name="website_empty_body">Tap New server to set up a server on this device.</string>
-    <string name="website_shared_address">Java &amp; Bedrock address</string>
-    <string name="website_expanded">Expanded</string>
-    <string name="website_collapsed">Collapsed</string>
-    <string name="website_overview">Overview</string>
     <string name="website_players">Players</string>
     <string name="website_memory">Memory</string>
     <string name="website_version">Version</string>

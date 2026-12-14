@@ -73,6 +73,8 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
     private ServerCardAdapter adapter;
     /** true when the developer option renders the website-style home screen. */
     private boolean websiteDesignActive;
+    /** the list starts at the first card once per visit, never at a restored offset. */
+    private boolean websiteHomeReset;
     private ServerRepo repo;
     private KodaServerService svc;
     private boolean bound = false;
@@ -248,27 +250,17 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         eu.kodanetwork.mchost.security.TripwireObserver.startWatching(this);
 
         if (websiteDesignActive) {
-            boolean light = ThemeHelper.isLightMode(this);
-            getTheme().applyStyle(light ? R.style.WebsiteLight : R.style.WebsiteDark, true);
+            // the website home draws under the system bars: the glass topbar owns the
+            // status bar area instead of a separate opaque stripe above the content
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
             getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
             getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 getWindow().setNavigationBarContrastEnforced(false);
             }
-            androidx.core.view.WindowInsetsControllerCompat bars =
-                    androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-            bars.setAppearanceLightStatusBars(light);
-            bars.setAppearanceLightNavigationBars(light);
+            android.view.View decor = getWindow().getDecorView();
+            decor.setSystemUiVisibility(0); // white icons on the dark glass
             setContentView(R.layout.activity_main_website);
-            View root = findViewById(R.id.website_root);
-            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-                androidx.core.graphics.Insets safe = insets.getInsets(
-                        androidx.core.view.WindowInsetsCompat.Type.systemBars()
-                                | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
-                v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
-                return insets;
-            });
         } else if (eu.kodanetwork.mchost.util.SleekThemeHelper.isSleekEnabled(this)) {
             setContentView(R.layout.activity_main_sleek);
         } else if (this.lastM3Enabled) {
@@ -373,7 +365,112 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
                 updateSleekStats();
             }
 
-            HomeActions.bind(this);
+            if (websiteDesignActive) {
+                // the website home keeps its own animated overflow panel instead of the
+                // standard More bottom sheet
+                View btnDonateMain = findViewById(R.id.btn_donate_main);
+                if (btnDonateMain != null) {
+                    OnlineFeatures.onlyOnline(btnDonateMain);
+                    btnDonateMain.setOnClickListener(v -> {
+                        hideWebsiteMoreMenu();
+                        if (!OnlineFeatures.available(this)) return;
+                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://ko-fi.com/kodahosting")));
+                        } catch (Exception e) {
+                            android.widget.Toast.makeText(this, "https://ko-fi.com/kodahosting", android.widget.Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+                View btnDiscordMain = findViewById(R.id.btn_discord_main);
+                if (btnDiscordMain != null) {
+                    OnlineFeatures.onlyOnline(btnDiscordMain);
+                    btnDiscordMain.setOnClickListener(v -> {
+                        hideWebsiteMoreMenu();
+                        if (!OnlineFeatures.available(this)) return;
+                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 20);
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://discord.gg/e5axQpq3xp")));
+                        } catch (Exception e) {
+                            android.widget.Toast.makeText(this, "https://discord.gg/e5axQpq3xp", android.widget.Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+                View btnGithubMain = findViewById(R.id.btn_github_main);
+                if (btnGithubMain != null) {
+                    OnlineFeatures.onlyOnline(btnGithubMain);
+                    btnGithubMain.setOnClickListener(v -> {
+                        hideWebsiteMoreMenu();
+                        if (!OnlineFeatures.available(this)) return;
+                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 20);
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://github.com/libredroid-project/KodaNetwork")));
+                        } catch (Exception e) {
+                            android.widget.Toast.makeText(this, "github.com/libredroid-project/KodaNetwork", android.widget.Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+                View btnSupportMain = findViewById(R.id.btn_support_main);
+                if (btnSupportMain != null) {
+                    OnlineFeatures.onlyOnline(btnSupportMain);
+                    btnSupportMain.setOnClickListener(v -> {
+                        hideWebsiteMoreMenu();
+                        if (!OnlineFeatures.available(this)) return;
+                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
+                        SupportSelectionDialog dialog = new SupportSelectionDialog(this, new SupportSelectionDialog.SupportDialogListener() {
+                            @Override
+                            public void onReportBugClicked() {
+                                Intent intent = new Intent(MainActivity.this, CreateSupportTicketActivity.class);
+                                intent.putExtra("TICKET_TYPE", "BUG");
+                                startActivity(intent);
+                            }
+
+                            @Override
+                            public void onReportServerClicked() {
+                                Intent intent = new Intent(MainActivity.this, CreateSupportTicketActivity.class);
+                                intent.putExtra("TICKET_TYPE", "SERVER_REPORT");
+                                startActivity(intent);
+                            }
+
+                            @Override
+                            public void onQuestionClicked() {
+                                Intent intent = new Intent(MainActivity.this, CreateSupportTicketActivity.class);
+                                intent.putExtra("TICKET_TYPE", "QUESTION");
+                                startActivity(intent);
+                            }
+
+                            @Override
+                            public void onIdeaClicked() {
+                                Intent intent = new Intent(MainActivity.this, CreateSupportTicketActivity.class);
+                                intent.putExtra("TICKET_TYPE", "IDEA");
+                                startActivity(intent);
+                            }
+
+                            @Override
+                            public void onMyTicketsClicked() {
+                                startActivity(new Intent(MainActivity.this, SupportTicketListActivity.class));
+                            }
+                        });
+                        OnlineFeatures.dismissOffline(dialog);
+                        dialog.show();
+                    });
+                }
+                View btnDebug = findViewById(R.id.btn_debug_log);
+                if (btnDebug != null) {
+                    btnDebug.setOnClickListener(v -> {
+                        hideWebsiteMoreMenu();
+                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
+                        startActivity(new Intent(this, DebugLogActivity.class));
+                    });
+                }
+                setupWebsiteMoreMenu();
+                setupWebsiteCollapsingHeader();
+            } else {
+                HomeActions.bind(this);
+            }
 
             View btnNotifications = findViewById(R.id.btn_notifications);
             if (btnNotifications != null) {
@@ -1448,6 +1545,289 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         eu.kodanetwork.mchost.util.MonoSkinHelper.applyToSheet(this, sheet);
     }
 
+    /**
+     * scrolling down collapses the page title row under the pinned wordmark/controls.
+     * the glass scrim fades in, the title fades out and the wordmark settles a touch
+     * smaller, so the bar reads as one compact surface instead of a jump cut.
+     */
+    private void setupWebsiteCollapsingHeader() {
+        final androidx.recyclerview.widget.RecyclerView rv = findViewById(R.id.rv);
+        final View titleRow = findViewById(R.id.website_title_row);
+        final View wordmark = findViewById(R.id.tv_wordmark);
+        final View surface = findViewById(R.id.topbar_surface);
+        final View root = findViewById(R.id.website_root);
+        final View topbar = findViewById(R.id.topbar_container);
+        final View listContainer = findViewById(R.id.website_list_container);
+        final View headerRow = findViewById(R.id.topbar_header_row);
+        final View empty = findViewById(R.id.tv_empty);
+        final View cta = findViewById(R.id.btn_new_server);
+        final View morePanel = findViewById(R.id.website_more_overlay);
+        final float density = getResources().getDisplayMetrics().density;
+        if (rv == null || titleRow == null) return;
+        final int fullTitleHeight = titleRow.getLayoutParams().height > 0
+                ? titleRow.getLayoutParams().height
+                : (int) (52 * density);
+
+        final int[] topInset = {0};
+        final int[] bottomInset = {0};
+        final boolean[] insetsSeen = {false};
+        final int[] appliedHeaderHeight = {0};
+
+        // the header state comes from the list's real scroll offset, not from an
+        // accumulated dy. a restored or transient scroll can otherwise leave the
+        // glass card collapsed while the list is already back at the first card.
+        final Runnable updateHeader = () -> {
+            float range = Math.max(1f, fullTitleHeight);
+            // computeVerticalScrollOffset counts the list's top padding on this
+            // RecyclerView, which made the card look collapsed while the first card
+            // was still at rest. derive the scroll from the first card instead.
+            int offset = 0;
+            androidx.recyclerview.widget.RecyclerView.LayoutManager lm = rv.getLayoutManager();
+            if (lm instanceof androidx.recyclerview.widget.LinearLayoutManager) {
+                androidx.recyclerview.widget.LinearLayoutManager linear =
+                        (androidx.recyclerview.widget.LinearLayoutManager) lm;
+                int first = linear.findFirstVisibleItemPosition();
+                if (first > 0) {
+                    offset = Math.round(range);
+                } else if (first == 0) {
+                    View firstView = linear.findViewByPosition(0);
+                    if (firstView != null) {
+                        offset = Math.max(0, rv.getPaddingTop() - firstView.getTop());
+                    }
+                }
+            }
+            float fraction = Math.max(0f, Math.min(1f, offset / range));
+            titleRow.setAlpha(1f - fraction);
+            android.view.ViewGroup.LayoutParams lp = titleRow.getLayoutParams();
+            int nextHeight = Math.round(range * (1f - fraction));
+            if (lp.height != nextHeight) {
+                lp.height = nextHeight;
+                titleRow.setLayoutParams(lp);
+            }
+            if (surface != null) {
+                surface.setAlpha(fraction);
+                surface.setElevation(fraction * 18f * density);
+            }
+            if (wordmark != null) {
+                float scale = 1f - 0.04f * fraction;
+                wordmark.setScaleX(scale);
+                wordmark.setScaleY(scale);
+            }
+        };
+
+        // edge to edge: the system bars are transparent. the list is clipped below the
+        // status bar and the floating glass card covers it, so the clock never sits on
+        // server content and there is no black stripe above the card.
+        final java.util.function.Consumer<androidx.core.view.WindowInsetsCompat> applyInsets = insets -> {
+            topInset[0] = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).top;
+            bottomInset[0] = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom;
+            if (root != null) root.setPadding(0, 0, 0, 0);
+            int headerPad = Math.round(12 * density);
+            if (headerRow != null) {
+                headerRow.setPaddingRelative(headerPad, topInset[0] + Math.round(8 * density),
+                        headerPad, Math.round(20 * density));
+            }
+            if (listContainer != null) {
+                android.widget.FrameLayout.LayoutParams lp =
+                        (android.widget.FrameLayout.LayoutParams) listContainer.getLayoutParams();
+                lp.topMargin = topInset[0];
+                listContainer.setLayoutParams(lp);
+            }
+            if (morePanel != null) {
+                android.widget.FrameLayout.LayoutParams lp =
+                        (android.widget.FrameLayout.LayoutParams) morePanel.getLayoutParams();
+                lp.topMargin = topInset[0] + Math.round(10 * density);
+                morePanel.setLayoutParams(lp);
+            }
+            if (cta != null) {
+                android.widget.FrameLayout.LayoutParams lp =
+                        (android.widget.FrameLayout.LayoutParams) cta.getLayoutParams();
+                lp.bottomMargin = bottomInset[0] + Math.round(20 * density);
+                cta.setLayoutParams(lp);
+            }
+            insetsSeen[0] = true;
+        };
+        if (root != null) {
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+                applyInsets.accept(insets);
+                return insets;
+            });
+            androidx.core.view.ViewCompat.requestApplyInsets(root);
+            // onCreate happens before the content view is attached on some phones, so
+            // the first request can be dropped. read the root insets once laid out.
+            root.post(() -> {
+                if (insetsSeen[0]) return;
+                androidx.core.view.WindowInsetsCompat wi =
+                        androidx.core.view.ViewCompat.getRootWindowInsets(root);
+                if (wi != null) applyInsets.accept(wi);
+            });
+        }
+
+        // the list starts below the fully expanded header, but its content still
+        // scrolls underneath the floating card (clipToPadding is off). the padding is
+        // applied after the header row really has its measured height, otherwise the
+        // first card would start behind the glass instead of below the page title.
+        if (topbar != null && headerRow != null) {
+            final View emptyView = empty;
+            final View rvView = rv;
+            topbar.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                           int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    int headerHeight = headerRow.getHeight();
+                    if (headerHeight <= 0 || headerHeight == appliedHeaderHeight[0]) return;
+                    appliedHeaderHeight[0] = headerHeight;
+
+                    // the glass panel wraps its content; the two match_parent layers
+                    // would otherwise make the FrameLayout as tall as the whole screen.
+                    // the card covers the status bar; the list is clipped below it.
+                    if (surface != null) {
+                        android.view.ViewGroup.LayoutParams lp = surface.getLayoutParams();
+                        if (lp instanceof android.widget.FrameLayout.LayoutParams) {
+                            ((android.widget.FrameLayout.LayoutParams) lp).topMargin = 0;
+                        }
+                        lp.height = Math.max(1, headerHeight - Math.round(4 * density));
+                        surface.setLayoutParams(lp);
+                    }
+
+                    // the list container is already offset by the status bar, so the
+                    // list padding is the header below the status bar only
+                    int expanded = headerHeight - topInset[0]
+                            + Math.round(4 * density) + fullTitleHeight;
+                    if (rvView instanceof androidx.recyclerview.widget.RecyclerView) {
+                        androidx.recyclerview.widget.RecyclerView list =
+                                (androidx.recyclerview.widget.RecyclerView) rvView;
+                        list.setPadding(Math.round(16 * density), expanded,
+                                Math.round(16 * density),
+                                bottomInset[0] + Math.round(120 * density));
+                        list.post(() -> {
+                            resetWebsiteHome();
+                            updateHeader.run();
+                        });
+                    }
+                    if (emptyView != null) {
+                        emptyView.setPadding(Math.round(20 * density), expanded,
+                                Math.round(20 * density), bottomInset[0]);
+                    }
+                }
+            });
+        }
+
+        rv.addOnScrollListener(new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView view,
+                                   int dx, int dy) {
+                updateHeader.run();
+            }
+        });
+        // the header padding and the list padding are applied in separate layout
+        // passes; re-read the first card position after every list layout too.
+        rv.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                      oldLeft, oldTop, oldRight, oldBottom) -> updateHeader.run());
+
+        // some launches restore the list offset after the first layout. keep putting
+        // the first card back until the user touches the list, then leave it alone.
+        final boolean[] userTouched = {false};
+        final int[] settleTries = {0};
+        rv.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                userTouched[0] = true;
+            }
+            return false;
+        });
+        final Runnable settleHome = new Runnable() {
+            @Override
+            public void run() {
+                if (!userTouched[0]) {
+                    resetWebsiteHome();
+                    updateHeader.run();
+                }
+                if (!userTouched[0] && settleTries[0]++ < 10) {
+                    rv.postDelayed(this, 200);
+                }
+            }
+        };
+        rv.postDelayed(settleHome, 100);
+    }
+
+    /**
+     * the website header keeps only the important actions visible. social links,
+     * support and the debug log live behind the "..." button and fold out of it
+     * with a small scale/slide animation.
+     */
+    private void setupWebsiteMoreMenu() {
+        View more = findViewById(R.id.btn_more);
+        View panel = findViewById(R.id.website_more_overlay);
+        View scrim = findViewById(R.id.website_more_scrim);
+        if (more == null || panel == null || scrim == null) return;
+        more.setOnClickListener(v -> {
+            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 30);
+            if (panel.getVisibility() == View.VISIBLE) hideWebsiteMoreMenu();
+            else showWebsiteMoreMenu(panel, scrim);
+        });
+        scrim.setOnClickListener(v -> hideWebsiteMoreMenu());
+    }
+
+    private void showWebsiteMoreMenu(View panel, View scrim) {
+        scrim.setVisibility(View.VISIBLE);
+        panel.setVisibility(View.VISIBLE);
+        panel.setAlpha(1f);
+        panel.setScaleX(1f);
+        panel.setScaleY(1f);
+        // the bar itself stays put; every icon slides out of the middle to its slot
+        panel.post(() -> {
+            float center = panel.getWidth() / 2f;
+            android.view.animation.PathInterpolator ease =
+                    new android.view.animation.PathInterpolator(0.16f, 1f, 0.3f, 1f);
+            android.view.ViewGroup group = (android.view.ViewGroup) panel;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                float childCenter = child.getLeft() + child.getWidth() / 2f;
+                child.animate().cancel();
+                child.setTranslationX(center - childCenter);
+                child.setAlpha(0f);
+                child.animate()
+                        .translationX(0f)
+                        .alpha(1f)
+                        .setStartDelay(i * 35L)
+                        .setDuration(260)
+                        .setInterpolator(ease)
+                        .start();
+            }
+        });
+    }
+
+    private void hideWebsiteMoreMenu() {
+        View panel = findViewById(R.id.website_more_overlay);
+        View scrim = findViewById(R.id.website_more_scrim);
+        if (panel == null || scrim == null || panel.getVisibility() != View.VISIBLE) return;
+        float center = panel.getWidth() / 2f;
+        android.view.ViewGroup group = (android.view.ViewGroup) panel;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            float childCenter = child.getLeft() + child.getWidth() / 2f;
+            child.animate().cancel();
+            child.animate()
+                    .translationX(center - childCenter)
+                    .alpha(0f)
+                    .setStartDelay(i * 20L)
+                    .setDuration(150)
+                    .start();
+        }
+        panel.postDelayed(() -> panel.setVisibility(View.GONE), 300);
+        scrim.setVisibility(View.GONE);
+    }
+
+    /** puts the first server card back at the top, after the header's list padding. */
+    private void resetWebsiteHome() {
+        if (rv == null) return;
+        androidx.recyclerview.widget.RecyclerView.LayoutManager lm = rv.getLayoutManager();
+        if (lm instanceof androidx.recyclerview.widget.LinearLayoutManager) {
+            ((androidx.recyclerview.widget.LinearLayoutManager) lm)
+                    .scrollToPositionWithOffset(0, rv.getPaddingTop());
+        }
+    }
+
     /** puts the first server card back at the top, after the header's list padding. */
     private void updateSleekStats() {
         // sleek and the website design both own the server list; the legacy home keeps
@@ -1467,6 +1847,10 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
                         rv.setAdapter(new eu.kodanetwork.mchost.ui.WebsiteServerAdapter(this, all, this::openServer));
                     } else {
                         ((eu.kodanetwork.mchost.ui.WebsiteServerAdapter) rv.getAdapter()).update(all);
+                    }
+                    if (!websiteHomeReset && !all.isEmpty()) {
+                        websiteHomeReset = true;
+                        rv.post(this::resetWebsiteHome);
                     }
                 } else if (rvView.getVisibility() == View.VISIBLE) {
                     // sleek adapter: set it once, then just update the list
@@ -1496,11 +1880,13 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             if (tvRam != null) tvRam.setText((totalRam / 1024) + "GB");
 
             TextView tvCount = findViewById(R.id.tv_server_count);
-            if (website && rvView != null) {
-                rvView.setContentDescription(getResources().getQuantityString(
-                        R.plurals.website_server_count, all.size(), all.size()));
-            } else if (tvCount != null) {
-                tvCount.setText(all.size() + " SERVERS");
+            if (tvCount != null) {
+                if (website) {
+                    tvCount.setText(getResources().getQuantityString(
+                            R.plurals.website_server_count, all.size(), all.size()));
+                } else {
+                    tvCount.setText(all.size() + " SERVERS");
+                }
             }
 
             View empty = findViewById(R.id.tv_empty);

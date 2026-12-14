@@ -1977,22 +1977,9 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="ban_servers_zipping">%1$s wird gepackt…</string>
     <string name="ban_server_start_blocked">Dieses Konto ist gesperrt. Server können nicht gestartet werden.</string>
     <string name="chat_type_unban">Einspruch</string>
-
-    <string name="dev_server_tabs_desc">Verwendet das mobile Design für alle Tabs eines Servers. Die Serverliste bleibt unverändert.</string>
-    <string name="mobile_command_hint">Befehl eingeben</string>
-    <string name="mobile_send_command">Befehl senden</string>
-    <string name="mobile_search">Suchen</string>
-    <string name="mobile_download">Herunterladen</string>
-    <string name="mobile_server_icon">Serversymbol</string>
-    <string name="mobile_upload_icon">Symbol hochladen</string>
-    <string name="mobile_parent_folder">Übergeordneter Ordner</string>
-    <string name="mobile_path">Dateipfad</string>
-    <string name="mobile_files">Serverdateien</string>
-    <string name="dev_website_design">Website-Design</string>
-    <string name="dev_website_design_desc">Verwendet das Website-Design auf dem Startbildschirm und im Server-Dashboard.</string>
-    <string name="website_updating">Aktualisierung</string>
+    <string name="dev_website_design">Website-Design (Home-Screen)</string>
+    <string name="dev_website_design_desc">Gestaltet den Home-Screen wie die neue Website. Nach dem Ändern die App neu öffnen.</string>
     <string name="website_network">Netzwerk</string>
-    <string name="website_rust">Nativer Rust-Server</string>
     <string name="website_home_title">Minecraft-Server</string>
     <plurals name="website_server_count">
         <item quantity="one">%1$d Server</item>
@@ -2000,10 +1987,6 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     </plurals>
     <string name="website_empty_title">Noch keine Server</string>
     <string name="website_empty_body">Tippe auf „Neuer Server“, um auf diesem Gerät einen Server einzurichten.</string>
-    <string name="website_shared_address">Adresse für Java und Bedrock</string>
-    <string name="website_expanded">Ausgeklappt</string>
-    <string name="website_collapsed">Eingeklappt</string>
-    <string name="website_overview">Übersicht</string>
     <string name="website_players">Spieler</string>
     <string name="website_memory">Speicher</string>
     <string name="website_version">Version</string>

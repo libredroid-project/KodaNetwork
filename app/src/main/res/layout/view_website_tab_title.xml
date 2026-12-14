@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- SPDX-FileCopyrightText: 2026 KodaHosting
-     SPDX-License-Identifier: GPL-3.0-only -->
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content" android:layout_height="match_parent"
-    android:fontFamily="@font/font_koda" android:gravity="center"
-    android:textColor="@color/website_tab_text" android:textSize="14sp"
-    android:ellipsize="end"
-    android:singleLine="true" android:paddingHorizontal="9dp" />

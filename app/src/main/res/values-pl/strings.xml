@@ -1913,22 +1913,9 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="ban_servers_zipping">Pakowanie %1$s…</string>
     <string name="ban_server_start_blocked">To konto jest zawieszone. Nie można uruchamiać serwerów.</string>
     <string name="chat_type_unban">Odwołanie od bana</string>
-
-    <string name="dev_server_tabs_desc">Użyj motywu mobilnego we wszystkich kartach serwera. Lista serwerów pozostanie bez zmian.</string>
-    <string name="mobile_command_hint">Wpisz polecenie</string>
-    <string name="mobile_send_command">Wyślij polecenie</string>
-    <string name="mobile_search">Szukaj</string>
-    <string name="mobile_download">Pobierz</string>
-    <string name="mobile_server_icon">Ikona serwera</string>
-    <string name="mobile_upload_icon">Prześlij ikonę</string>
-    <string name="mobile_parent_folder">Folder nadrzędny</string>
-    <string name="mobile_path">Ścieżka pliku</string>
-    <string name="mobile_files">Pliki serwera</string>
-    <string name="dev_website_design">Wygląd strony</string>
-    <string name="dev_website_design_desc">Użyj wyglądu strony na ekranie głównym i w panelu serwera.</string>
-    <string name="website_updating">Aktualizowanie</string>
+    <string name="dev_website_design">Design witryny (ekran główny)</string>
+    <string name="dev_website_design_desc">Dopasowuje ekran główny do nowego designu witryny. Po zmianie uruchom aplikację ponownie.</string>
     <string name="website_network">Sieć</string>
-    <string name="website_rust">Natywny serwer Rust</string>
     <string name="website_home_title">Serwery Minecraft</string>
     <plurals name="website_server_count">
         <item quantity="one">%1$d serwer</item>
@@ -1938,10 +1925,6 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     </plurals>
     <string name="website_empty_title">Brak serwerów</string>
     <string name="website_empty_body">Wybierz „Nowy serwer”, aby skonfigurować serwer na tym urządzeniu.</string>
-    <string name="website_shared_address">Adres Java i Bedrock</string>
-    <string name="website_expanded">Rozwinięte</string>
-    <string name="website_collapsed">Zwinięte</string>
-    <string name="website_overview">Przegląd</string>
     <string name="website_players">Gracze</string>
     <string name="website_memory">Pamięć</string>
     <string name="website_version">Wersja</string>

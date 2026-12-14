@@ -108,8 +108,6 @@ public class InternetLayoutTest {
     <T extends Activity> T layout(Class<T> type, int id) throws Exception {
         T activity = Robolectric.buildActivity(type).get();
         activity.setTheme(R.style.Theme_KodaNetwork);
-        if (id == R.layout.activity_main_website)
-            activity.getTheme().applyStyle(R.style.WebsiteDark, true);
         if (id == R.layout.activity_main_m3) activity.setTheme(R.style.Theme_KodaNetwork_Material3);
         var f = eu.kodanetwork.mchost.App.class.getDeclaredField("cachedPrefs");
         f.setAccessible(true);

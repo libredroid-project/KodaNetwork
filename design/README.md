@@ -76,7 +76,7 @@ Open `app/build/reports/tests/testDebugUnitTest/index.html` for results. The scr
 
 ## Android test inventory
 
-The default suite has 45 tests. The `uiChecks` option adds 51, bringing the total to 96. Each entry below is a JUnit method that can be selected with `--tests '*ClassName.methodName'`.
+The default suite has 45 tests. The `uiChecks` option adds 38, bringing the total to 83. Each entry below is a JUnit method that can be selected with `--tests '*ClassName.methodName'`.
 
 ### Startup, offline behavior and screen layouts
 
@@ -147,28 +147,15 @@ Default home, More, database notice, settings, server tabs and creation forms
 - `pl`
 - `zh`
 
-**[LayoutTest](../app/src/uiTest/java/eu/kodanetwork/mchost/ui/LayoutTest.java)** · 18 tests
+**[LayoutTest](../app/src/uiTest/java/eu/kodanetwork/mchost/ui/LayoutTest.java)** · 5 tests
 
-Alternative layouts, screen sizes, languages and developer preferences
+Website home restoration, local addresses and developer preferences
 
-- `chinese`
 - `classic`
-- `comparison`
-- `database`
 - `developerSettingsLayouts`
-- `german`
 - `homeScreens`
-- `large`
-- `live`
-- `offlineDark`
-- `phoneDark`
-- `phoneLight`
-- `polish`
 - `preferenceScope`
 - `smallHome`
-- `tabsDark`
-- `tabsLight`
-- `tabsSmall`
 
 ### Extensions
 
