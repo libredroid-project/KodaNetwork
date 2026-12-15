@@ -229,6 +229,7 @@
     <string name="enter_code">Bitte gib den 6-stelligen Code ein</string>
     <string name="verify">VERIFIZIEREN</string>
 
+    <string name="praetor_warning_title">Hinweis</string>
     <string name="praetor_hibernate_warning">WARNUNG: Server-Winterschlaf (Hibernation) wird eingeleitet. DNS-Einträge werden gelöscht und der Server wird komprimiert.</string>
     <string name="praetor_hibernate_long_explanation">LANGE ERKLÄRUNG</string>
     <string name="praetor_hibernate_confirm">HIBERNATE</string>
@@ -542,8 +543,8 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="delete_server_btn_retry">Wiederholen</string>
     <string name="delete_server_btn_export">Exportieren &amp; Löschen (ZIP)</string>
     <string name="delete_server_btn_permanent">Dauerhaft löschen</string>
-    <string name="sd_starting_server">STARTE SERVER...</string>
-    <string name="sd_auto_setup_running">AUTO-SETUP LÄUFT...</string>
+    <string name="sd_starting_server">Server wird gestartet…</string>
+    <string name="sd_auto_setup_running">Auto-Setup läuft…</string>
     <string name="sd_checking_java">Prüfe Java...</string>
     <string name="sd_java_auto_install">Java wird beim Start automatisch installiert (JDK 25)</string>
     <string name="sd_updates_available">Updates Verfügbar!</string>
@@ -2007,4 +2008,28 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="attach_viewer_error">Diese Datei konnte nicht geöffnet werden</string>
     <string name="attach_viewer_loading">Lädt…</string>
     <string name="chat_browse_files">Dateien durchsuchen…</string>
+    <string name="ultra_performance">Ultra-Leistungsmodus</string>
+    <string name="ultra_performance_desc">Gibt diesem Server das ganze Handy: exklusive Nutzung, höchste CPU-Priorität, Wake- und WLAN-Sperren und das größte RAM-Budget. Es kann immer nur ein Ultra-Server gleichzeitig laufen.</string>
+    <string name="ultra_status_on">Aktiv: exklusiv, CPU-Priorität, Wake-/WLAN-Sperren · RAM bis %1$s</string>
+    <string name="ultra_status_off">Aus: teilt sich das Handy mit Android und anderen Servern.</string>
+    <string name="ultra_status_restart">RAM-Änderungen werden nach einem Neustart wirksam.</string>
+    <string name="ultra_battery_title">Hintergrund-Leistung erlauben</string>
+    <string name="ultra_battery_message">Der Ultra-Leistungsmodus benötigt eine Ausnahme von der Akku-Optimierung, damit Android den Server im Hintergrund nicht drosselt oder beendet. Wähle im nächsten Bildschirm „Keine Beschränkungen“.</string>
+    <string name="ultra_battery_open">Einstellungen öffnen</string>
+    <string name="ram_details_format">Gerät %1$s gesamt · %2$d%% zugewiesen · %3$s jetzt frei</string>
+    <string name="ram_warning_high">Hohe Zuweisung: für Androids eigene Apps und Cache bleibt wenig Platz.</string>
+    <string name="ram_warning_critical">Sehr hohe Zuweisung: Andere Apps können geschlossen werden und der Server kann ruckeln. Betreibe nur diesen einen Server.</string>
+    <string name="ram_warning_over">Passt gerade nicht: höchstens %1$s kann dieses Gerät geben.</string>
+    <string name="ram_device_max">Geräte-Maximum</string>
+    <string name="praetor_ultra_busy">Der Ultra-Leistungsmodus ist auf %1$s aktiv. Stoppe ihn oder schalte den Modus aus, bevor du einen anderen Server startest.</string>
+    <string name="praetor_ultra_needs_all">Der Ultra-Leistungsmodus braucht das ganze Handy. Stoppe zuerst die anderen laufenden Server oder schalte den Modus aus.</string>
+    <string name="ultra_card_title">Vollgas</string>
+    <string name="ultra_hold_idle">Zum Aktivieren halten</string>
+    <string name="ultra_hold_done">Ultra aktiv</string>
+    <string name="ultra_warning_title">Ultra-Leistungsmodus aktivieren?</string>
+    <string name="ultra_warning_message">Dieser Server übernimmt das ganze Handy: exklusive CPU-Priorität und Kernbindung, Wake- und WLAN-Sperren, kein anderer Server darf laufen und Android behält nur eine minimale Reserve. Andere Apps können im Hintergrund geschlossen werden.</string>
+    <string name="ultra_warning_confirm">Ultra aktivieren</string>
+    <string name="ultra_warning_arming">Exklusivmodus wird eingeschaltet…</string>
+    <string name="praetor_ram_reduced">RAM auf %1$s gesenkt</string>
+    <string name="ram_details_with_max">Gerät %1$s gesamt · %2$d%% zugewiesen · %3$s jetzt frei\nMaximum in diesem Modus: %4$s</string>
 </resources>

@@ -7,7 +7,7 @@
  * Foundation, version 3 of the License.
  *
  * KodaHosting is distributed in the hope that it will be useful, but WITHOUT ANY
- * WARRANTY, without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+ * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
  * PARTICULAR PURPOSE. See the GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License along with
@@ -29,9 +29,9 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * the tiny source rcon client the console uses for forge and neoforge. their
- * embedded server does not act on commands written into stdin, so the same
- * commands go over rcon on localhost instead. one connection per command, the
- * server drops it afterwards anyway.
+ * embedded JVM does not have a readable stdin, so the same commands go over a
+ * local rcon on 127.0.0.1 instead. one connection per command, the server drops
+ * it afterwards anyway.
  */
 public final class RconClient {
 
@@ -46,7 +46,17 @@ public final class RconClient {
      * @return true when the server accepted the command
      */
     public static boolean runCommand(String host, int port, String password, String command) {
-        if (port <= 0) return false;
+        return runCommandForOutput(host, port, password, command) != null;
+    }
+
+    /**
+     * authenticates, runs one command and returns the text the server sent back
+     * (empty string when the command produced no output).
+     *
+     * @return null when the server could not be reached or rejected the password
+     */
+    public static String runCommandForOutput(String host, int port, String password, String command) {
+        if (port <= 0) return null;
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress(host, port), 2000);
             socket.setSoTimeout(3000);
@@ -54,16 +64,14 @@ public final class RconClient {
             InputStream in = socket.getInputStream();
 
             send(out, 1, TYPE_AUTH, password == null ? "" : password);
-            int[] auth = read(in);
-            if (auth == null || auth[0] == -1) return false;
+            Packet auth = read(in);
+            if (auth == null || auth.id == -1) return null;
 
-            send(out, 2, TYPE_COMMAND, command);
-            // the response text is not shown in the console (the server logs it anyway),
-            // but reading it keeps the connection clean before it is closed
-            read(in);
-            return true;
+            send(out, 2, TYPE_COMMAND, command == null ? "" : command);
+            Packet response = read(in);
+            return response == null ? "" : response.body;
         } catch (Exception e) {
-            return false;
+            return null;
         }
     }
 
@@ -80,8 +88,13 @@ public final class RconClient {
         out.flush();
     }
 
-    /** @return {id, type} of one packet, null when the stream ended or the size is bogus. */
-    private static int[] read(InputStream in) throws IOException {
+    private static final class Packet {
+        int id;
+        int type;
+        String body;
+    }
+
+    private static Packet read(InputStream in) throws IOException {
         byte[] sizeBytes = readFully(in, 4);
         if (sizeBytes == null) return null;
         int length = ByteBuffer.wrap(sizeBytes).order(ByteOrder.LITTLE_ENDIAN).getInt();
@@ -89,7 +102,18 @@ public final class RconClient {
         byte[] data = readFully(in, length);
         if (data == null) return null;
         ByteBuffer buf = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
-        return new int[]{buf.getInt(), buf.getInt()};
+        Packet p = new Packet();
+        p.id = buf.getInt();
+        p.type = buf.getInt();
+        int bodyLen = Math.max(0, length - 10);
+        if (bodyLen > 0) {
+            byte[] body = new byte[bodyLen];
+            buf.get(body);
+            p.body = new String(body, StandardCharsets.UTF_8);
+        } else {
+            p.body = "";
+        }
+        return p;
     }
 
     private static byte[] readFully(InputStream in, int length) throws IOException {

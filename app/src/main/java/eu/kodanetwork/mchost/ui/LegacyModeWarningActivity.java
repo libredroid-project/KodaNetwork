@@ -44,14 +44,66 @@ public class LegacyModeWarningActivity extends Activity {
     private TextView tvCountdown;
     private EditText etMath;
     private int mathTarget;
+    private eu.kodanetwork.mchost.util.PraetorSheet.Shell sheetShell;
+    private View sheetContent;
+    private boolean finishingSheet;
+    private boolean hostFinished;
+
+    @Override
+    public <T extends View> T findViewById(int id) {
+        if (sheetContent != null) {
+            T hit = sheetContent.findViewById(id);
+            if (hit != null) return hit;
+        }
+        return super.findViewById(id);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
-        setContentView(eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
-                ? R.layout.activity_praetor_warning_m3 : R.layout.activity_praetor_warning);
+        if (getWindow() != null) {
+            getWindow().setBackgroundDrawable(
+                    new android.graphics.drawable.ColorDrawable(0x00000000));
+            getWindow().setNavigationBarColor(0xFF241C18);
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                getWindow().setNavigationBarContrastEnforced(false);
+            }
+        }
+        int layout = eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
+                ? R.layout.activity_praetor_warning_m3 : R.layout.activity_praetor_warning;
+        sheetShell = eu.kodanetwork.mchost.util.PraetorSheet.create(this, layout);
+        sheetContent = sheetShell.content;
+        sheetShell.sheet.setOnDismissListener(d -> {
+            if (!finishingSheet) {
+                finishingSheet = true;
+                setResult(RESULT_CANCELED);
+            }
+            finishHost();
+        });
         showStage1();
+        eu.kodanetwork.mchost.util.PraetorSheet.show(this, sheetShell);
+    }
+
+    @Override
+    public void finish() {
+        if (hostFinished) return;
+        if (sheetShell != null && sheetShell.sheet != null && sheetShell.sheet.isShowing()) {
+            if (!finishingSheet) {
+                finishingSheet = true;
+                if (timer != null) timer.cancel();
+                sheetShell.sheet.dismiss();
+            }
+            return;
+        }
+        finishHost();
+    }
+
+    private void finishHost() {
+        if (hostFinished) return;
+        hostFinished = true;
+        super.finish();
+        overridePendingTransition(0, 0);
     }
 
     private void showStage1() {
@@ -164,5 +216,9 @@ public class LegacyModeWarningActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         if (timer != null) timer.cancel();
+        if (sheetShell != null && sheetShell.sheet != null && sheetShell.sheet.isShowing()) {
+            sheetShell.sheet.setOnDismissListener(null);
+            sheetShell.sheet.dismiss();
+        }
     }
 }

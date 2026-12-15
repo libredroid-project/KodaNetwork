@@ -32,12 +32,62 @@ import android.widget.TextView
 import android.widget.Toast
 import eu.kodanetwork.mchost.R
 import eu.kodanetwork.mchost.util.HapticUtil
+import eu.kodanetwork.mchost.util.PraetorSheet
+import android.graphics.drawable.ColorDrawable
 
 class PraetorMemoryLimitActivity : Activity() {
 
+    private var sheetShell: PraetorSheet.Shell? = null
+    private var finishingSheet = false
+    private var hostFinished = false
+
+    override fun finish() {
+        if (hostFinished) return
+        val shell = sheetShell
+        if (shell != null && shell.sheet.isShowing) {
+            if (!finishingSheet) {
+                finishingSheet = true
+                shell.sheet.dismiss()
+            }
+            return
+        }
+        finishHost()
+    }
+
+    private fun finishHost() {
+        if (hostFinished) return
+        hostFinished = true
+        super.finish()
+        overridePendingTransition(0, 0)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        sheetShell?.let {
+            if (it.sheet.isShowing) {
+                it.sheet.setOnDismissListener(null)
+                it.sheet.dismiss()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_praetor_warning)
+        window.setBackgroundDrawable(ColorDrawable(0x00000000))
+        window.setNavigationBarColor(0xFF241C18.toInt())
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.setNavigationBarContrastEnforced(false)
+        }
+        val shell = PraetorSheet.create(this, R.layout.activity_praetor_warning)
+        sheetShell = shell
+        shell.sheet.setOnDismissListener {
+            if (!finishingSheet) {
+                finishingSheet = true
+                setResult(RESULT_CANCELED)
+            }
+            finishHost()
+        }
+        val content = shell.content
 
         HapticUtil.forceVibrate(this, 200)
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
@@ -45,12 +95,12 @@ class PraetorMemoryLimitActivity : Activity() {
         }, 300)
 
         // p.r.a.e.t.o.r. in the title, colored letter by letter
-        val tvTitle = findViewById<TextView>(R.id.tv_praetor_title)
+        val tvTitle = content.findViewById<TextView>(R.id.tv_praetor_title)
         val praetorHtml = "<font color=\"#555555\">P.R.</font><font color=\"#AAAAAA\">A</font><font color=\"#555555\">.</font><font color=\"#AAAAAA\">E</font><font color=\"#555555\">.</font><font color=\"#FFFFFF\">T</font><font color=\"#555555\">.</font><font color=\"#FFFFFF\">O</font><font color=\"#555555\">.</font><font color=\"#FFFFFF\">R.</font>"
         tvTitle.text = Html.fromHtml(praetorHtml, Html.FROM_HTML_MODE_LEGACY)
 
         // blink the warning icon so people actually look at it
-        val warningIcon = findViewById<View>(R.id.tv_warning_icon)
+        val warningIcon = content.findViewById<View>(R.id.tv_warning_icon)
         warningIcon?.startAnimation(AlphaAnimation(1.0f, 0.0f).apply {
             duration = 300
             repeatMode = Animation.REVERSE
@@ -58,7 +108,7 @@ class PraetorMemoryLimitActivity : Activity() {
         })
 
         // the explanation, rude on purpose, de or en depending on device locale
-        val tvReason = findViewById<TextView>(R.id.tv_praetor_reason)
+        val tvReason = content.findViewById<TextView>(R.id.tv_praetor_reason)
         
         val systemLocale = resources.configuration.locales[0]
         val isGerman = systemLocale.language.equals("de", ignoreCase = true)
@@ -77,7 +127,7 @@ class PraetorMemoryLimitActivity : Activity() {
         tvReason.text = msg
 
         // button drops the adb bypass commands into the clipboard
-        val btnAction = findViewById<Button>(R.id.btn_praetor_action)
+        val btnAction = content.findViewById<Button>(R.id.btn_praetor_action)
         btnAction.text = if (isGerman) "ADB-BEFEHL KOPIEREN" else "COPY ADB COMMAND"
         btnAction.setOnClickListener {
             HapticUtil.forceVibrate(this, 80)
@@ -89,5 +139,7 @@ class PraetorMemoryLimitActivity : Activity() {
             val toastMsg = if (isGerman) "Befehl kopiert! Führe ihn per ADB aus." else "Command copied! Run it via ADB."
             Toast.makeText(this, toastMsg, Toast.LENGTH_LONG).show()
         }
+
+        PraetorSheet.show(this, shell)
     }
 }

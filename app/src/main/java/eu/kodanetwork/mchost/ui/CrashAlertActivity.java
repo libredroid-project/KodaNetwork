@@ -834,8 +834,11 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
 
     private void applyAutoFix() {
         try {
-            if ("set_ram".equals(aiResult.autoFixAction)) srv.setRamMB((int) aiResult.autoFixValue);
-            else if ("set_java".equals(aiResult.autoFixAction)) srv.setJavaRuntime((int) aiResult.autoFixValue);
+            if ("set_ram".equals(aiResult.autoFixAction)) {
+                long cap = eu.kodanetwork.mchost.util.RamBudget.maxSelectableMb(
+                        this, srv.getId(), srv.isUltraPerformance());
+                srv.setRamMB((int) Math.min(aiResult.autoFixValue, cap));
+            } else if ("set_java".equals(aiResult.autoFixAction)) srv.setJavaRuntime((int) aiResult.autoFixValue);
             ServerRepo.get(this).update(srv);
             Toast.makeText(this, getString(R.string.ai_fix_applied), Toast.LENGTH_LONG).show();
             HapticUtil.forceVibrate(this, 60);

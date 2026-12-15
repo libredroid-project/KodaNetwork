@@ -8,7 +8,7 @@
   Foundation, version 3 of the License.
 
   KodaHosting is distributed in the hope that it will be useful, but WITHOUT ANY
-  WARRANTY, without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
   PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
   You should have received a copy of the GNU General Public License along with
@@ -17,167 +17,173 @@
   SPDX-FileCopyrightText: 2026 KodaHosting
   SPDX-License-Identifier: GPL-3.0-only
 -->
+<!-- PRAETOR warning using the standard KodaSheet surface, header and typography -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/praetor_sheet"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_koda_sheet"
     android:orientation="vertical"
-    android:background="#A6000000"
-    android:gravity="center"
-    android:padding="16dp">
+    android:paddingStart="24dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="24dp">
+
+    <View
+        android:id="@+id/praetor_handle"
+        android:layout_width="32dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="18dp"
+        android:background="#3A3A44"/>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:layout_margin="16dp"
-        android:background="@drawable/bg_dialog_custom"
-        android:padding="16dp"
-        android:gravity="center">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-            <!-- title: P.R.A.E.T.O.R., colours get applied in code -->
-            <TextView
-                android:id="@+id/tv_praetor_title"
-                android:maxLines="1"
-        app:autoSizeTextType="uniform"
-        app:autoSizeMinTextSize="14sp"
-        app:autoSizeMaxTextSize="36sp"
-        app:autoSizeStepGranularity="2sp"
+        <TextView
+            android:id="@+id/tv_praetor_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/space_grotesk_regular"
+            android:letterSpacing="0.18"
+            android:text="@string/praetor_title"
+            android:textColor="#A1A1AA"
+            android:textSize="11sp"/>
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1"/>
+
+        <TextView
+            android:id="@+id/tv_warning_icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/space_grotesk_regular"
+            android:text="⚠"
+            android:textColor="#FF5449"
+            android:textSize="15sp"/>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tv_praetor_warning_title"
         android:layout_width="match_parent"
-        android:paddingEnd="8dp"
-        android:paddingStart="8dp"
-        android:gravity="center"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/space_grotesk_bold"
-        app:fontFamily="@font/space_grotesk_bold"
-        android:text="@string/praetor_title"
-                android:textColor="?attr/colorError"
-                android:textSize="36sp"
-                android:textStyle="bold"
-                
-                 />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:fontFamily="@font/font_koda"
+        android:lineSpacingExtra="2dp"
+        android:text="@string/praetor_warning_title"
+        android:textColor="#F5F5F7"
+        android:textSize="21sp"
+        android:textStyle="bold"/>
 
-            <!-- subtitle -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fadeScrollbars="true"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
             <TextView
-                android:fontFamily="@font/space_grotesk_regular"
-        app:fontFamily="@font/space_grotesk_regular"
-        android:layout_width="wrap_content"
+                android:id="@+id/tv_praetor_reason"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/praetor_subtitle"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                
-                android:gravity="center"
-                android:layout_marginTop="8dp" />
-            
-            <View
-                android:layout_width="40dp"
-                android:layout_height="2dp"
-                android:background="?attr/colorPrimary"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="24dp" />
+                android:layout_marginTop="10dp"
+                android:fontFamily="@font/font_koda"
+                android:lineSpacingExtra="3dp"
+                android:text="@string/praetor_security_violation"
+                android:textColor="#BCBCC6"
+                android:textSize="14sp"/>
 
-            <!-- warning sign, kept in the theme error colour -->
-            <TextView
-                android:id="@+id/tv_warning_icon"
-                android:fontFamily="@font/space_grotesk_regular"
-        app:fontFamily="@font/space_grotesk_regular"
-        android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="⚠"
-                android:textColor="?attr/colorError"
-                android:textSize="48sp"
-                android:layout_marginBottom="16dp" />
-
-            <!-- what praetor caught, filled in from code -->
-            <TextView
-        android:id="@+id/tv_praetor_reason"
-        android:fontFamily="@font/space_grotesk_regular"
-        app:fontFamily="@font/space_grotesk_regular"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="@string/praetor_security_violation"
-        android:textColor="?attr/colorOnSurface" android:textSize="16sp"
-        android:gravity="center" android:layout_marginBottom="24dp"/>
-
-            <!-- math answer box, only shown when the check asks for it -->
             <EditText
                 android:id="@+id/et_math_answer"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="Answer"
-                android:textColorHint="#555555"
-                android:textColor="?attr/colorOnSurface"
-                android:inputType="number"
+                android:layout_height="52dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/input_field"
                 android:gravity="center"
-                android:visibility="gone"
-                android:layout_marginBottom="16dp" />
+                android:hint="Answer"
+                android:inputType="number"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#7A7A88"
+                android:textSize="16sp"
+                android:visibility="gone"/>
 
-            <!-- countdown, hidden until a timer is actually running -->
             <TextView
                 android:id="@+id/tv_praetor_countdown"
-                android:fontFamily="@font/space_grotesk_regular"
-        app:fontFamily="@font/space_grotesk_regular"
-        android:layout_width="wrap_content"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#FFA500"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:visibility="gone"
-                android:layout_marginBottom="16dp" />
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/font_koda"
+                android:textColor="#FFA45C"
+                android:textSize="13sp"
+                android:visibility="gone"/>
 
-            <!-- the normal single fix button -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_praetor_action"
-                android:fontFamily="@font/space_grotesk_regular"
-        app:fontFamily="@font/space_grotesk_regular"
-        android:layout_width="match_parent"
-                android:layout_height="56dp"
-                style="@style/Widget.Material3.Button"
-                android:text="@string/praetor_action_fix"
-                android:stateListAnimator="@null" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:gravity="end|center_vertical"
+                android:orientation="horizontal">
 
-            <!-- ram conflict instead: fix it or start anyway, hidden by default -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_praetor_action"
+                    style="@style/KodaButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/praetor_action_fix"/>
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/layout_ram_buttons"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:orientation="vertical"
                 android:visibility="gone">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_praetor_fix_ram"
-                    android:fontFamily="@font/space_grotesk_regular"
-        app:fontFamily="@font/space_grotesk_regular"
-        android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    style="@style/Widget.Material3.Button"
-                    app:backgroundTint="#00E676"
-                    android:text="@string/praetor_action_auto_ram"
+                    style="@style/KodaButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginBottom="8dp"
                     android:stateListAnimator="@null"
-                    android:layout_marginBottom="8dp"/>
+                    android:text="@string/praetor_action_auto_ram"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_praetor_proceed"
-                    android:fontFamily="@font/space_grotesk_regular"
-        app:fontFamily="@font/space_grotesk_regular"
-        android:layout_width="match_parent"
-                    android:layout_height="56dp"
                     style="@style/KodaButton.Danger"
-                    android:text="@string/praetor_action_start_anyway"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginBottom="8dp"
                     android:stateListAnimator="@null"
-                    android:layout_marginBottom="8dp"/>
+                    android:text="@string/praetor_action_start_anyway"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_praetor_cancel"
-                    android:fontFamily="@font/space_grotesk_regular"
-        app:fontFamily="@font/space_grotesk_regular"
-        android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:text="@string/praetor_action_cancel"
-                    android:stateListAnimator="@null" />
+                    style="@style/KodaButton.Neutral"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/praetor_action_cancel"/>
             </LinearLayout>
-
         </LinearLayout>
+    </ScrollView>
 </LinearLayout>

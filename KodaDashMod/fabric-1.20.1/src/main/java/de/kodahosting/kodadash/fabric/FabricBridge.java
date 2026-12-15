@@ -178,7 +178,7 @@ public final class FabricBridge implements KodaDashHost {
         if (!file.isFile()) return "";
         try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
             long length = raf.length();
-            long start = Math.max(0, length - 256 * 1024);
+            long start = Math.max(0, length - 2 * 1024 * 1024);
             raf.seek(start);
             byte[] data = new byte[(int) (length - start)];
             raf.readFully(data);

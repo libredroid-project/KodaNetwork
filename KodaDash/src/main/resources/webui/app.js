@@ -49,6 +49,7 @@ var state = {
     players: [],
     settings: null,
     settingsDirty: {},
+    modSources: { modrinth: true, curseforge: false },
     suggestions: { commands: [], players: [], arguments: {} },
     completion: { base: '', list: [], index: -1 },
     editor: { instance: null, ready: false, loading: false, pending: null, file: null },
@@ -263,12 +264,61 @@ function enterDashboard() {
     $('login-screen').style.display = 'none';
     $('app').classList.add('ready');
     state.connected = true;
-    switchTab(state.currentTab || 'overview');
+    loadCapabilities().then(function () {
+        switchTab(state.currentTab || 'overview');
+    });
     startStatsPolling();
     connectConsole();
     loadServerActionState();
     loadServerIdentity();
     loadSuggestions();
+}
+
+/**
+ * older dashboards (the mod until this round) only serve a subset of the tabs.
+ * /api/capabilities says what exists; anything reported as false is hidden instead of
+ * opening an empty panel.
+ */
+function loadCapabilities() {
+    return api('/api/capabilities').then(function (caps) {
+        state.capabilities = caps || {};
+        applyCapabilities(state.capabilities);
+    }).catch(function () {
+        // no route: the full plugin dashboard, keep everything visible
+        state.capabilities = null;
+    });
+}
+
+function applyCapabilities(caps) {
+    if (!caps) return;
+    var map = { overview: 'server', console: 'console', players: 'players', files: 'files', mods: 'mods', plugins: 'plugins', settings: 'settings' };
+    var items = document.querySelectorAll('[data-tab]');
+    for (var i = 0; i < items.length; i++) {
+        var tab = items[i].getAttribute('data-tab');
+        var key = map[tab];
+        if (!key) continue;
+        // mods is opt-in: only servers that actually have a mods folder show it
+        var supported = key === 'mods' ? caps.mods === true : caps[key] !== false;
+        items[i].style.display = supported ? '' : 'none';
+        if (!supported && state.currentTab === tab) state.currentTab = 'overview';
+    }
+    var footer = document.querySelectorAll('[data-footer-tab]');
+    for (var j = 0; j < footer.length; j++) {
+        var footerTab = footer[j].getAttribute('data-footer-tab');
+        var footerKey = map[footerTab];
+        if (footerKey && caps[footerKey] === false) footer[j].style.display = 'none';
+    }
+    // the mod cannot restart or stop the server, those actions stay in the app
+    if (caps.serverActions === false) {
+        var heroRestart = $('hero-restart');
+        var heroStop = $('hero-stop');
+        if (heroRestart) heroRestart.style.display = 'none';
+        if (heroStop) heroStop.style.display = 'none';
+        var btnRestart = $('btn-restart');
+        var btnStop = $('btn-stop');
+        if (btnRestart) btnRestart.style.display = 'none';
+        if (btnStop) btnStop.style.display = 'none';
+    }
 }
 
 function signOut() {
@@ -348,6 +398,7 @@ function switchTab(tab) {
     if (tab === 'overview') loadOverview();
     else if (tab === 'players') loadPlayers();
     else if (tab === 'files') { loadFiles(state.currentPath); preloadEditor(); }
+    else if (tab === 'mods') loadMods();
     else if (tab === 'plugins') loadPlugins();
     else if (tab === 'settings') { loadSettings(); loadMcp(); }
 }
@@ -1741,6 +1792,157 @@ function installPlugin(name) {
     });
 }
 
+/* ------------------------------------------------------------------- mods */
+
+function activeModSources() {
+    var sources = [];
+    if (state.modSources.modrinth) sources.push('modrinth');
+    if (state.modSources.curseforge) sources.push('curseforge');
+    return sources;
+}
+
+function renderModSources() {
+    var chips = document.querySelectorAll('.provider-chip[data-mod-source]');
+    for (var i = 0; i < chips.length; i++) {
+        var source = chips[i].getAttribute('data-mod-source');
+        var on = !!state.modSources[source];
+        chips[i].classList.toggle('on', on);
+        chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+}
+
+/** both providers can be on at once, the last one cannot be turned off. */
+function toggleModSource(source) {
+    if (state.modSources[source] && activeModSources().length === 1) {
+        showToast('Keep at least one provider on', 'err');
+        return;
+    }
+    state.modSources[source] = !state.modSources[source];
+    renderModSources();
+    if ($('mods-query').value.trim()) searchMods();
+    else loadModRecommendations();
+}
+
+function loadMods() {
+    var list = $('mods-list');
+    list.innerHTML = '<div class="empty-state"><svg class="icon spin"><use href="icons.svg#i-refresh"></use></svg><div>Loading mods…</div></div>';
+    return api('/api/mods').then(function (d) {
+        var mods = d.mods || [];
+        if (!mods.length) {
+            list.innerHTML = '<div class="empty-state">No mods in the mods folder</div>';
+        } else {
+            list.innerHTML = mods.map(function (m) {
+                return '<div class="list-item">'
+                    + '<div class="avatar plugin-avatar">' + window.modrinthFallback(null) + '</div>'
+                    + '<div class="body"><div class="title">' + escapeHtml(m.name)
+                    + '<span class="badge ' + (m.enabled ? 'badge-ok' : 'badge-muted') + '">' + (m.enabled ? 'Enabled' : 'Disabled') + '</span></div>'
+                    + '<div class="meta">' + escapeHtml(m.fileName || '') + (m.version ? ' - ' + escapeHtml(m.version) : '') + ' - ' + formatBytes(m.size || 0) + '</div>'
+                    + (m.description ? '<div class="meta">' + escapeHtml(m.description.slice(0, 180)) + '</div>' : '')
+                    + '</div></div>';
+            }).join('');
+        }
+        // first visit: show what is popular for this loader and version
+        if (!$('mods-results').childElementCount) loadModRecommendations();
+    }).catch(function (e) {
+        list.innerHTML = '<div class="empty-state">' + escapeHtml(e.message) + '</div>';
+    });
+}
+
+function searchMods() {
+    var query = $('mods-query').value.trim();
+    if (!query) {
+        loadModRecommendations();
+        return;
+    }
+    runModQuery(query, false);
+}
+
+function loadModRecommendations() {
+    runModQuery('', true);
+}
+
+/** queries every enabled provider and merges the rows, most downloaded first. */
+function runModQuery(query, recommendations) {
+    var sources = activeModSources();
+    var results = $('mods-results');
+    var title = $('mods-results-title');
+    title.textContent = recommendations ? 'Recommended mods' : 'Results for “' + query + '”';
+    results.innerHTML = '<div class="empty-state"><svg class="icon spin"><use href="icons.svg#i-refresh"></use></svg><div>'
+        + (recommendations ? 'Loading recommendations…' : 'Searching…') + '</div></div>';
+
+    var requests = sources.map(function (source) {
+        return api('/api/mods/search?source=' + encodeURIComponent(source)
+            + '&query=' + encodeURIComponent(query) + '&limit=12')
+            .then(function (d) { return { source: source, data: d }; })
+            .catch(function (e) { return { source: source, error: e }; });
+    });
+
+    Promise.all(requests).then(function (parts) {
+        var needsKey = false;
+        var errors = [];
+        var hits = [];
+        parts.forEach(function (part) {
+            if (part.data && part.data.needsKey) needsKey = true;
+            if (part.error) errors.push(part.error.message);
+            if (part.data && part.data.results) {
+                part.data.results.forEach(function (hit) {
+                    hit.source = hit.source || part.source;
+                    hits.push(hit);
+                });
+            }
+        });
+        $('mods-key-notice').classList.toggle('hidden', !needsKey);
+        hits.sort(function (a, b) { return Number(b.downloads || 0) - Number(a.downloads || 0); });
+
+        if (!hits.length) {
+            results.innerHTML = '<div class="empty-state">'
+                + (errors.length ? escapeHtml(errors.join(' · ')) : 'No mods found') + '</div>';
+            return;
+        }
+        results.innerHTML = hits.map(function (hit) {
+            var icon = hit.iconUrl
+                ? '<img src="' + escapeHtml(hit.iconUrl) + '" alt="" onerror="this.outerHTML=window.modrinthFallback(this)">'
+                : window.modrinthFallback(null);
+            var isCurseForge = hit.source === 'curseforge';
+            var badge = '<span class="mods-source-badge"><svg class="icon"><use href="icons.svg#i-'
+                + (isCurseForge ? 'curseforge' : 'modrinth') + '"></use></svg>'
+                + (isCurseForge ? 'CurseForge' : 'Modrinth') + '</span>';
+            var page = hit.pageUrl ? '<a class="btn btn-outlined btn-sm" target="_blank" rel="noopener" href="'
+                + escapeHtml(hit.pageUrl) + '">Open page</a>' : '';
+            return '<div class="list-item"><div class="avatar plugin-avatar">' + icon + '</div>'
+                + '<div class="body"><div class="title">' + escapeHtml(hit.title) + badge + '</div>'
+                + '<div class="meta">' + escapeHtml(hit.author || '') + ' - ' + Number(hit.downloads || 0).toLocaleString() + ' downloads</div>'
+                + '<div class="meta">' + escapeHtml((hit.description || '').slice(0, 160)) + '</div>'
+                + '<div class="actions">' + page
+                + '<button class="btn btn-filled btn-sm" data-mod-install="' + escapeHtml(hit.projectId)
+                + '" data-mod-title="' + escapeHtml(hit.title) + '" data-mod-source="' + escapeHtml(hit.source) + '">Install</button>'
+                + '</div></div></div>';
+        }).join('');
+        var buttons = results.querySelectorAll('[data-mod-install]');
+        for (var i = 0; i < buttons.length; i++) {
+            buttons[i].addEventListener('click', function () {
+                installMod(this.getAttribute('data-mod-install'), this.getAttribute('data-mod-title'),
+                    this.getAttribute('data-mod-source'));
+            });
+        }
+    });
+}
+
+function installMod(projectId, title, source) {
+    confirmDialog('Install mod', 'Install "' + title + '" into the mods folder? Restart the server to load it.', false)
+        .then(function (ok) {
+            if (!ok) return;
+            showToast('Downloading ' + title + '…', 'ok');
+            return api('/api/mods/install', {
+                method: 'POST',
+                body: { source: source || 'modrinth', projectId: projectId }
+            }).then(function (d) {
+                showToast('Installed ' + (d.file || title) + ' - restart to load it', 'ok');
+                loadMods();
+            }).catch(function (e) { showToast(e.message, 'err'); });
+        });
+}
+
 /* --------------------------------------------------------------- settings */
 
 var SETTING_GROUPS = {
@@ -2043,6 +2245,32 @@ function init() {
     $('editor-save-btn').addEventListener('click', saveFile);
     $('editor-close-btn').addEventListener('click', function () { closeModal('editor-overlay'); });
     $('editor-download').addEventListener('click', function () { if (state.editor.file) downloadFile(state.editor.file); });
+
+    /* mods */
+    $('mods-refresh').addEventListener('click', function () {
+        withSpinner(this, loadMods);
+    });
+    $('mods-search-btn').addEventListener('click', searchMods);
+    var modChips = document.querySelectorAll('.provider-chip[data-mod-source]');
+    for (var c = 0; c < modChips.length; c++) {
+        modChips[c].addEventListener('click', function () {
+            toggleModSource(this.getAttribute('data-mod-source'));
+        });
+    }
+    var modsQuery = $('mods-query');
+    var modsRecTimer = null;
+    modsQuery.addEventListener('focus', function () {
+        if (!this.value.trim()) loadModRecommendations();
+    });
+    modsQuery.addEventListener('input', function () {
+        if (this.value.trim()) return;
+        if (modsRecTimer) clearTimeout(modsRecTimer);
+        modsRecTimer = setTimeout(loadModRecommendations, 300);
+    });
+    modsQuery.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); searchMods(); }
+    });
+    renderModSources();
 
     /* plugins */
     $('plugins-refresh').addEventListener('click', function () {

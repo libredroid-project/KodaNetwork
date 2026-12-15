@@ -18,6 +18,7 @@
  */
 package de.kodahosting.kodadash.forge;
 
+import de.kodahosting.kodadash.core.KodaDashHttpServer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.event.server.FMLServerStartedEvent;
@@ -37,7 +38,7 @@ import java.util.concurrent.TimeUnit;
 public final class KodaDashForge {
     public static final String MODID = "kodadash";
 
-    private DashHttpServer dashboard;
+    private KodaDashHttpServer dashboard;
     private ScheduledExecutorService statsTimer;
 
     public KodaDashForge() {
@@ -48,7 +49,7 @@ public final class KodaDashForge {
     public void onServerStarted(FMLServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         ForgeBridge bridge = new ForgeBridge(server);
-        dashboard = new DashHttpServer(bridge);
+        dashboard = new KodaDashHttpServer(bridge);
         dashboard.start();
 
         statsTimer = Executors.newSingleThreadScheduledExecutor();

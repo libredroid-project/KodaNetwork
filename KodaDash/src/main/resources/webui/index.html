@@ -129,6 +129,11 @@
                     <svg class="icon"><use href="icons.svg#i-folder"></use></svg>
                     <span>Files</span>
                 </div>
+                <!-- opt-in: only servers with a mods folder (mod loaders) show this tab -->
+                <div class="nav-item" data-tab="mods" style="display:none">
+                    <svg class="icon"><use href="icons.svg#i-extension"></use></svg>
+                    <span>Mods</span>
+                </div>
                 <div class="nav-item" data-tab="plugins">
                     <svg class="icon"><use href="icons.svg#i-extension"></use></svg>
                     <span>Plugins</span>
@@ -455,6 +460,46 @@
 
             <div class="breadcrumb" id="files-breadcrumb"></div>
             <div class="file-list" id="files-list"></div>
+        </section>
+
+        <!-- ===== Mods ===== -->
+        <section class="tab-content" id="tab-mods">
+            <h1 class="page-title">Mods</h1>
+            <p class="page-sub">Installed mods, search Modrinth and CurseForge</p>
+
+            <div class="toolbar">
+                <div class="provider-switch" id="mods-providers">
+                    <button type="button" class="provider-chip on" data-mod-source="modrinth" aria-pressed="true">
+                        <svg class="icon icon-sm"><use href="icons.svg#i-modrinth"></use></svg>
+                        <span>Modrinth</span>
+                    </button>
+                    <button type="button" class="provider-chip" data-mod-source="curseforge" aria-pressed="false">
+                        <svg class="icon icon-sm"><use href="icons.svg#i-curseforge"></use></svg>
+                        <span>CurseForge</span>
+                    </button>
+                </div>
+                <input type="text" id="mods-query" class="input" placeholder="Search mods…" style="flex:1">
+                <button class="btn btn-filled btn-sm" id="mods-search-btn">
+                    <svg class="icon icon-sm"><use href="icons.svg#i-search"></use></svg>
+                    Search
+                </button>
+                <span class="spacer"></span>
+                <button class="btn btn-tonal btn-sm" id="mods-refresh">
+                    <svg class="icon icon-sm"><use href="icons.svg#i-refresh"></use></svg>
+                    Refresh
+                </button>
+            </div>
+
+            <div class="notice notice-warn hidden" id="mods-key-notice" style="margin-bottom:16px">
+                <svg class="icon icon-sm"><use href="icons.svg#i-warning"></use></svg>
+                <span>CurseForge needs an API key. Start the server once from the app so it can hand the key over.</span>
+            </div>
+
+            <div class="mods-results-title" id="mods-results-title"></div>
+            <div class="list" id="mods-results"></div>
+
+            <h2 class="card-title" style="margin-top:24px">Installed</h2>
+            <div class="list" id="mods-list"></div>
         </section>
 
         <!-- ===== Plugins ===== -->

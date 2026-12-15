@@ -38,6 +38,8 @@ public class ServerInstance {
     private String    subdomain;
     /** file name of the jar this server launches, empty means the app picks one itself. */
     private String    launcherJar = "";
+    /** Ultra Performance Mode: exclusive phone access, CPU priority, wake/Wi-Fi locks, max RAM. */
+    private boolean   ultraPerformance = false;
     private String    serverDir;
     private long      lastActive;
     private String    dbUsername = "admin";
@@ -232,6 +234,7 @@ public class ServerInstance {
         j.put("lastBackupAt", lastBackupAt);
         j.put("consoleAutoScroll", consoleAutoScroll);
         j.put("launcherJar", launcherJar == null ? "" : launcherJar);
+        j.put("ultraPerformance", ultraPerformance);
         if (state == State.HIBERNATED) {
             j.put("isHibernated", true);
         }
@@ -305,6 +308,7 @@ public class ServerInstance {
         s.lastBackupAt      = j.optLong("lastBackupAt", 0L);
         s.consoleAutoScroll = j.optBoolean("consoleAutoScroll", true);
         s.launcherJar       = j.optString("launcherJar", "");
+        s.ultraPerformance  = j.optBoolean("ultraPerformance", false);
         if (j.optBoolean("isHibernated", false)) {
             s.state = State.HIBERNATED;
         }
@@ -382,6 +386,9 @@ public class ServerInstance {
     /** the jar this server starts, "" means the launcher picks one from the folder. */
     public String getLauncherJar()             { return launcherJar == null ? "" : launcherJar; }
     public void   setLauncherJar(String v)     { launcherJar = v == null ? "" : v.trim(); }
+
+    public boolean isUltraPerformance()          { return ultraPerformance; }
+    public void    setUltraPerformance(boolean v) { ultraPerformance = v; }
     public int    getMaxPlayers()              { return maxPlayers; }
     public void   setMaxPlayers(int v)         { maxPlayers = v; }
     public Gamemode getGamemode()              { return gamemode; }

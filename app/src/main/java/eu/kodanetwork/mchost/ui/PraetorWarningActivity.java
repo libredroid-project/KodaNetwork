@@ -48,19 +48,51 @@ public class PraetorWarningActivity extends Activity {
     private Button btnAction;
     private TextView tvCountdown;
     private CountDownTimer timer;
+    private eu.kodanetwork.mchost.util.PraetorSheet.Shell sheetShell;
+    private View sheetContent;
+    private boolean finishingSheet;
+    private boolean hostFinished;
+
+    /** the warning content lives inside the standard sheet dialog, not the activity view tree. */
+    @Override
+    public <T extends View> T findViewById(int id) {
+        if (sheetContent != null) {
+            T hit = sheetContent.findViewById(id);
+            if (hit != null) return hit;
+        }
+        return super.findViewById(id);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.MonoSkinHelper.applyTheme(this);
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
-        setContentView(eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
-                ? R.layout.activity_praetor_warning_m3 : R.layout.activity_praetor_warning);
-        
+        if (getWindow() != null) {
+            getWindow().setBackgroundDrawable(
+                    new android.graphics.drawable.ColorDrawable(0x00000000));
+            getWindow().setNavigationBarColor(0xFF241C18);
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                getWindow().setNavigationBarContrastEnforced(false);
+            }
+        }
+
+        int layout = eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
+                ? R.layout.activity_praetor_warning_m3 : R.layout.activity_praetor_warning;
+        sheetShell = eu.kodanetwork.mchost.util.PraetorSheet.create(this, layout);
+        sheetContent = sheetShell.content;
+        sheetShell.sheet.setOnDismissListener(d -> {
+            if (!finishingSheet) {
+                finishingSheet = true;
+                setResult(RESULT_CANCELED);
+            }
+            finishHost();
+        });
+
         targetFolderPath = getIntent().getStringExtra("target_folder_path");
         String reason = getIntent().getStringExtra(EXTRA_REASON);
         String praetorMode = getIntent().getStringExtra("praetor_mode");
-        
+
         if (targetFolderPath != null) {
             showFolderBlockUI();
         } else if ("resource_pack_upload".equals(praetorMode)) {
@@ -74,6 +106,9 @@ public class PraetorWarningActivity extends Activity {
             return;
         }
 
+        // the normal sheet window, slide and reveal motion from KodaSheet
+        eu.kodanetwork.mchost.util.PraetorSheet.show(this, sheetShell);
+
         // the usual praetor shake, animation and buzz
         HapticUtil.forceVibrate(this, 200);
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
@@ -82,13 +117,40 @@ public class PraetorWarningActivity extends Activity {
 
         View warningIcon = findViewById(R.id.tv_warning_icon);
         if (warningIcon != null) {
-            android.view.animation.AlphaAnimation blink = new android.view.animation.AlphaAnimation(1.0f, 0.0f);
-            blink.setDuration(300);
+            warningIcon.setScaleX(0.55f);
+            warningIcon.setScaleY(0.55f);
+            warningIcon.animate().scaleX(1f).scaleY(1f)
+                    .setDuration(460)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(2.4f))
+                    .start();
+            android.view.animation.AlphaAnimation blink = new android.view.animation.AlphaAnimation(1.0f, 0.55f);
+            blink.setStartOffset(460);
+            blink.setDuration(520);
             blink.setRepeatMode(android.view.animation.Animation.REVERSE);
-            blink.setRepeatCount(5);
+            blink.setRepeatCount(2);
             warningIcon.startAnimation(blink);
         }
-        eu.kodanetwork.mchost.util.MonoSkinHelper.apply(this);
+    }
+
+    @Override
+    public void finish() {
+        if (hostFinished) return;
+        if (sheetShell != null && sheetShell.sheet != null && sheetShell.sheet.isShowing()) {
+            if (!finishingSheet) {
+                finishingSheet = true;
+                if (timer != null) timer.cancel();
+                sheetShell.sheet.dismiss();
+            }
+            return;
+        }
+        finishHost();
+    }
+
+    private void finishHost() {
+        if (hostFinished) return;
+        hostFinished = true;
+        super.finish();
+        overridePendingTransition(0, 0);
     }
 
     private void showRamNetworkUI(String reason, String actionStr) {
@@ -116,7 +178,8 @@ public class PraetorWarningActivity extends Activity {
                         eu.kodanetwork.mchost.model.ServerInstance s = eu.kodanetwork.mchost.model.ServerRepo.get(this).byId(serverId);
                         s.setRamMB((int) maxRam);
                         eu.kodanetwork.mchost.model.ServerRepo.get(this).update(s);
-                        Toast.makeText(this, "RAM reduced to " + maxRam + "MB", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.praetor_ram_reduced,
+                                eu.kodanetwork.mchost.util.RamBudget.format((int) maxRam)), Toast.LENGTH_SHORT).show();
                         
                         startServerWithFeedback(serverId);
                     } catch (Exception e) {
@@ -351,5 +414,9 @@ public class PraetorWarningActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         if (timer != null) timer.cancel();
+        if (sheetShell != null && sheetShell.sheet != null && sheetShell.sheet.isShowing()) {
+            sheetShell.sheet.setOnDismissListener(null);
+            sheetShell.sheet.dismiss();
+        }
     }
 }

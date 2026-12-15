@@ -51,8 +51,8 @@ public class IsolatedJvmService extends Service {
 
     private final IJvmService.Stub binder = new IJvmService.Stub() {
         @Override
-        public int startJvm(String libJvmPath, String jarPath, int ramMb, String mainClass, String workDir) throws RemoteException {
-            Log.i(TAG, "Starting JVM in isolated process (PID " + Process.myPid() + ")");
+        public int startJvm(String libJvmPath, String jarPath, int ramMb, String mainClass, String workDir, boolean ultra) throws RemoteException {
+            Log.i(TAG, "Starting JVM in isolated process (PID " + Process.myPid() + ") ultra=" + ultra);
             
             if (initError != null) {
                 Log.e(TAG, "Cannot start JVM because koda_mchost failed to load", initError);
@@ -81,6 +81,15 @@ public class IsolatedJvmService extends Service {
                 // so the JNI VM gets its own 8MB thread, no more DeadObjectException crashes
                 final int[] exitCode = new int[]{-1};
                 Thread jvmThread = new Thread(null, () -> {
+                    if (ultra) {
+                        // highest priority this process can get + fast cores when the phone
+                        // has little cores; Minecraft's server thread inherits it
+                        try {
+                            eu.kodanetwork.mchost.util.PerformanceBoost.boostCurrentThread();
+                            eu.kodanetwork.mchost.util.PerformanceBoost.pinToFastCores(Process.myPid());
+                        } catch (Throwable ignored) {
+                        }
+                    }
                     exitCode[0] = startEmbeddedJvmNative(libJvmPath, jarPath, ramMb, mainClass, workDir);
                 }, "EmbeddedJVM_Main", 8 * 1024 * 1024); // 8mb stack for the JNI VM
                 
@@ -110,6 +119,11 @@ public class IsolatedJvmService extends Service {
         @Override
         public String getInitError() throws RemoteException {
             return initError != null ? initError.toString() + " | " + initError.getMessage() : "None";
+        }
+
+        @Override
+        public int getPid() throws RemoteException {
+            return Process.myPid();
         }
     };
 

@@ -17,8 +17,12 @@
   SPDX-FileCopyrightText: 2026 KodaHosting
   SPDX-License-Identifier: GPL-3.0-only
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#0A0807">
+
+  <LinearLayout android:id="@+id/detail_content"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:background="#0A0807">
 
@@ -618,8 +622,25 @@
                     <SeekBar android:id="@+id/seek_settings_ram"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:progressTint="#FF6B00" android:thumbTint="#FF6B00"/>
+                    <TextView android:id="@+id/tv_settings_ram_details"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" android:textColor="#8A8A9A"
+                        android:textSize="11sp" android:fontFamily="@font/font_koda"
+                        android:lineSpacingMultiplier="1.3"/>
+                    <TextView android:id="@+id/tv_settings_ram_warning"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp" android:textColor="#FFCC00"
+                        android:textSize="11sp" android:fontFamily="@font/font_koda"
+                        android:visibility="gone"/>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
+
+            <!-- ultra performance mode card: custom aurora view -->
+            <eu.kodanetwork.mchost.ui.widget.UltraModeCard
+                android:id="@+id/card_settings_ultra"
+                android:layout_width="match_parent"
+                android:layout_height="252dp"
+                android:layout_marginBottom="16dp"/>
 
             <!-- network and automation card -->
             <androidx.cardview.widget.CardView
@@ -1300,14 +1321,24 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- fullscreen loading overlay for auto setup and design -->
+  </LinearLayout>
+
+    <!-- fullscreen loading screen: rises from the bottom and expands to the full screen -->
     <FrameLayout android:id="@+id/layout_full_loading"
         android:layout_width="match_parent" android:layout_height="match_parent"
-        android:background="#E60A0A0F" android:visibility="gone"
+        android:background="@android:color/transparent" android:visibility="gone"
         android:elevation="100dp" android:clickable="true" android:focusable="true">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:gravity="center" android:layout_gravity="center"
-            android:padding="32dp">
+        <View android:id="@+id/full_loading_scrim"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="#73000000" />
+        <LinearLayout android:id="@+id/full_loading_panel"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:layout_gravity="bottom"
+            android:orientation="vertical" android:gravity="center"
+            android:background="@drawable/bg_full_loading_sheet"
+            android:paddingStart="24dp" android:paddingEnd="24dp"
+            android:paddingTop="24dp" android:paddingBottom="24dp"
+            android:elevation="24dp">
             <com.airbnb.lottie.LottieAnimationView
                 android:id="@+id/lottie_full_loading"
                 android:layout_width="220dp" android:layout_height="80dp"
@@ -1316,19 +1347,19 @@
                 app:lottie_loop="true"/>
             <TextView android:id="@+id/tv_full_loading_msg"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="28dp" android:text="@string/sd_auto_setup_running"
-                android:textColor="#F0F0F0" android:textSize="14sp"
+                android:layout_marginTop="22dp" android:text="@string/sd_auto_setup_running"
+                android:textColor="#F0F0F0" android:textSize="16sp"
                 android:fontFamily="@font/font_koda" android:gravity="center"
-                android:letterSpacing="0.06"/>
+                android:letterSpacing="0.02"/>
             <TextView android:id="@+id/tv_full_loading_sub"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="10dp" android:text="KodaNetwork Orchestrator v3.0"
-                android:textColor="#555566" android:textSize="11sp"
+                android:layout_marginTop="8dp" android:text="KodaNetwork Orchestrator v3.0"
+                android:textColor="#7A7A85" android:textSize="12sp"
                 android:fontFamily="@font/font_koda"/>
 
             <LinearLayout android:id="@+id/layout_boot_steps"
                 android:layout_width="280dp" android:layout_height="78dp"
-                android:layout_marginTop="30dp"
+                android:layout_marginTop="24dp"
                 android:orientation="vertical"
                 android:gravity="bottom"
                 android:clipChildren="true"
@@ -1338,9 +1369,9 @@
                 android:id="@+id/btn_close_loading"
                 style="@style/KodaButton.Outline"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="44dp"
+                android:layout_marginTop="28dp"
                 android:text="@string/sd_close_loading"
-                android:textSize="11sp"
+                android:textSize="12sp"
                 android:textColor="#F0F0F0"
                 android:fontFamily="@font/font_koda"
                 app:cornerRadius="@dimen/koda_control_radius"/>
@@ -1405,4 +1436,4 @@
         </LinearLayout>
     </FrameLayout>
 
-</LinearLayout>
+</FrameLayout>

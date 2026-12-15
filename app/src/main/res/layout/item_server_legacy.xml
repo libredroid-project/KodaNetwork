@@ -38,10 +38,17 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
 
-                <ImageView android:id="@+id/iv_server_icon"
-                    android:layout_width="48dp" android:layout_height="48dp"
-                    android:background="@drawable/server_icon_bg" android:clipToOutline="true"
-                    android:scaleType="centerCrop" />
+                <eu.kodanetwork.mchost.ui.StatusRingFrame
+                    android:id="@+id/icon_status_frame"
+                    android:layout_width="52dp" android:layout_height="52dp"
+                    android:padding="2dp">
+                    <ImageView android:id="@+id/iv_server_icon"
+                        android:layout_width="48dp" android:layout_height="48dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_website_icon_circle"
+                        android:clipToOutline="true"
+                        android:scaleType="centerCrop" />
+                </eu.kodanetwork.mchost.ui.StatusRingFrame>
 
                 <LinearLayout
                     android:layout_width="0dp" android:layout_height="wrap_content"
@@ -64,12 +71,13 @@
                         android:maxLines="1" android:ellipsize="end" />
                 </LinearLayout>
 
-                <!-- status badge -->
+                <!-- legacy ids kept hidden; the round icon ring carries the status -->
                 <LinearLayout
                     android:id="@+id/status_pill"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
+                    android:visibility="gone"
                     android:background="@drawable/pill_address_bg"
                     android:backgroundTint="#222226"
                     android:paddingHorizontal="8dp"
@@ -122,54 +130,107 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- bottom row: ram bar and the start button -->
+            <!-- bottom: memory bar then animated Start / Restart / Stop pills -->
             <LinearLayout
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="12dp"
-                android:gravity="center_vertical">
+                android:orientation="vertical"
+                android:layout_marginTop="12dp">
 
                 <LinearLayout
-                    android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginEnd="16dp">
-                    
-                    <LinearLayout
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:layout_marginBottom="4dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="RAM" android:textColor="#8A8A9A"
-                            android:textSize="10sp" android:fontFamily="@font/font_koda"
-                            android:layout_marginEnd="6dp" />
-                        <TextView android:id="@+id/tv_ram"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="1.3 / 1.9GB" android:textColor="#E0E0E0"
-                            android:textSize="10sp" android:fontFamily="@font/font_koda" />
-                    </LinearLayout>
-                    
-                    <ProgressBar android:id="@+id/pb_ram"
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent" android:layout_height="4dp"
-                        android:progressDrawable="@drawable/custom_progress_bar"
-                        android:progress="68" android:max="100" />
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="4dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="RAM" android:textColor="#8A8A9A"
+                        android:textSize="10sp" android:fontFamily="@font/font_koda"
+                        android:layout_marginEnd="6dp" />
+                    <TextView android:id="@+id/tv_ram"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="1.3 / 1.9GB" android:textColor="#E0E0E0"
+                        android:textSize="10sp" android:fontFamily="@font/font_koda" />
                 </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_action"
-                    android:layout_width="100dp" android:layout_height="wrap_content"
-                    android:minHeight="40dp" android:paddingHorizontal="6dp" android:paddingVertical="6dp"
-                    android:text="@string/start"
-                    android:textAllCaps="false"
-                    android:textColor="#111111" android:textSize="13sp"
-                    android:fontFamily="@font/font_koda" android:textStyle="bold"
-                    app:backgroundTint="#FF6B00" app:cornerRadius="@dimen/koda_control_radius"
-                    android:insetTop="0dp" android:insetBottom="0dp" />
+                <ProgressBar android:id="@+id/pb_ram"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent" android:layout_height="4dp"
+                    android:progressDrawable="@drawable/custom_progress_bar"
+                    android:progress="68" android:max="100" />
 
+                <LinearLayout
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="end|center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout android:layout_width="wrap_content" android:layout_height="28dp">
+                        <TextView android:id="@+id/btn_start_action"
+                            android:layout_width="wrap_content" android:layout_height="28dp"
+                            android:background="@drawable/bg_website_pill"
+                            android:clickable="true" android:focusable="true"
+                            android:fontFamily="@font/font_koda"
+                            android:gravity="center"
+                            android:paddingStart="10dp" android:paddingEnd="10dp"
+                            android:stateListAnimator="@animator/website_pill_press"
+                            android:text="@string/start"
+                            android:textColor="#FFFFFF" android:textSize="12sp" />
+                        <ProgressBar android:id="@+id/pb_start_spin"
+                            style="?android:attr/progressBarStyleSmall"
+                            android:layout_width="18dp" android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:indeterminate="true"
+                            android:indeterminateTint="#FFFFFF"
+                            android:visibility="gone" />
+                    </FrameLayout>
+
+                    <FrameLayout android:layout_width="wrap_content" android:layout_height="28dp"
+                        android:layout_marginStart="4dp">
+                        <TextView android:id="@+id/btn_restart_action"
+                            android:layout_width="wrap_content" android:layout_height="28dp"
+                            android:background="@drawable/bg_website_pill_ghost"
+                            android:clickable="true" android:focusable="true"
+                            android:fontFamily="@font/font_koda"
+                            android:gravity="center"
+                            android:paddingStart="10dp" android:paddingEnd="10dp"
+                            android:stateListAnimator="@animator/website_pill_press"
+                            android:text="@string/restart"
+                            android:textColor="#A1A1AA" android:textSize="12sp" />
+                        <ProgressBar android:id="@+id/pb_restart_spin"
+                            style="?android:attr/progressBarStyleSmall"
+                            android:layout_width="18dp" android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:indeterminate="true"
+                            android:indeterminateTint="#A1A1AA"
+                            android:visibility="gone" />
+                    </FrameLayout>
+
+                    <FrameLayout android:layout_width="wrap_content" android:layout_height="28dp"
+                        android:layout_marginStart="4dp">
+                        <TextView android:id="@+id/btn_stop_action"
+                            android:layout_width="wrap_content" android:layout_height="28dp"
+                            android:background="@drawable/bg_website_pill_ghost"
+                            android:clickable="true" android:focusable="true"
+                            android:fontFamily="@font/font_koda"
+                            android:gravity="center"
+                            android:paddingStart="10dp" android:paddingEnd="10dp"
+                            android:stateListAnimator="@animator/website_pill_press"
+                            android:text="@string/stop"
+                            android:textColor="#F87171" android:textSize="12sp" />
+                        <ProgressBar android:id="@+id/pb_stop_spin"
+                            style="?android:attr/progressBarStyleSmall"
+                            android:layout_width="18dp" android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:indeterminate="true"
+                            android:indeterminateTint="#F87171"
+                            android:visibility="gone" />
+                    </FrameLayout>
+                </LinearLayout>
             </LinearLayout>
             </LinearLayout>
-            
+
+            <View android:id="@+id/status_line"
+                android:layout_width="match_parent" android:layout_height="3dp"
+                android:background="#A1A1AA"
+                android:importantForAccessibility="no" />
         </LinearLayout>
 
     <!-- hidden, but the ids have to stay or the adapter npes -->

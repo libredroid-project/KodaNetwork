@@ -34,6 +34,12 @@ import eu.kodanetwork.mchost.App;
 
 public class SettingsActivity extends Activity implements OnlineFeatures.Listener {
 
+    @Override
+    public void finish() {
+        if (OriginTransition.beginExit(this)) return;
+        super.finish();
+    }
+
     private static final int REQ_AVATAR = 9301;
 
     private SharedPreferences prefs;
@@ -3346,11 +3352,9 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
 
     private void showLinkApprovalDialog(String appUuid, String mcName) {
         if (!OnlineFeatures.available(this)) return;
-        android.app.Dialog dialog = new android.app.Dialog(this);
-        dialog.setContentView(R.layout.activity_praetor_warning);
-        eu.kodanetwork.mchost.util.DialogLandFix.apply(dialog);
-        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-        dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        eu.kodanetwork.mchost.util.PraetorSheet.Shell sheetShell =
+                eu.kodanetwork.mchost.util.PraetorSheet.create(this, R.layout.activity_praetor_warning);
+        android.app.Dialog dialog = sheetShell.sheet;
         dialog.setCancelable(false);
 
         TextView tvTitle = dialog.findViewById(R.id.tv_praetor_title);
@@ -3383,7 +3387,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
             resolvePendingLink(appUuid, false);
         });
         OnlineFeatures.dismissOffline(dialog);
-        dialog.show();
+        eu.kodanetwork.mchost.util.PraetorSheet.show(this, sheetShell);
     }
 
     private void resolvePendingLink(String appUuid, boolean accept) {

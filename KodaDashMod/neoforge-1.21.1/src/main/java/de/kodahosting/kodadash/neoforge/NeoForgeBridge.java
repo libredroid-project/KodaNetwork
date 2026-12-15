@@ -48,10 +48,14 @@ public final class NeoForgeBridge implements KodaDashHost {
     @Override
     public File serverDirectory() {
         try {
-            return server.getServerDirectory().toFile();
+            java.nio.file.Path directory = server.getServerDirectory();
+            // 1.21.1 returns an empty relative path, which would resolve to /config
+            if (directory != null && !directory.toString().isEmpty()) {
+                return directory.toFile();
+            }
         } catch (Throwable ignored) {
-            return new File(".");
         }
+        return new File(".");
     }
 
     @Override
@@ -178,7 +182,7 @@ public final class NeoForgeBridge implements KodaDashHost {
         if (!file.isFile()) return "";
         try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
             long length = raf.length();
-            long start = Math.max(0, length - 256 * 1024);
+            long start = Math.max(0, length - 2 * 1024 * 1024);
             raf.seek(start);
             byte[] data = new byte[(int) (length - start)];
             raf.readFully(data);

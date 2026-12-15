@@ -132,7 +132,7 @@ public class MainLayoutTest {
                                             : ServerInstance.State.OFFLINE;
                     list.add(srv);
                 }
-                ServerCardAdapter adapter = new ServerCardAdapter(a, s -> {});
+                ServerCardAdapter adapter = new ServerCardAdapter(a, (s, origin) -> {});
                 rv.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(a));
                 rv.setAdapter(adapter);
                 adapter.setData(list);
@@ -219,7 +219,7 @@ public class MainLayoutTest {
                     assertTrue(
                             a.findViewById(R.id.btn_more).getWidth()
                                     >= 48 * a.getResources().getDisplayMetrics().density);
-                    TextView fab = a.findViewById(R.id.fab_add);
+                    View fab = a.findViewById(R.id.fab_add);
                     RecyclerView list = a.findViewById(R.id.rv);
                     View row = list.getChildAt(0).findViewById(R.id.container_main);
                     assertTrue(
@@ -228,7 +228,7 @@ public class MainLayoutTest {
                     assertEquals(0, row.getTop());
                     assertEquals(row.getHeight(), list.getChildAt(1).getTop());
                     float radius = 10f * a.getResources().getDisplayMetrics().density;
-                    for (View v : new View[] {fab, row.findViewById(R.id.btn_action)}) {
+                    for (View v : new View[] {row.findViewById(R.id.btn_action)}) {
                         com.google.android.material.button.MaterialButton btn =
                                 (com.google.android.material.button.MaterialButton) v;
                         assertEquals(
@@ -249,7 +249,13 @@ public class MainLayoutTest {
                     save(menu.getWindow().getDecorView(), width, 810, label + "menu");
                     View db = menu.findViewById(R.id.fab_add_db);
                     assertTrue(db.isEnabled() && db.isClickable() && db.getAlpha() < 1f);
-                    assertEquals(1, fab.getLineCount());
+                    if (fab instanceof TextView) {
+                        assertEquals(1, ((TextView) fab).getLineCount());
+                    } else {
+                        assertTrue(
+                                fab instanceof
+                                        eu.kodanetwork.mchost.ui.widget.HomeBottomDock);
+                    }
                     assertTrue(db.performClick());
                     assertFalse(menu.isShowing());
                     Shadows.shadowOf(android.os.Looper.getMainLooper())

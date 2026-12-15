@@ -22,6 +22,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
+import de.kodahosting.kodadash.core.KodaDashHost;
 import net.minecraft.command.CommandSource;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.entity.player.ServerPlayerEntity;
@@ -35,16 +36,17 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * All Minecraft access lives here. The HTTP layer never touches server classes directly,
- * so a Fabric or NeoForge adapter can implement the same surface later.
+ * All Minecraft access lives here. The shared HTTP layer never touches server classes
+ * directly, so Fabric and NeoForge use the same API through their own adapters.
  */
-public final class ForgeBridge {
+public final class ForgeBridge implements KodaDashHost {
     private final MinecraftServer server;
 
     public ForgeBridge(MinecraftServer server) {
         this.server = server;
     }
 
+    @Override
     public File serverDirectory() {
         try {
             return server.getServerDirectory();
@@ -53,6 +55,7 @@ public final class ForgeBridge {
         }
     }
 
+    @Override
     public File dataDirectory() {
         File dir = new File(serverDirectory(), "config/kodadash");
         if (!dir.isDirectory()) dir.mkdirs();
@@ -65,6 +68,7 @@ public final class ForgeBridge {
         return new File(serverDirectory(), "server.log");
     }
 
+    @Override
     public JsonObject status() {
         JsonObject json = new JsonObject();
         json.addProperty("ok", true);
@@ -102,6 +106,7 @@ public final class ForgeBridge {
         }
     }
 
+    @Override
     public JsonArray players() {
         JsonArray array = new JsonArray();
         for (ServerPlayerEntity player : server.getPlayerList().getPlayers()) {
@@ -132,7 +137,8 @@ public final class ForgeBridge {
      * Runs the command on the server thread and waits for it to finish. The output itself
      * goes to the console/log; the caller gets the Brigadier result code.
      */
-    public int execute(String command) {
+    @Override
+    public int applyConsoleLine(String command) {
         final int[] result = {-1};
         final CountDownLatch latch = new CountDownLatch(1);
         server.execute(() -> {
@@ -153,6 +159,7 @@ public final class ForgeBridge {
         return result[0];
     }
 
+    @Override
     public List<String> complete(String input) {
         List<String> result = new ArrayList<>();
         try {
@@ -169,12 +176,13 @@ public final class ForgeBridge {
         return result;
     }
 
+    @Override
     public String readLogTail(int lines) {
         File file = logFile();
         if (!file.isFile()) return "";
         try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
             long length = raf.length();
-            long start = Math.max(0, length - 256 * 1024);
+            long start = Math.max(0, length - 2 * 1024 * 1024);
             raf.seek(start);
             byte[] data = new byte[(int) (length - start)];
             raf.readFully(data);

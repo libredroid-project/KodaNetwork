@@ -76,6 +76,11 @@ import eu.kodanetwork.mchost.model.ServerRepo;
 import eu.kodanetwork.mchost.util.HapticUtil;
 
 public class CreateServerActivity extends AppCompatActivity {
+    @Override
+    public void finish() {
+        if (OriginTransition.beginExit(this)) return;
+        super.finish();
+    }
 
     private static final String[] VANILLA_VERSIONS = {"1.21.4","1.21.3","1.21.1","1.20.6","1.20.4","1.20.1","1.19.4","1.18.2","1.17.1","1.16.5","1.15.2","1.14.4","1.13.2","1.12.2","1.11.2","1.10.2","1.9.4","1.8.9"};
     private static final String[] PAPER_VERSIONS   = {"1.21.4","1.21.3","1.21.1","1.20.6","1.20.4","1.20.1","1.19.4","1.18.2","1.17.1","1.16.5","1.15.2","1.14.4","1.13.2","1.12.2","1.11.2","1.10.2","1.9.4","1.8.9"};
@@ -88,7 +93,6 @@ public class CreateServerActivity extends AppCompatActivity {
     // PumpkinMC (Rust): a binary, no jar to download
     private static final String[] PUMPKIN_VERSIONS = {"0.1.0"};
 
-    private static final int[] RAM_STEPS = {512, 768, 1024, 1536, 2048, 3072, 4096, 6144, 8192};
     private static final String[] TYPE_NAMES = {"Paper", "Purpur", "Folia", "Forge", "Fabric", "Vanilla", "NeoForge", "Velocity", "Pumpkin"};
     private static final ServerInstance.Type[] TYPE_VALS = {
         ServerInstance.Type.PAPER, ServerInstance.Type.PURPUR, ServerInstance.Type.FOLIA,
@@ -114,7 +118,8 @@ public class CreateServerActivity extends AppCompatActivity {
     private eu.kodanetwork.mchost.util.KodaTypeDial npServerType;
     private TextView tvTypeCaption;
     private View layoutNameSection, layoutTypeSection, layoutVersionSection, layoutSetupSection;
-    private MaterialButton btnCreate, btnImport, btnImportZip;
+    private eu.kodanetwork.mchost.ui.widget.WizardActionButton btnCreate;
+    private MaterialButton btnImport, btnImportZip;
 
     // import scanning: what the picked ZIP or folder holds, and which file should start
     // the imported server. the app guesses, the user confirms right here in this form.
@@ -217,9 +222,10 @@ public class CreateServerActivity extends AppCompatActivity {
     private android.view.View[] wizardScrolls;
     private android.widget.TextView[] wizardStepLabels;
     private android.view.View[] wizardSegments;
-    private com.google.android.material.button.MaterialButton btnWizardBack, btnWizardNext;
+    private eu.kodanetwork.mchost.ui.widget.WizardActionButton btnWizardBack, btnWizardNext;
     private final android.os.Handler wizardHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private long wizardStepOpenedAt = 0L;
+    private boolean wizardGateReady = false;
 
     @Override
     protected void onSaveInstanceState(android.os.Bundle outState) {
@@ -330,6 +336,12 @@ public class CreateServerActivity extends AppCompatActivity {
                     android.view.View scroll = findViewById(sid);
                     if (scroll != null) scroll.setPadding(scroll.getPaddingLeft(), 0, scroll.getPaddingRight(), insets.getSystemWindowInsetBottom() + 120);
                 }
+                android.view.View bottomBar = findViewById(R.id.wizard_bottom_bar);
+                if (bottomBar != null) {
+                    int base = Math.round(10f * getResources().getDisplayMetrics().density);
+                    bottomBar.setPadding(bottomBar.getPaddingLeft(), bottomBar.getPaddingTop(),
+                            bottomBar.getPaddingRight(), base + insets.getSystemWindowInsetBottom());
+                }
                 
                 return insets.consumeSystemWindowInsets();
             });
@@ -419,8 +431,30 @@ public class CreateServerActivity extends AppCompatActivity {
                 findViewById(R.id.seg_1), findViewById(R.id.seg_2), findViewById(R.id.seg_3), findViewById(R.id.seg_4)};
         btnWizardBack = findViewById(R.id.btn_wizard_back);
         btnWizardNext = findViewById(R.id.btn_wizard_next);
-        if (btnWizardBack != null) btnWizardBack.setOnClickListener(v -> setWizardStep(wizardStep - 1));
-        if (btnWizardNext != null) btnWizardNext.setOnClickListener(v -> setWizardStep(wizardStep + 1));
+        if (btnWizardBack != null) {
+            btnWizardBack.setTag(R.id.tag_themed, "BLOCKED");
+            btnWizardBack.setStyle(eu.kodanetwork.mchost.ui.widget.WizardActionButton.STYLE_OUTLINE);
+            btnWizardBack.setText(R.string.wizard_back);
+            btnWizardBack.setOnClickListener(v -> setWizardStep(wizardStep - 1));
+        }
+        if (btnWizardNext != null) {
+            btnWizardNext.setTag(R.id.tag_themed, "BLOCKED");
+            btnWizardNext.setStyle(eu.kodanetwork.mchost.ui.widget.WizardActionButton.STYLE_PRIMARY);
+            btnWizardNext.setText(R.string.wizard_next);
+            btnWizardNext.setOnClickListener(v -> {
+                updateWizardGate();
+                if (!wizardGateReady) {
+                    btnWizardNext.playError();
+                    return;
+                }
+                setWizardStep(wizardStep + 1);
+            });
+        }
+        if (btnCreate != null) {
+            btnCreate.setTag(R.id.tag_themed, "BLOCKED");
+            btnCreate.setStyle(eu.kodanetwork.mchost.ui.widget.WizardActionButton.STYLE_PRIMARY);
+            btnCreate.setText(R.string.btn_create_server);
+        }
         android.widget.EditText wizardNameField = findViewById(R.id.et_name);
         if (wizardNameField != null) {
             wizardNameField.addTextChangedListener(new android.text.TextWatcher() {
@@ -560,7 +594,11 @@ public class CreateServerActivity extends AppCompatActivity {
 
         loadVersionsForType(0);
         setupAiChat();
-        btnCreate.setOnClickListener(v -> {
+        if (btnCreate != null) btnCreate.setOnClickListener(v -> {
+            if (!wizardNameFilled()) {
+                btnCreate.playError();
+                return;
+            }
             if (eu.kodanetwork.mchost.util.BiometricHelper.isBioEnabledFor(this, "bio_on_create_server")) {
                 Intent intent = new Intent(this, eu.kodanetwork.mchost.ui.BiometricAuthActivity.class);
                 startActivityForResult(intent, eu.kodanetwork.mchost.util.BiometricHelper.REQ_BIO_AUTH);
@@ -1181,7 +1219,8 @@ public class CreateServerActivity extends AppCompatActivity {
         executor.submit(() -> {
             String detectedName = root.getName();
             String detectedVersion = null;
-            ServerInstance.Type detectedType = ServerInstance.Type.PAPER;
+            ServerInstance.Type detectedType = null;
+            int bestPriority = -1;
             int detectedPort = 25565;
 
             DocumentFile propFile = root.findFile("server.properties");
@@ -1205,23 +1244,38 @@ public class CreateServerActivity extends AppCompatActivity {
                 // the world lives one level below the server root; the old name-only
                 // scan never saw world/level.dat and warned about a missing world.
                 if (f.isDirectory() && f.findFile("level.dat") != null) importHasWorld = true;
-                if (n.contains("purpur.yml")) detectedType = ServerInstance.Type.PURPUR;
+                if (n.contains("purpur.yml") && bestPriority < 2) {
+                    detectedType = ServerInstance.Type.PURPUR;
+                    bestPriority = 2;
+                }
 
-                if (n.endsWith(".jar")) {
-                    if (n.contains("paper")) detectedType = ServerInstance.Type.PAPER;
-                    else if (n.contains("purpur")) detectedType = ServerInstance.Type.PURPUR;
-                    else if (n.contains("forge") && !n.contains("neoforge")) detectedType = ServerInstance.Type.FORGE;
-                    else if (n.contains("neoforge")) detectedType = ServerInstance.Type.NEOFORGE;
-                    else if (n.contains("fabric")) detectedType = ServerInstance.Type.FABRIC;
-                    else if (n.contains("server") || n.contains("vanilla")) detectedType = ServerInstance.Type.VANILLA;
-
-                    Pattern p = Pattern.compile("(\\d+\\.\\d+(\\.\\d+)?)");
-                    Matcher m = p.matcher(n);
-                    if (m.find()) {
-                        detectedVersion = m.group(1);
+                if (n.endsWith(".jar") && !n.contains("installer")) {
+                    // a forge folder also holds minecraft_server.jar; the loader jar
+                    // has to win no matter which file the folder lists first
+                    ServerInstance.Type jarType =
+                            eu.kodanetwork.mchost.util.ServerImportInspector.typeForJarName(f.getName());
+                    if (jarType != null) {
+                        int priority = typePriority(jarType);
+                        if (priority > bestPriority) {
+                            bestPriority = priority;
+                            detectedType = jarType;
+                            String v = eu.kodanetwork.mchost.util.ServerImportInspector.versionForJarName(f.getName());
+                            if (!v.isEmpty()) detectedVersion = v;
+                        }
                     }
                 }
             }
+
+            // 1.12.2 backups can keep the forge jar under libraries/ or maven/ while the
+            // root only has the vanilla jar, so look there too
+            if (detectedType == null || detectedType == ServerInstance.Type.VANILLA) {
+                String forgeMc = findForgeVersionFromDocs(root);
+                if (forgeMc != null) {
+                    detectedType = ServerInstance.Type.FORGE;
+                    if (detectedVersion == null && !forgeMc.isEmpty()) detectedVersion = forgeMc;
+                }
+            }
+            if (detectedType == null) detectedType = ServerInstance.Type.PAPER;
 
             final String fName = detectedName;
             final String fVersion = detectedVersion;
@@ -2148,6 +2202,9 @@ public class CreateServerActivity extends AppCompatActivity {
         android.view.View create = findViewById(R.id.btn_create);
         if (create != null) {
             create.setVisibility(wizardStep == 4 ? android.view.View.VISIBLE : android.view.View.GONE);
+            if (create instanceof eu.kodanetwork.mchost.ui.widget.WizardActionButton) {
+                ((eu.kodanetwork.mchost.ui.widget.WizardActionButton) create).setFillFull();
+            }
         }
         if (wizardStep == 4) fillWizardSummary();
         // the backup fill can only be measured once its step is visible
@@ -2169,23 +2226,26 @@ public class CreateServerActivity extends AppCompatActivity {
         });
     }
 
-    /** next stays locked for three seconds per page, and until the page is filled in. */
+    /** next fills for three seconds per page, then accepts clicks; early taps flash red. */
     private void armWizardGate() {
         wizardStepOpenedAt = android.os.SystemClock.elapsedRealtime();
-        updateWizardGate();
+        wizardGateReady = false;
         wizardHandler.removeCallbacksAndMessages(null);
-        wizardHandler.postDelayed(this::updateWizardGate, 3200);
+        if (btnWizardNext != null) {
+            btnWizardNext.setEnabled(true);
+            btnWizardNext.setAlpha(1f);
+            btnWizardNext.animateFill(3000L);
+        }
+        updateWizardGate();
+        wizardHandler.postDelayed(this::updateWizardGate, 3050);
     }
 
     private void updateWizardGate() {
         if (btnWizardNext == null) return;
         boolean filled = wizardStep != 1 || wizardNameFilled();
         boolean waited = android.os.SystemClock.elapsedRealtime() - wizardStepOpenedAt >= 3000;
-        boolean ready = filled && waited;
-        if (btnWizardNext.isEnabled() != ready) {
-            btnWizardNext.setEnabled(ready);
-            btnWizardNext.animate().alpha(ready ? 1f : 0.4f).setDuration(180).start();
-        }
+        wizardGateReady = filled && waited;
+        // the button stays enabled so an early tap can show the red error shake
     }
 
     private boolean wizardNameFilled() {
@@ -2334,48 +2394,30 @@ public class CreateServerActivity extends AppCompatActivity {
     }
 
     private void setupRam() {
-        android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
-        ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
-        long totalMegs = mi.totalMem / 1048576L;
-        long freeMegs = mi.availMem / 1048576L;
-
-        // the ceiling comes from the device (total memory minus a reserve for Android), not from the
-        // momentary "available" value, that one is measured while the app, its JVM and every other
-        // app already hold memory, and it capped the slider at a few hundred MB on a 12 GB phone.
-        long androidReserve = Math.min(1024, Math.round(totalMegs * 0.25));
-        long runningOthers = 0;
-        for (ServerInstance other : eu.kodanetwork.mchost.model.ServerRepo.get(this).all()) {
-            if (other.state == ServerInstance.State.ONLINE || other.state == ServerInstance.State.STARTING
-                    || other.state == ServerInstance.State.SETTING_UP) {
-                runningOthers += other.getRamMB();
-            }
-        }
-        long deviceCeiling = totalMegs - androidReserve;              // absolute limit for one server
-        long safeNow = Math.max(512, deviceCeiling - runningOthers);   // what fits right now
+        long totalMegs = eu.kodanetwork.mchost.util.RamBudget.totalMb(this);
+        long runningOthers = eu.kodanetwork.mchost.util.RamBudget.runningMb(this, null);
+        // the ceiling comes from the device (total memory minus an Android reserve), not from the
+        // momentary "available" value, that one is measured while every other app holds memory
+        long safeNow = Math.max(256, eu.kodanetwork.mchost.util.RamBudget.maxSelectableMb(this, null, false));
         safeRamNow = safeNow;
 
-        int maxIndex = 0;
-        for (int i = 0; i < RAM_STEPS.length; i++) {
-            if (RAM_STEPS[i] <= deviceCeiling) maxIndex = i;
-        }
-        if (maxIndex == 0 && deviceCeiling < RAM_STEPS[0]) maxIndex = 0; // minimum is allowed too
-
+        final java.util.List<Integer> steps = eu.kodanetwork.mchost.util.RamBudget.stepsMb(
+                this, null, ramMB, false);
         long targetRam = Math.min(Math.max(1024, (long) (totalMegs * 0.25)), safeNow);
         int targetIndex = 0;
-        for (int i = 0; i <= maxIndex; i++) {
-            if (RAM_STEPS[i] <= targetRam) targetIndex = i;
+        for (int i = 0; i < steps.size(); i++) {
+            if (steps.get(i) <= targetRam) targetIndex = i;
         }
 
-        seekRam.setMax(maxIndex);
+        seekRam.setMax(Math.max(0, steps.size() - 1));
         seekRam.setProgress(targetIndex);
-        updateRam(RAM_STEPS[targetIndex]);
-
-        // tell the user what the numbers mean instead of silently hiding options
-        ramBudgetText = getString(R.string.ram_budget_hint, totalMegs / 1024, runningOthers, safeNow);
-        updateRam(RAM_STEPS[targetIndex]);
+        ramBudgetText = getString(R.string.ram_budget_hint, (int) (totalMegs / 1024), runningOthers, safeNow);
+        updateRam(steps.get(targetIndex));
 
         seekRam.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar s, int p, boolean u) { updateRam(RAM_STEPS[p]); }
+            @Override public void onProgressChanged(SeekBar s, int p, boolean u) {
+                if (p >= 0 && p < steps.size()) updateRam(steps.get(p));
+            }
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {}
         });
@@ -2385,14 +2427,23 @@ public class CreateServerActivity extends AppCompatActivity {
 
     private void updateRam(int mb) {
         ramMB = mb;
-        String value = mb >= 1024 ? (mb / 1024) + "GB" : mb + "MB";
+        String value = eu.kodanetwork.mchost.util.RamBudget.format(mb);
         boolean aboveSafe = safeRamNow > 0 && mb > safeRamNow;
-        tvRamValue.setText(aboveSafe ? value + " (above the recommended " + (safeRamNow / 1024) + "GB)" : value);
-        tvRamValue.setTextColor(aboveSafe ? 0xFFFFCC00 : 0xFFFFFFFF);
+        int level = eu.kodanetwork.mchost.util.RamBudget.level(this, mb, null, false);
+        tvRamValue.setText(aboveSafe ? value + " · max " + eu.kodanetwork.mchost.util.RamBudget.format((int) safeRamNow) : value);
+        tvRamValue.setTextColor(aboveSafe || level >= 2 ? 0xFFFF6B6B : level == 1 ? 0xFFFFCC00 : 0xFFFFFFFF);
         android.widget.TextView tvBudget = findViewById(R.id.tv_ram_budget);
         if (tvBudget != null) {
-            tvBudget.setText(ramBudgetText);
-            tvBudget.setVisibility(ramBudgetText.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+            StringBuilder text = new StringBuilder(ramBudgetText);
+            if (aboveSafe) {
+                text.append("\n").append(getString(R.string.ram_warning_over,
+                        eu.kodanetwork.mchost.util.RamBudget.format((int) safeRamNow)));
+            } else if (level >= 1) {
+                text.append("\n").append(getString(level >= 2
+                        ? R.string.ram_warning_critical : R.string.ram_warning_high));
+            }
+            tvBudget.setText(text.toString());
+            tvBudget.setVisibility(text.length() == 0 ? android.view.View.GONE : android.view.View.VISIBLE);
         }
     }
 
@@ -2894,16 +2945,13 @@ public class CreateServerActivity extends AppCompatActivity {
                         if (sourceDir != null) copyRecursive(sourceDir, new File(dir));
                     }
 
-                    // after the files are on disk, let the folder inspector settle the
-                    // type and launcher. forge 1.12.2 keeps its universal jar under maven/.
+                    // after the files are on disk, pick the launcher for the software and
+                    // version the user chose. the inspector must never overwrite that choice,
+                    // a forge folder also contains minecraft_server.jar.
                     try {
                         eu.kodanetwork.mchost.util.ServerImportInspector.Inspection ins =
                                 eu.kodanetwork.mchost.util.ServerImportInspector.inspect(new File(dir));
-                        if (ins.best() != null) {
-                            eu.kodanetwork.mchost.util.ServerImportInspector.apply(s, ins, ins.best());
-                        } else if (ins.detectedType != null) {
-                            eu.kodanetwork.mchost.util.ServerImportInspector.apply(s, ins, null);
-                        }
+                        eu.kodanetwork.mchost.util.ServerImportInspector.apply(s, ins, null);
                     } catch (Exception ignored) {
                     }
 
@@ -3106,22 +3154,31 @@ public class CreateServerActivity extends AppCompatActivity {
 
     /** forge/neoforge before fabric before purpur before paper before vanilla. */
     private static int typePriority(ServerInstance.Type type) {
-        if (type == null) return -1;
-        switch (type) {
-            case FORGE:
-            case NEOFORGE:
-                return 4;
-            case FABRIC:
-                return 3;
-            case PURPUR:
-                return 2;
-            case PAPER:
-                return 1;
-            case VANILLA:
-                return 0;
-            default:
-                return 0;
+        return eu.kodanetwork.mchost.util.ServerImportInspector.typePriority(type);
+    }
+
+    /**
+     * the minecraft version of a forge install kept under libraries/ or maven/,
+     * null when the imported folder has no forge libraries.
+     */
+    private static String findForgeVersionFromDocs(DocumentFile root) {
+        for (String base : new String[]{"libraries", "maven"}) {
+            DocumentFile dir = root.findFile(base);
+            if (dir == null || !dir.isDirectory()) continue;
+            DocumentFile net = dir.findFile("net");
+            if (net == null || !net.isDirectory()) continue;
+            DocumentFile mcforge = net.findFile("minecraftforge");
+            if (mcforge == null || !mcforge.isDirectory()) continue;
+            DocumentFile forge = mcforge.findFile("forge");
+            if (forge == null || !forge.isDirectory()) continue;
+            DocumentFile[] versions = forge.listFiles();
+            if (versions == null || versions.length == 0) continue;
+            String latest = versions[versions.length - 1].getName();
+            if (latest == null || latest.isEmpty()) continue;
+            int dash = latest.indexOf('-');
+            return dash > 0 ? latest.substring(0, dash) : "";
         }
+        return null;
     }
 
     private void copyRecursive(DocumentFile source, File dest) throws IOException {

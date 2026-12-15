@@ -368,8 +368,8 @@ If you want your data deleted as well, use "Request full data deletion" in the a
     <string name="delete_server_btn_retry">Retry</string>
     <string name="delete_server_btn_export">Export &amp; Yeet (ZIP)</string>
     <string name="delete_server_btn_permanent">Yeet Permanently</string>
-    <string name="sd_starting_server">STARTIN\' SERV...</string>
-    <string name="sd_auto_setup_running">AUTO-SETUP RUNNIN\'...</string>
+    <string name="sd_starting_server">Startin\' serv…</string>
+    <string name="sd_auto_setup_running">Auto-setup runnin\'…</string>
     <string name="sd_checking_java">checkin\' java.</string>
     <string name="sd_java_auto_install">Java\'ll auto-install at start (JDK 25)</string>
     <string name="sd_updates_available">Updates Available! :)</string>

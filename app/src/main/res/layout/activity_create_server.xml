@@ -39,10 +39,11 @@
             android:paddingStart="8dp" android:paddingEnd="20dp">
             <ImageButton android:id="@+id/btn_back"
                 android:layout_width="40dp" android:layout_height="40dp"
-                android:src="@android:drawable/ic_media_previous"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_back_custom"
+                android:background="@null"
                 android:tint="#FF6B00"
-                android:scaleType="centerInside"/>
+                android:padding="10dp"
+                android:scaleType="fitCenter"/>
             <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/new_server" android:textColor="#F0F0F0"
@@ -911,49 +912,31 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- bottom bar: back, next, and on the last step the create button -->
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    <!-- bottom bar: back, next (fills while gated), and create on the last step -->
+    <LinearLayout android:id="@+id/wizard_bottom_bar"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:background="#0A0807"
         android:paddingStart="20dp" android:paddingEnd="20dp"
         android:paddingTop="10dp" android:paddingBottom="10dp">
 
-        <com.google.android.material.button.MaterialButton
+        <eu.kodanetwork.mchost.ui.widget.WizardActionButton
             android:id="@+id/btn_wizard_back"
-            style="@style/KodaButton.Outline"
             android:layout_width="0dp" android:layout_height="56dp"
             android:layout_weight="1"
-            android:text="@string/wizard_back"
-            android:fontFamily="@font/font_koda"
-            android:textSize="13sp"
-            app:cornerRadius="@dimen/koda_control_radius"
             android:layout_marginEnd="10dp"
             android:visibility="gone"/>
 
-        <com.google.android.material.button.MaterialButton
+        <eu.kodanetwork.mchost.ui.widget.WizardActionButton
             android:id="@+id/btn_wizard_next"
-            style="@style/KodaButton"
             android:layout_width="0dp" android:layout_height="56dp"
             android:layout_weight="1"
-            android:text="@string/wizard_next"
-            android:textColor="#FFFFFF"
-            android:fontFamily="@font/font_koda"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:backgroundTint="#FF6B00"
-            app:cornerRadius="@dimen/koda_control_radius"/>
+            android:contentDescription="@string/wizard_next"/>
 
-        <com.google.android.material.button.MaterialButton
+        <eu.kodanetwork.mchost.ui.widget.WizardActionButton
             android:id="@+id/btn_create"
-            style="@style/KodaButton"
             android:layout_width="0dp" android:layout_height="56dp"
             android:layout_weight="1"
-            android:text="@string/btn_create_server"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:fontFamily="@font/font_koda"
-            android:textStyle="bold"
-            app:backgroundTint="#FF6B00"
-            app:cornerRadius="@dimen/koda_control_radius"
+            android:contentDescription="@string/btn_create_server"
             android:visibility="gone"/>
     </LinearLayout>
 

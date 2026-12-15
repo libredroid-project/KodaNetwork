@@ -103,12 +103,18 @@ public class ImportServerActivity extends Activity {
         candidates.clear();
         candidates.addAll(inspection.candidates);
 
-        // only overwrite what the user has not chosen yet, an import should never
-        // silently throw away a software or version that is already set
-        if (inspection.detectedType != null) server.setType(inspection.detectedType);
-        if (!inspection.detectedVersion.isEmpty()) server.setVersion(inspection.detectedVersion);
+        // this screen never overwrites a software or version that is already set;
+        // it only fills in what is still missing
+        if (server.getType() == null && inspection.detectedType != null) server.setType(inspection.detectedType);
+        if ((server.getVersion() == null || server.getVersion().isEmpty())
+                && !inspection.detectedVersion.isEmpty()) {
+            server.setVersion(inspection.detectedVersion);
+        }
         pickedLauncher = server.getLauncherJar();
-        if (pickedLauncher.isEmpty() && inspection.best() != null) pickedLauncher = inspection.best().name;
+        if (pickedLauncher.isEmpty()) {
+            ServerImportInspector.Candidate auto = ServerImportInspector.bestForType(inspection, server.getType());
+            if (auto != null) pickedLauncher = auto.name;
+        }
 
         List<String> bits = new ArrayList<>();
         if (inspection.best() != null) bits.add(inspection.best().name);
@@ -153,11 +159,17 @@ public class ImportServerActivity extends Activity {
         tvType.setText(server.getType().name());
         tvVersion.setText(server.getVersion().isEmpty() ? "-" : server.getVersion());
         tvFile.setText(pickedLauncher.isEmpty() ? getString(R.string.sd_launcher_auto) : pickedLauncher);
-        tvRam.setText(getString(R.string.import_screen_ram_format, server.getRamMB()));
+        tvRam.setText(eu.kodanetwork.mchost.util.RamBudget.format(server.getRamMB()));
     }
 
     private void save() {
         server.setLauncherJar(pickedLauncher);
+        for (ServerImportInspector.Candidate c : candidates) {
+            if (c.name.equals(pickedLauncher)) {
+                ServerImportInspector.promoteNestedJar(server, c);
+                break;
+            }
+        }
         repo.update(server);
         Toast.makeText(this, getString(R.string.import_pick_applied,
                 server.getType().name() + (server.getVersion().isEmpty() ? "" : " " + server.getVersion())),
@@ -183,6 +195,13 @@ public class ImportServerActivity extends Activity {
                 return;
             }
             server.setType(types[index]);
+            ServerImportInspector.Candidate auto = ServerImportInspector.bestForType(inspection, server.getType());
+            if (auto != null) {
+                pickedLauncher = auto.name;
+            } else if (!pickedLauncher.isEmpty()
+                    && ServerImportInspector.typeForJarName(pickedLauncher) != server.getType()) {
+                pickedLauncher = "";
+            }
             updateValues();
             // a different software usually means a different version list
             showVersionPicker();
@@ -231,24 +250,20 @@ public class ImportServerActivity extends Activity {
         });
     }
 
-    /** memory picker, 512 MB steps, the wheel is good at picking one value. */
+    /** memory picker with the same device-aware stops as the server settings. */
     private void showRamPicker() {
-        // keep the current value in the list even when it is an odd number
-        List<Integer> steps = new ArrayList<>();
-        for (int mb = 512; mb <= 8192; mb += 512) steps.add(mb);
-        if (server.getRamMB() > 0 && !steps.contains(server.getRamMB())) {
-            steps.add(server.getRamMB());
-            java.util.Collections.sort(steps);
-        }
-        List<String> sizes = new ArrayList<>();
-        for (int mb : steps) sizes.add(getString(R.string.import_screen_ram_format, mb));
-        KodaVersionWheel.show(this, sizes, new HashMap<>(),
-                getString(R.string.import_screen_ram_format, server.getRamMB()),
+        final List<Integer> steps = eu.kodanetwork.mchost.util.RamBudget.stepsMb(
+                this, server.getId(), server.getRamMB(), server.isUltraPerformance());
+        List<String> labels = new ArrayList<>();
+        for (int mb : steps) labels.add(eu.kodanetwork.mchost.util.RamBudget.format(mb));
+        KodaVersionWheel.show(this, labels, new HashMap<>(),
+                eu.kodanetwork.mchost.util.RamBudget.format(server.getRamMB()),
                 getString(R.string.import_screen_ram_label), chosen -> {
-                    try {
-                        server.setRamMB(Integer.parseInt(chosen.replaceAll("[^0-9]", "")));
+                    int index = labels.indexOf(chosen);
+                    if (index >= 0 && index < steps.size()) {
+                        server.setRamMB(steps.get(index));
                         updateValues();
-                    } catch (NumberFormatException ignored) {}
+                    }
                 });
     }
 

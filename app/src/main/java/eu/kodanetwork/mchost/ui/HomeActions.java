@@ -22,7 +22,7 @@ final class HomeActions {
         if (more != null) more.setOnClickListener(v -> show(host));
     }
 
-    private static void show(Activity host) {
+    static void show(Activity host) {
         KodaSheet menu = KodaSheet.create(host, host.getString(R.string.website_more));
         online(menu, R.id.btn_support_main, R.string.support, () -> support(host));
         menu.row(host.getString(R.string.website_debug_log), null, false, v -> {

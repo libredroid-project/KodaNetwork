@@ -49,13 +49,20 @@ public class ServerImportInspector {
         public final ServerInstance.Type type;   // null when the name says nothing
         public final String version;             // minecraft version, "" when unknown
         public final String note;                // short hint for the picker
+        /** true when the jar lives under libraries/ or maven/ instead of the server root. */
+        public final boolean nested;
 
         Candidate(File file, ServerInstance.Type type, String version, String note) {
+            this(file, type, version, note, false);
+        }
+
+        Candidate(File file, ServerInstance.Type type, String version, String note, boolean nested) {
             this.file = file;
             this.name = file.getName();
             this.type = type;
             this.version = version == null ? "" : version;
             this.note = note == null ? "" : note;
+            this.nested = nested;
         }
     }
 
@@ -136,7 +143,8 @@ public class ServerImportInspector {
             addForgeJars(in, source);
         }
         File neoLib = new File(dir, "libraries/net/neoforged/neoforge");
-        if (neoLib.isDirectory() && neoLib.isDirectory()) {
+        boolean hasNeoLib = neoLib.isDirectory();
+        if (hasNeoLib) {
             String mc = versionFromNeoForgeLib(neoLib);
             if (!mc.isEmpty()) in.detectedVersion = mc;
         }
@@ -160,16 +168,33 @@ public class ServerImportInspector {
         File eula = new File(dir, "eula.txt");
         if (eula.isFile()) in.eulaAccepted = readProperty(eula, "eula").equalsIgnoreCase("true");
 
+        // a loader jar always beats a vanilla jar, no matter which file the folder lists first
+        in.candidates.sort((a, b) -> {
+            int priority = Integer.compare(typePriority(b.type), typePriority(a.type));
+            if (priority != 0) return priority;
+            if (a.nested != b.nested) return a.nested ? 1 : -1;
+            boolean aUniversal = a.name.toLowerCase().contains("universal");
+            boolean bUniversal = b.name.toLowerCase().contains("universal");
+            if (aUniversal != bUniversal) return aUniversal ? 1 : -1;
+            return a.name.compareToIgnoreCase(b.name);
+        });
+
         // what did we end up with
         Candidate best = in.best();
-        if (best != null) {
-            if (in.detectedType == null && best.type != null) in.detectedType = best.type;
-            if (in.detectedVersion.isEmpty()) in.detectedVersion = best.version;
+        ServerInstance.Type detected = null;
+        if (hasNeoLib) detected = ServerInstance.Type.NEOFORGE;
+        if (in.hasForgeLibraries && typePriority(detected) < typePriority(ServerInstance.Type.FORGE)) {
+            detected = ServerInstance.Type.FORGE;
         }
-        if (in.detectedType == null) {
-            if (in.hasForgeLibraries) in.detectedType = in.pluginCount > 0 ? ServerInstance.Type.PAPER : ServerInstance.Type.FORGE;
-            else if (in.hasFabricLauncher) in.detectedType = ServerInstance.Type.FABRIC;
+        if (in.hasFabricLauncher && typePriority(detected) < typePriority(ServerInstance.Type.FABRIC)) {
+            detected = ServerInstance.Type.FABRIC;
         }
+        for (Candidate c : in.candidates) {
+            if (c.type == null) continue;
+            if (detected == null || typePriority(c.type) > typePriority(detected)) detected = c.type;
+        }
+        in.detectedType = detected;
+        if (best != null && in.detectedVersion.isEmpty()) in.detectedVersion = best.version;
 
         // and what the user should know before jumping in
         if (best == null) {
@@ -192,21 +217,66 @@ public class ServerImportInspector {
 
     /** writes the detection result onto the server, keeping what the user picked. */
     public static void apply(ServerInstance s, Inspection in, Candidate chosen) {
-        Candidate c = chosen != null ? chosen : in.best();
+        ServerInstance.Type current = s.getType();
+        Candidate c = chosen;
+        // a candidate for another flavour must never override the user's software choice
+        if (c != null && current != null && c.type != null && c.type != current) c = null;
+        if (c == null) c = bestForType(in, current);
         if (c != null) {
-            if (c.type != null) s.setType(c.type);
-            if (!c.version.isEmpty()) s.setVersion(c.version);
-            else if (!in.detectedVersion.isEmpty()) s.setVersion(in.detectedVersion);
-            s.setLauncherJar(c.name);
+            if (current == null && c.type != null) s.setType(c.type);
+            if (isBlank(s.getVersion()) && !c.version.isEmpty()) s.setVersion(c.version);
+            if (isBlank(s.getLauncherJar())) s.setLauncherJar(c.name);
             promoteNestedJar(s, c);
-        } else if (in.detectedType != null) {
-            s.setType(in.detectedType);
-            if (!in.detectedVersion.isEmpty()) s.setVersion(in.detectedVersion);
+        } else {
+            if (current == null && in.detectedType != null) s.setType(in.detectedType);
+            if (isBlank(s.getLauncherJar()) && in.best() != null) {
+                Candidate best = in.best();
+                // only an automatic pick when the type is unknown or matches
+                if (s.getType() == null || best.type == null || best.type == s.getType()) {
+                    s.setLauncherJar(best.name);
+                    promoteNestedJar(s, best);
+                }
+            }
+        }
+        if (isBlank(s.getVersion()) && !in.detectedVersion.isEmpty()) s.setVersion(in.detectedVersion);
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
+    }
+
+    /** the best launcher candidate for one software, null when nothing matches it. */
+    public static Candidate bestForType(Inspection in, ServerInstance.Type type) {
+        if (in == null) return null;
+        if (type == null) return in.best();
+        for (Candidate c : in.candidates) {
+            if (c.type == type) return c;
+        }
+        return null;
+    }
+
+    /** higher is more specific: a loader jar beats the plain minecraft_server jar. */
+    public static int typePriority(ServerInstance.Type type) {
+        if (type == null) return -1;
+        switch (type) {
+            case FORGE:
+            case NEOFORGE:
+                return 4;
+            case FABRIC:
+                return 3;
+            case PURPUR:
+                return 2;
+            case PAPER:
+                return 1;
+            case VANILLA:
+                return 0;
+            default:
+                return 0;
         }
     }
 
     /** copies a jar found under maven/ or libraries/ next to server.properties. */
-    private static void promoteNestedJar(ServerInstance s, Candidate c) {
+    public static void promoteNestedJar(ServerInstance s, Candidate c) {
         if (c.file == null || s.getServerDir() == null) return;
         File serverDir = new File(s.getServerDir());
         File target = new File(serverDir, c.name);
@@ -234,8 +304,10 @@ public class ServerImportInspector {
             if (!lower.endsWith(".jar") || lower.contains("installer")
                     || !lower.startsWith("forge-")) continue;
             if (containsCandidate(in, f.getName())) continue;
-            Candidate c = classify(f);
-            if (c != null) in.candidates.add(c);
+            ServerInstance.Type type = typeForJarName(f.getName());
+            if (type == null) continue;
+            in.candidates.add(new Candidate(f, type, versionForJarName(f.getName()),
+                    noteForJarName(f.getName()), true));
         }
     }
 

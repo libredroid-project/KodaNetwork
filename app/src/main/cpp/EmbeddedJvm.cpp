@@ -21,6 +21,7 @@
 #include <dlfcn.h>
 #include <android/log.h>
 #include <pthread.h>
+#include <sched.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <vector>
@@ -194,7 +195,7 @@ Java_eu_kodanetwork_mchost_service_IsolatedJvmService_startEmbeddedJvmNative(
         char jlineFalse[64] = "-Dterminal.jline=false";
         char ansiTrue[64] = "-Dterminal.ansi=true";
 
-        JavaVMOption options[64];
+        JavaVMOption options[192];
         int optCount = 0;
         options[optCount++].optionString = ramStr;
         options[optCount++].optionString = classPath;
@@ -213,6 +214,9 @@ Java_eu_kodanetwork_mchost_service_IsolatedJvmService_startEmbeddedJvmNative(
         options[optCount++].optionString = jnaNoUnpack;
         options[optCount++].optionString = jlineFalse;
         options[optCount++].optionString = ansiTrue;
+        // Forge/NeoForge world confirmation: preselect the answer up front because the
+        // embedded JVM stdin is not readable for the interactive /fml confirm prompt
+        options[optCount++].optionString = (char*)"-Dfml.queryResult=confirm";
         options[optCount++].optionString = (char*)"-Xss2M";
         
         options[optCount].optionString = (char*)"exit";
@@ -259,7 +263,7 @@ Java_eu_kodanetwork_mchost_service_IsolatedJvmService_startEmbeddedJvmNative(
 
         // Add them to options array
         for (const auto& arg : extraJvmArgs) {
-            if (optCount < 128) {
+            if (optCount < 190) {
                 options[optCount++].optionString = (char*)arg.c_str();
             }
         }
@@ -413,3 +417,29 @@ Java_eu_kodanetwork_mchost_service_IsolatedJvmService_startEmbeddedJvmNative(
 
     return 0;
 }
+
+/**
+ * Ultra Performance Mode: narrows the CPU affinity of a process (all its threads) to
+ * the given core bitmask. Works for our own app and child processes, no shell involved.
+ */
+extern "C" JNIEXPORT jint JNICALL
+Java_eu_kodanetwork_mchost_util_PerformanceBoost_nativeSetAffinity(
+        JNIEnv* env,
+        jclass clazz,
+        jint pid,
+        jlong mask) {
+    (void) env;
+    (void) clazz;
+    if (pid <= 0 || mask == 0) return -1;
+    cpu_set_t set;
+    CPU_ZERO(&set);
+    for (int i = 0; i < CPU_SETSIZE && i < 64; i++) {
+        if (((mask >> i) & 1LL) != 0) CPU_SET(i, &set);
+    }
+    if (sched_setaffinity((pid_t) pid, sizeof(set), &set) != 0) {
+        LOGI("sched_setaffinity failed for pid %d: %s", (int) pid, strerror(errno));
+        return -1;
+    }
+    return 0;
+}
+

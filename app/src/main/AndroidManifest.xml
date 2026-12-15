@@ -32,6 +32,7 @@
     <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
@@ -84,6 +85,10 @@
             android:theme="@style/Theme.KodaNetwork.Translucent"
             />
         <activity android:name=".ui.ScreensaverActivity" />
+        <activity android:name=".ui.OriginExitActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.KodaNetwork.Translucent" />
         <activity android:name="eu.kodanetwork.mchost.cluster.ClusterActivity" android:exported="false"/>
         <activity android:name=".ui.PersonalChatActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />

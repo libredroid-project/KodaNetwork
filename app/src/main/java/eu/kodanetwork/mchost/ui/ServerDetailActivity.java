@@ -75,6 +75,12 @@ import eu.kodanetwork.mchost.util.JavaFinder;
 
 public class ServerDetailActivity extends AppCompatActivity implements OnlineFeatures.Listener {
 
+    @Override
+    public void finish() {
+        if (OriginTransition.beginExit(this)) return;
+        super.finish();
+    }
+
     private ServerInstance server;
     private ServerRepo repo;
     private KodaServerService svc;
@@ -100,7 +106,8 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
     // dashboard
     private TextView tvBadge, tvUptime, tvPlayers, tvJoinAddr, tvRamInfo, tvVerInfo, tvJavaInfo, tvBedrockPortDash;
-    private MaterialButton btnStart, btnStop, btnRestart;
+    private TextView btnStart, btnStop, btnRestart;
+    private android.widget.ProgressBar startSpin, stopSpin, restartSpin;
     private android.view.View btnKill;
     private View dlProgress;
     private View dot;
@@ -403,7 +410,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         if (getIntent().getBooleanExtra("auto_setup", false) && OnlineFeatures.available(this)) {
             getIntent().removeExtra("auto_setup");
             if (layoutFullLoading != null) {
-                layoutFullLoading.setVisibility(View.VISIBLE);
+                showFullLoading();
                 layoutFullLoading.setAlpha(1f);
                 if (bootSteps != null) bootSteps.reset();
                 com.airbnb.lottie.LottieAnimationView boot = findViewById(R.id.lottie_full_loading);
@@ -481,6 +488,15 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         btnStart   = findViewById(R.id.btn_start);
         btnStop    = findViewById(R.id.btn_stop);
         btnRestart = findViewById(R.id.btn_restart);
+        startSpin  = findViewById(R.id.pb_start_spin);
+        stopSpin   = findViewById(R.id.pb_stop_spin);
+        restartSpin = findViewById(R.id.pb_restart_spin);
+        if (btnStart != null) btnStart.setTag(R.id.tag_themed, "BLOCKED");
+        if (btnStop != null) btnStop.setTag(R.id.tag_themed, "BLOCKED");
+        if (btnRestart != null) btnRestart.setTag(R.id.tag_themed, "BLOCKED");
+        if (startSpin != null) startSpin.setTag(R.id.tag_themed, "BLOCKED");
+        if (stopSpin != null) stopSpin.setTag(R.id.tag_themed, "BLOCKED");
+        if (restartSpin != null) restartSpin.setTag(R.id.tag_themed, "BLOCKED");
         btnKill    = findViewById(R.id.btn_kill);
         dlProgress = findViewById(R.id.dl_progress);
         dot = findViewById(R.id.dot);
@@ -1722,6 +1738,8 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
     private void setupDashButtons() {
         if (btnStart != null) btnStart.setOnClickListener(v -> {
+            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
+            pulseDashButton(v);
             eu.kodanetwork.mchost.util.AppLogger.log("UI", "START android.widget.Button clicked for server: " + server.getName());
             File serverDir = new File(server.getServerDir());
             if (!serverDir.exists()) {
@@ -1748,8 +1766,18 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                 checkQueueAndStart();
             }
         });
-        if (btnStop != null) btnStop.setOnClickListener(v -> sendAction(KodaServerService.ACTION_STOP));
-        if (btnRestart != null) btnRestart.setOnClickListener(v -> sendAction(KodaServerService.ACTION_RESTART));
+        if (btnStop != null) btnStop.setOnClickListener(v -> {
+            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
+            pulseDashButton(v);
+            if (stopSpin != null) setDashLoading(btnStop, stopSpin, true, 0xFFF87171);
+            sendAction(KodaServerService.ACTION_STOP);
+        });
+        if (btnRestart != null) btnRestart.setOnClickListener(v -> {
+            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
+            pulseDashButton(v);
+            if (restartSpin != null) setDashLoading(btnRestart, restartSpin, true, 0xFFA1A1AA);
+            sendAction(KodaServerService.ACTION_RESTART);
+        });
         if (btnKill != null) btnKill.setOnClickListener(v ->
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.sd_dialog_force_kill_title))
@@ -1757,6 +1785,16 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                 .setPositiveButton("Kill", (d, w) -> sendAction(KodaServerService.ACTION_KILL))
                 .setNegativeButton("Abbrechen", null)
                 .show());
+    }
+
+    private void pulseDashButton(View view) {
+        view.animate().cancel();
+        view.animate().scaleX(0.9f).scaleY(0.9f).setDuration(70)
+                .withEndAction(() -> view.animate().scaleX(1f).scaleY(1f)
+                        .setDuration(200)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f))
+                        .start())
+                .start();
     }
 
     private void checkEulaAndStart() {
@@ -1797,6 +1835,42 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
 
 
+    /** the loading panel rises from the bottom over a soft scrim instead of taking over the screen. */
+    private void showFullLoading() {
+        if (layoutFullLoading == null) return;
+        View panel = findViewById(R.id.full_loading_panel);
+        View scrim = findViewById(R.id.full_loading_scrim);
+        boolean wasVisible = layoutFullLoading.getVisibility() == View.VISIBLE;
+        if (wasVisible) return;
+        layoutFullLoading.animate().cancel();
+        layoutFullLoading.setVisibility(View.VISIBLE);
+        layoutFullLoading.setAlpha(1f);
+        float d = getResources().getDisplayMetrics().density;
+        if (panel != null) {
+            panel.animate().cancel();
+            int screenH = getResources().getDisplayMetrics().heightPixels;
+            panel.setTranslationY(screenH);
+            panel.post(() -> panel.animate()
+                    .translationY(0f)
+                    .setDuration(420L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
+                    .start());
+            if (scrim != null) {
+                scrim.animate().cancel();
+                scrim.setAlpha(0f);
+                scrim.animate().alpha(1f).setDuration(260L).start();
+            }
+        } else {
+            // other detail layouts with the same overlay id still get a bottom slide
+            layoutFullLoading.setTranslationY(140f * d);
+            layoutFullLoading.setAlpha(0.55f);
+            layoutFullLoading.animate().translationY(0f).alpha(1f)
+                    .setDuration(320L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f))
+                    .start();
+        }
+    }
+
     private void startServer() {
         if (!bound || svc == null) return;
         
@@ -1808,7 +1882,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         
         // and show the loading screen while it boots
         if (layoutFullLoading != null) {
-            layoutFullLoading.setVisibility(View.VISIBLE);
+            showFullLoading();
             if (bootSteps != null) bootSteps.reset();
         }
     }
@@ -1907,7 +1981,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         }
         isWaitingInQueue = true;
         if (layoutFullLoading != null) {
-            layoutFullLoading.setVisibility(View.VISIBLE);
+            showFullLoading();
             if (tvFullLoadingMsg != null) tvFullLoadingMsg.setText(getString(R.string.queue_checking));
         }
 
@@ -1962,9 +2036,19 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
     private void autoStartAll() {
         if (btnStart != null) btnStart.setEnabled(false);
+        // RAM / ultra checks run before any state is persisted, so a refused start
+        // never leaves the server stuck in SETTING_UP
+        if (!eu.kodanetwork.mchost.security.PraetorSystem.checkRamForStart(this, server)) {
+            if (layoutFullLoading != null) layoutFullLoading.setVisibility(View.GONE);
+            if (btnStart != null) btnStart.setEnabled(true);
+            server.state = ServerInstance.State.OFFLINE;
+            repo.update(server);
+            updateDash();
+            return;
+        }
         if (server.state == ServerInstance.State.OFFLINE || server.state == ServerInstance.State.SETTING_UP) {
             if (layoutFullLoading != null) {
-                layoutFullLoading.setVisibility(View.VISIBLE);
+                showFullLoading();
                 if (tvFullLoadingMsg != null) tvFullLoadingMsg.setText(getString(R.string.sd_auto_setup_running));
             }
             server.state = ServerInstance.State.SETTING_UP;
@@ -2005,6 +2089,13 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                             server.state = ServerInstance.State.STARTING;
                             eu.kodanetwork.mchost.model.ServerRepo.get(ServerDetailActivity.this).update(server);
                             sendAction(KodaServerService.ACTION_START);
+                        } else {
+                            // refused by the warning sheet: clear the pending setup state
+                            server.state = ServerInstance.State.OFFLINE;
+                            eu.kodanetwork.mchost.model.ServerRepo.get(ServerDetailActivity.this).update(server);
+                            if (layoutFullLoading != null) layoutFullLoading.setVisibility(View.GONE);
+                            if (btnStart != null) btnStart.setEnabled(true);
+                            updateDash();
                         }
                     });
                 }
@@ -2130,6 +2221,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
     private void updateDash() {
         maybeOfferDomainSwitch();
+        if (ultraCard != null) updateUltraStatus(ultraCard);
         ServerInstance.State st = server.state;
         boolean bannedNow = isServerBannedCached();
         String label;
@@ -2262,10 +2354,15 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         }
         
         boolean updating = server.isUpdating();
-        if (btnStart != null) btnStart.setEnabled(!running && st != ServerInstance.State.INSTALLING && !restarting && !settingUp && !hibernated && !updating);
-        if (btnStop != null) btnStop.setEnabled(running && !updating);
-        if (btnRestart != null) btnRestart.setEnabled(running && !updating);
+        boolean stopping = st == ServerInstance.State.STOPPING;
+        boolean startEnabled = !running && !stopping && st != ServerInstance.State.INSTALLING && !restarting && !settingUp && !hibernated && !updating;
+        boolean stopEnabled = running && !updating;
+        boolean restartEnabled = running && !stopping && !updating;
+        if (btnStart != null) btnStart.setEnabled(startEnabled);
+        if (btnStop != null) btnStop.setEnabled(stopEnabled);
+        if (btnRestart != null) btnRestart.setEnabled(restartEnabled);
         if (btnKill != null) btnKill.setEnabled((running || restarting) && !updating);
+        bindDashboardPillButtons(st, updating, startEnabled, stopEnabled, restartEnabled);
         
         android.widget.TextView tvHibernateTitle = findViewById(R.id.tv_hibernate_title);
         if (tvHibernateTitle != null) {
@@ -2299,6 +2396,41 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         }
 
         updateCrashBanner(st);
+    }
+
+    /** same website pill motion for the classic dashboard: stateList bounce + spinner. */
+    private void bindDashboardPillButtons(ServerInstance.State st, boolean updating,
+                                          boolean startEnabled, boolean stopEnabled, boolean restartEnabled) {
+        if (btnStart == null || startSpin == null) return;
+        boolean starting = st == ServerInstance.State.STARTING
+                || st == ServerInstance.State.INSTALLING
+                || st == ServerInstance.State.SETTING_UP;
+        boolean restarting = st == ServerInstance.State.RESTARTING;
+        boolean stopping = st == ServerInstance.State.STOPPING;
+        btnStart.setText(getString(st == ServerInstance.State.HIBERNATED ? R.string.wake_up : R.string.start));
+        if (btnStop != null) btnStop.setText(getString(R.string.stop));
+        if (btnRestart != null) btnRestart.setText(getString(R.string.restart));
+
+        setDashPillEnabled(btnStart, startEnabled);
+        setDashPillEnabled(btnStop, stopEnabled);
+        setDashPillEnabled(btnRestart, restartEnabled);
+
+        setDashLoading(btnStart, startSpin, starting, 0xFFFFFFFF);
+        setDashLoading(btnStop, stopSpin, stopping, 0xFFF87171);
+        setDashLoading(btnRestart, restartSpin, restarting, 0xFFA1A1AA);
+    }
+
+    private void setDashPillEnabled(TextView label, boolean enabled) {
+        if (label == null) return;
+        label.setEnabled(enabled);
+        label.setAlpha(enabled ? 1f : 0.45f);
+    }
+
+    private void setDashLoading(TextView label, android.widget.ProgressBar spinner,
+                                boolean loading, int normalColor) {
+        if (label == null) return;
+        label.setTextColor(loading ? 0x00000000 : normalColor);
+        if (spinner != null) spinner.setVisibility(loading ? View.VISIBLE : View.GONE);
     }
 
     private void updateCrashBanner(ServerInstance.State st) {
@@ -4592,6 +4724,183 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
     }
 
+    private eu.kodanetwork.mchost.ui.widget.UltraModeCard ultraCard;
+
+    /** device-aware RAM slider: stops up to the real device ceiling, live details and warnings. */
+    private void setupRamSettings() {
+        android.widget.SeekBar seekRam = findViewById(R.id.seek_settings_ram);
+        TextView tvSettingsRam = findViewById(R.id.tv_settings_ram);
+        TextView tvDetails = findViewById(R.id.tv_settings_ram_details);
+        TextView tvWarning = findViewById(R.id.tv_settings_ram_warning);
+        if (seekRam == null || tvSettingsRam == null) return;
+        final java.util.List<Integer> steps = eu.kodanetwork.mchost.util.RamBudget.stepsMb(
+                this, server.getId(), server.getRamMB(), server.isUltraPerformance());
+        int currentMb = server.getRamMB();
+        int targetIndex = 0;
+        for (int i = 0; i < steps.size(); i++) {
+            if (steps.get(i) <= currentMb) targetIndex = i;
+        }
+        seekRam.setMax(Math.max(0, steps.size() - 1));
+        seekRam.setProgress(targetIndex);
+        updateRamSettingsViews(currentMb, tvSettingsRam, tvDetails, tvWarning);
+        seekRam.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar sb, int p, boolean fromUser) {
+                if (!fromUser || p < 0 || p >= steps.size()) return;
+                int mb = steps.get(p);
+                server.setRamMB(mb);
+                repo.update(server);
+                updateRamSettingsViews(mb, tvSettingsRam, tvDetails, tvWarning);
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {}
+        });
+    }
+
+    private void updateRamSettingsViews(int mb, TextView tvValue, TextView tvDetails, TextView tvWarning) {
+        boolean ultra = server.isUltraPerformance();
+        long total = eu.kodanetwork.mchost.util.RamBudget.totalMb(this);
+        long ceiling = eu.kodanetwork.mchost.util.RamBudget.maxSelectableMb(this, server.getId(), ultra);
+        int level = eu.kodanetwork.mchost.util.RamBudget.level(this, mb, server.getId(), ultra);
+        tvValue.setText(eu.kodanetwork.mchost.util.RamBudget.format(mb));
+        tvValue.setTextColor(level >= 2 ? 0xFFFF6B6B : level == 1 ? 0xFFFFCC00 : 0xFFFF6B00);
+        if (tvDetails != null) {
+            tvDetails.setText(getString(R.string.ram_details_with_max,
+                    eu.kodanetwork.mchost.util.RamBudget.formatLong(total),
+                    eu.kodanetwork.mchost.util.RamBudget.percent(this, mb),
+                    eu.kodanetwork.mchost.util.RamBudget.formatLong(
+                            eu.kodanetwork.mchost.util.RamBudget.availMb(this)),
+                    eu.kodanetwork.mchost.util.RamBudget.formatLong(ceiling)));
+        }
+        if (tvWarning != null) {
+            String warning = null;
+            if (mb > ceiling) {
+                warning = getString(R.string.ram_warning_over,
+                        eu.kodanetwork.mchost.util.RamBudget.formatLong(ceiling));
+            } else if (level >= 2) {
+                warning = getString(R.string.ram_warning_critical);
+            } else if (level >= 1) {
+                warning = getString(R.string.ram_warning_high);
+            }
+            if (warning == null) {
+                tvWarning.setVisibility(android.view.View.GONE);
+            } else {
+                tvWarning.setText(warning);
+                tvWarning.setTextColor(level >= 2 ? 0xFFFF6B6B : 0xFFFFCC00);
+                tvWarning.setVisibility(android.view.View.VISIBLE);
+            }
+        }
+    }
+
+    /** Ultra Performance Mode: custom aurora card, warning sheet, burst animation, battery prompt. */
+    private void setupUltraSettings() {
+        ultraCard = findViewById(R.id.card_settings_ultra);
+        if (ultraCard == null) return;
+        ultraCard.setListener(enabled -> {
+            if (enabled) {
+                playUltraExplosion();
+            } else {
+                applyUltraEnabled(false);
+            }
+        });
+        ultraCard.setActive(server.isUltraPerformance());
+        ultraCard.setRunning(server.isRunning());
+        updateUltraStatus(ultraCard);
+    }
+
+    /** full screen explosion: light tunnel + fast stroke text + extreme haptics, then enable ultra. */
+    private void playUltraExplosion() {
+        if (ultraCard == null) {
+            applyUltraEnabled(true, true);
+            return;
+        }
+        android.graphics.Rect rect = new android.graphics.Rect();
+        ultraCard.getThrottleButtonScreenRect(rect);
+        String title = getString(R.string.ultra_card_title);
+        eu.kodanetwork.mchost.ui.widget.UltraExplosionOverlay.show(this, rect, title, () -> {
+            if (isFinishing() || isDestroyed()) return;
+            applyUltraEnabled(true, true);
+        });
+    }
+
+    private void applyUltraEnabled(boolean enabled) {
+        applyUltraEnabled(enabled, false);
+    }
+
+    private void applyUltraEnabled(boolean enabled, boolean afterExplosion) {
+        if (server.isUltraPerformance() == enabled) {
+            updateUltraStatus(ultraCard);
+            return;
+        }
+        if (!afterExplosion) {
+            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, enabled ? 90 : 40);
+        }
+        server.setUltraPerformance(enabled);
+        repo.update(server);
+        if (ultraCard != null) {
+            ultraCard.setActive(enabled);
+            if (!afterExplosion) {
+                if (enabled) ultraCard.playActivation(); else ultraCard.playDeactivation();
+            }
+        }
+        updateUltraStatus(ultraCard);
+        setupRamSettings();
+        if (enabled) {
+            if (!afterExplosion) {
+                Toast.makeText(this, R.string.ultra_warning_arming, Toast.LENGTH_SHORT).show();
+            }
+            h.postDelayed(this::askBatteryExemptionForUltra, afterExplosion ? 900 : 1300);
+        }
+        if (server.isRunning()) {
+            try {
+                Intent u = new Intent(this, eu.kodanetwork.mchost.service.KodaServerService.class);
+                u.setAction(eu.kodanetwork.mchost.service.KodaServerService.ACTION_ULTRA_REFRESH);
+                u.putExtra(eu.kodanetwork.mchost.service.KodaServerService.EXTRA_ID, server.getId());
+                startService(u);
+            } catch (Exception ignored) {
+            }
+        }
+        updateDash();
+    }
+
+    private void updateUltraStatus(eu.kodanetwork.mchost.ui.widget.UltraModeCard card) {
+        if (card == null) return;
+        if (!server.isUltraPerformance()) {
+            card.setRunning(server.isRunning());
+            card.setActive(false);
+            card.setBody(getString(R.string.ultra_performance_desc), 0xFFC9CBD8);
+            return;
+        }
+        String maxRam = eu.kodanetwork.mchost.util.RamBudget.formatLong(
+                eu.kodanetwork.mchost.util.RamBudget.absoluteMaxMb(this, true));
+        String text = getString(R.string.ultra_status_on, maxRam);
+        if (server.isRunning()) text = text + "\n" + getString(R.string.ultra_status_restart);
+        card.setRunning(server.isRunning());
+        card.setActive(true);
+        card.setBody(text, 0xFFD6FFD0);
+    }
+
+    private void askBatteryExemptionForUltra() {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm != null && pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.ultra_battery_title)
+                    .setMessage(R.string.ultra_battery_message)
+                    .setPositiveButton(R.string.ultra_battery_open, (d, w) -> {
+                        try {
+                            Intent intent = new Intent(
+                                    android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                            intent.setData(android.net.Uri.parse("package:" + getPackageName()));
+                            startActivity(intent);
+                        } catch (Exception ignored) {
+                        }
+                    })
+                    .setNegativeButton(R.string.sd_action_cancel, null)
+                    .show();
+        } catch (Exception ignored) {
+        }
+    }
+
     private void setupSettings() {
         updateSettingsSummary();
         // java runtime selector (per server; auto = Fabric 21, everything else 25)
@@ -4656,33 +4965,9 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
             });
         }
         
-        // RAM slider
-        android.widget.SeekBar seekRam = findViewById(R.id.seek_settings_ram);
-        TextView tvSettingsRam = findViewById(R.id.tv_settings_ram);
-        if (seekRam != null && tvSettingsRam != null) {
-            final int[] RAM_STEPS = { 1024, 1536, 2048, 2560, 3072, 4096, 5120, 6144, 8192 };
-            int currentMb = server.getRamMB();
-            int targetIndex = 0;
-            for (int i = 0; i < RAM_STEPS.length; i++) {
-                if (RAM_STEPS[i] <= currentMb) targetIndex = i;
-            }
-            seekRam.setMax(RAM_STEPS.length - 1);
-            seekRam.setProgress(targetIndex);
-            tvSettingsRam.setText(currentMb >= 1024 ? (currentMb / 1024) + "GB" : currentMb + "MB");
-            
-            seekRam.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-                @Override public void onProgressChanged(android.widget.SeekBar sb, int p, boolean fromUser) {
-                    if (fromUser) {
-                        int mb = RAM_STEPS[p];
-                        tvSettingsRam.setText(mb >= 1024 ? (mb / 1024) + "GB" : mb + "MB");
-                        server.setRamMB(mb);
-                        repo.update(server);
-                    }
-                }
-                @Override public void onStartTrackingTouch(android.widget.SeekBar sb) {}
-                @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {}
-            });
-        }
+        // RAM slider (device-aware ceiling, warnings) and Ultra Performance Mode
+        setupRamSettings();
+        setupUltraSettings();
 
         btnDlJar.setOnClickListener(v -> downloadJar());
         btnTermuxSetup.setVisibility(android.view.View.GONE);
@@ -8163,7 +8448,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         tabs.selectTab(tabs.getTabAt(1)); // show the console
         
         if (layoutFullLoading != null) {
-            layoutFullLoading.setVisibility(View.VISIBLE);
+            showFullLoading();
             if (tvFullLoadingMsg != null) tvFullLoadingMsg.setText(getString(R.string.dl_downloading, "0", "0"));
         }
 
@@ -10345,11 +10630,9 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
      */
     private void showFilesRecoveryDialog() {
         if (!OnlineFeatures.available(this)) return;
-        android.app.Dialog dialog = new android.app.Dialog(this);
-        dialog.setContentView(R.layout.activity_praetor_warning);
-        eu.kodanetwork.mchost.util.DialogLandFix.apply(dialog);
-        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-        dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        eu.kodanetwork.mchost.util.PraetorSheet.Shell sheetShell =
+                eu.kodanetwork.mchost.util.PraetorSheet.create(this, R.layout.activity_praetor_warning);
+        android.app.Dialog dialog = sheetShell.sheet;
         dialog.setCancelable(true);
 
         TextView tvTitle = dialog.findViewById(R.id.tv_praetor_title);
@@ -10394,7 +10677,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
             deleteCloudEntryAndClose();
         });
         btnCancel.setOnClickListener(v -> dialog.dismiss());
-        dialog.show();
+        eu.kodanetwork.mchost.util.PraetorSheet.show(this, sheetShell);
     }
 
     private static final int REQ_FILES_RECOVERY_ZIP = 9107;

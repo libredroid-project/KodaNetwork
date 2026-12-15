@@ -14,6 +14,15 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
+// one shared dashboard core for all four loaders, see ../shared
+sourceSets {
+    main {
+        java {
+            srcDir '../shared/src/main/java'
+        }
+    }
+}
+
 minecraft {
     mappings channel: 'official', version: '1.20.1'
 }
@@ -31,6 +40,11 @@ processResources {
     inputs.property 'version', project.version
     filesMatching('META-INF/mods.toml') {
         expand 'version': project.version
+    }
+    // the same web dashboard the Paper plugin serves
+    from('../../KodaDash/src/main/resources/webui') {
+        into 'webui'
+        exclude '.mimosa/**'
     }
 }
 

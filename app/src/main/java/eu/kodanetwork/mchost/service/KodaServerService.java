@@ -86,9 +86,16 @@ public class KodaServerService extends Service {
     public static final String ACTION_RESTART = "RESTART";
     public static final String ACTION_KILL    = "KILL";
     public static final String ACTION_INSTALL_PLUGIN_FLOW = "INSTALL_PLUGIN_FLOW";
+    /** re-applies or drops Ultra Performance Mode right after the switch is toggled. */
+    public static final String ACTION_ULTRA_REFRESH = "ULTRA_REFRESH";
 
     private final IBinder binder = new LocalBinder();
     private final Map<String, RT> runtimes = new java.util.concurrent.ConcurrentHashMap<>();
+    /** pids whose affinity was narrowed by Ultra Performance Mode, for restoring later. */
+    private final Map<String, Integer> ultraPids = new java.util.concurrent.ConcurrentHashMap<>();
+    /** last time the fml confirmation prompt was answered for a server. */
+    private final Map<String, Long> fmlConfirmAt = new java.util.concurrent.ConcurrentHashMap<>();
+    private android.net.wifi.WifiManager.WifiLock wifiLock;
     private final Map<String, Integer> setupPhase = new HashMap<>();
     private final ExecutorService exec = Executors.newCachedThreadPool();
     private final java.util.concurrent.ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
@@ -272,6 +279,24 @@ public class KodaServerService extends Service {
         scheduler.scheduleAtFixedRate(this::pollNewRemoteServers, 15, 15, java.util.concurrent.TimeUnit.SECONDS);
         
         scheduler.scheduleAtFixedRate(this::pingAppStatus, 15, 15, java.util.concurrent.TimeUnit.SECONDS);
+
+        // a fresh service process has no runtimes yet, so leftover STARTING/SETTING_UP
+        // state from a previous (killed) process is stale. an ACTION_START arriving next
+        // sets the state again on its own.
+        try {
+            for (ServerInstance srv : ServerRepo.get(this).all()) {
+                if ((srv.state == ServerInstance.State.STARTING
+                        || srv.state == ServerInstance.State.SETTING_UP
+                        || srv.state == ServerInstance.State.STOPPING
+                        || srv.state == ServerInstance.State.RESTARTING)
+                        && !runtimes.containsKey(srv.getId())
+                        && !setupPhase.containsKey(srv.getId())) {
+                    srv.state = ServerInstance.State.OFFLINE;
+                    ServerRepo.get(this).update(srv);
+                }
+            }
+        } catch (Exception ignored) {
+        }
 
         // network budget: meter app traffic every 5s and enforce the per-server rules.
         // an acted rule rearms once it is no longer violated, when the user moved
@@ -728,6 +753,8 @@ public class KodaServerService extends Service {
                     });
                 } else if (ACTION_INSTALL_PLUGIN_FLOW.equals(action)) {
                     startPluginInstallFlow(srv);
+                } else if (ACTION_ULTRA_REFRESH.equals(action)) {
+                    exec.submit(() -> syncUltraBoost(id, srv));
                 } else {
                     exec.submit(() -> startServer(srv));
                 }
@@ -755,6 +782,16 @@ public class KodaServerService extends Service {
         // safety net: while the tunnel server is overloaded nothing new starts
         if (hasInternet() && eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("infra_overload", false)) {
             log(srv.getId(), getString(R.string.con_not_starting_overloaded));
+            return;
+        }
+        String ultraBlock = ultraStartBlockReason(srv);
+        if (ultraBlock != null) {
+            log(srv.getId(), ultraBlock);
+            if (srv.state != ServerInstance.State.OFFLINE) {
+                setState(srv, ServerInstance.State.OFFLINE);
+                ServerRepo.get(this).update(srv);
+            }
+            mainHandler.post(() -> android.widget.Toast.makeText(this, ultraBlock, android.widget.Toast.LENGTH_LONG).show());
             return;
         }
         // mods with desktop-only native libraries crash while loading the world, so the
@@ -903,6 +940,7 @@ public class KodaServerService extends Service {
         
         File dir = new File(srv.getServerDir());
         if (!dir.exists()) dir.mkdirs();
+        repairMisdetectedType(srv, dir);
 
         if (srv.getType() == ServerInstance.Type.PAPER && hasInternet()) {
             String version = srv.getVersion();
@@ -1157,6 +1195,42 @@ public class KodaServerService extends Service {
                 setState(srv, ServerInstance.State.OFFLINE);
             }
         });
+    }
+
+    /**
+     * An old import scan could save a Forge/Fabric/Paper folder as vanilla (a 1.12.2 folder
+     * holds minecraft_server.jar next to the forge jar). Repairs that once on start, the
+     * software and launcher are kept if they already fit.
+     */
+    private void repairMisdetectedType(ServerInstance srv, File dir) {
+        if (srv.getType() != ServerInstance.Type.VANILLA) return;
+        try {
+            eu.kodanetwork.mchost.util.ServerImportInspector.Inspection ins =
+                    eu.kodanetwork.mchost.util.ServerImportInspector.inspect(dir);
+            ServerInstance.Type detected = ins.detectedType;
+            if (detected == null || detected == ServerInstance.Type.VANILLA) return;
+            if (detected == ServerInstance.Type.MARIADB || detected == ServerInstance.Type.REDIS
+                    || detected == ServerInstance.Type.MONGODB || detected == ServerInstance.Type.POSTGRESQL) return;
+            // only strong signals count: loader libraries or a matching loader jar
+            boolean strong = ins.hasForgeLibraries || ins.hasFabricLauncher;
+            if (!strong && eu.kodanetwork.mchost.util.ServerImportInspector.bestForType(ins, detected) == null) {
+                return;
+            }
+            srv.setType(detected);
+            String launcher = srv.getLauncherJar();
+            if (!launcher.isEmpty()
+                    && eu.kodanetwork.mchost.util.ServerImportInspector.typeForJarName(launcher) != detected) {
+                srv.setLauncherJar("");
+            }
+            eu.kodanetwork.mchost.util.ServerImportInspector.apply(srv, ins, null);
+            ServerRepo.get(this).update(srv);
+            Log.i(TAG, "Repaired software for " + srv.getId() + ": VANILLA -> " + detected);
+            String repairedVersion = srv.getVersion();
+            log(srv.getId(), "Import had the wrong software, using " + detected
+                    + (repairedVersion == null || repairedVersion.isEmpty() ? "" : " " + repairedVersion));
+        } catch (Exception e) {
+            Log.w(TAG, "Could not repair server software for " + srv.getId(), e);
+        }
     }
 
     private File findServerJar(ServerInstance srv, File dir) {
@@ -1776,7 +1850,7 @@ public class KodaServerService extends Service {
                     
 
                     
-                    int result = jvmSvc[0].startJvm(libJvm.getAbsolutePath(), launchJar.getAbsolutePath(), srv.getRamMB(), mainClassName, logFile.getParent());
+                    int result = jvmSvc[0].startJvm(libJvm.getAbsolutePath(), launchJar.getAbsolutePath(), srv.getRamMB(), mainClassName, logFile.getParent(), srv.isUltraPerformance());
                     log(id, getString(R.string.con_jvm_engine_exited, result));
                     
                     try { if (rt.dummyWriter != null) rt.dummyWriter.close(); } catch (Exception ignored) {}
@@ -2081,7 +2155,7 @@ public class KodaServerService extends Service {
                 String aikarNative = "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=100 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true";
                 String netherNetArgs = netherNetJvmArgs(srv, id);
                 String baseCmd = javaBin.getAbsolutePath() + 
-                    " -Djava.awt.headless=true -Djava.io.tmpdir=\"" + dp + "/tmp\" -DPaper.IgnoreJavaVersion=true -Xmx" + srv.getRamMB() + "M -Xms" + srv.getRamMB() + "M " + aikarNative + " " +
+                    " -Djava.awt.headless=true -Djava.io.tmpdir=\"" + dp + "/tmp\" -DPaper.IgnoreJavaVersion=true -Dfml.queryResult=confirm -Xmx" + srv.getRamMB() + "M -Xms" + srv.getRamMB() + "M " + aikarNative + " " +
                     "-Dorg.jline.terminal.dumb.color=true -Dpaper.console.color=true " + netherNetArgs;
                     
                 if (srv.getType() == ServerInstance.Type.FORGE || srv.getType() == ServerInstance.Type.NEOFORGE) {
@@ -2090,7 +2164,7 @@ public class KodaServerService extends Service {
                               "  " + javaBin.getAbsolutePath() + " -Djava.awt.headless=true -jar \"" + jar.getAbsolutePath() + "\" --installServer\n" +
                               "fi\n" +
                               "if [ -f \"run.sh\" ]; then\n" +
-                              "  echo \"-Djava.awt.headless=true -Djava.io.tmpdir=" + dp + "/tmp -Dorg.jline.terminal.dumb.color=true -Xmx" + srv.getRamMB() + "M -Xms" + srv.getRamMB() + "M " + aikarNative + " " + netherNetArgs + "\" > user_jvm_args.txt\n" +
+                              "  echo \"-Djava.awt.headless=true -Djava.io.tmpdir=" + dp + "/tmp -Dfml.queryResult=confirm -Dorg.jline.terminal.dumb.color=true -Xmx" + srv.getRamMB() + "M -Xms" + srv.getRamMB() + "M " + aikarNative + " " + netherNetArgs + "\" > user_jvm_args.txt\n" +
                               "  tail -f " + inFifo + " | sh -c 'echo $$ > server.pid; exec sh run.sh nogui' &\n" +
                               "  wait\n" +
                               "else\n" +
@@ -2282,7 +2356,7 @@ public class KodaServerService extends Service {
         if (srv.getType() == ServerInstance.Type.FABRIC) {
             extraArgs = "-Djna.nosys=true -Djna.nounpack=true -Dterminal.jline=false -Dterminal.ansi=true ";
         }
-        script += "tail -f " + inFifo + " | java " + extraArgs + "-DPaper.IgnoreJavaVersion=true -Dkoda.dir=\"" + dp + "\" -Xmx" + srv.getRamMB() + "M -Xms" + srv.getRamMB() + "M " + aikar + " -jar \"" + jar.getAbsolutePath() + "\" nogui > server.log 2>&1 &\n";
+        script += "tail -f " + inFifo + " | java " + extraArgs + "-Dfml.queryResult=confirm -DPaper.IgnoreJavaVersion=true -Dkoda.dir=\"" + dp + "\" -Xmx" + srv.getRamMB() + "M -Xms" + srv.getRamMB() + "M " + aikar + " -jar \"" + jar.getAbsolutePath() + "\" nogui > server.log 2>&1 &\n";
         script += "echo $! > server.pid\n";
         script += "wait $!\n";
             
@@ -2307,11 +2381,13 @@ public class KodaServerService extends Service {
     }
 
     private void startPeriodicTasks(String id, ServerInstance srv) {
+        if (srv.isUltraPerformance()) syncUltraBoost(id, srv);
         exec.submit(() -> {
             while (runtimes.containsKey(id)) {
                 sleep(10000);
                 updateStatsLocally(id, srv);
                 ensureTunnelAlive(id, srv);
+                if (srv.isUltraPerformance() || ultraPids.containsKey(id)) syncUltraBoost(id, srv);
             }
         });
         // RAM and TPS are the numbers the cards animate; polling them every 2 s keeps
@@ -2322,6 +2398,115 @@ public class KodaServerService extends Service {
                 updateRamUsage(id, srv);
             }
         });
+    }
+
+    /** pid of a running server: the isolated JVM process or the native child process. */
+    private int runningServerPid(String id) {
+        RT rt = runtimes.get(id);
+        if (rt == null) return -1;
+        if (rt.jvmService != null) {
+            try {
+                int pid = rt.jvmService.getPid();
+                if (pid > 0) return pid;
+            } catch (Exception ignored) {
+            }
+        }
+        if (rt.proc != null) {
+            try {
+                return getPid(rt.proc);
+            } catch (Exception ignored) {
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Ultra Performance Mode for one server: pin the JVM to the fast cores when the
+     * phone has little cores, hold the high performance Wi-Fi lock and keep the wake
+     * lock. Called at start, every ten seconds and when the switch is toggled.
+     */
+    private void syncUltraBoost(String id, ServerInstance srv) {
+        boolean ultra = srv != null && srv.isUltraPerformance();
+        if (ultra) {
+            int pid = runningServerPid(id);
+            if (pid > 0) {
+                if (eu.kodanetwork.mchost.util.PerformanceBoost.pinToFastCores(pid)) {
+                    ultraPids.put(id, pid);
+                }
+                Log.i(TAG, "Ultra Performance Mode active for " + id + " (pid " + pid + ")");
+            }
+        } else {
+            Integer old = ultraPids.remove(id);
+            if (old != null && old > 0) {
+                eu.kodanetwork.mchost.util.PerformanceBoost.restoreAllCores(old);
+            }
+        }
+        syncUltraWifiLock();
+    }
+
+    /** restores the full core mask once a server that was pinned is gone. */
+    private void cleanupUltraPids() {
+        java.util.Iterator<Map.Entry<String, Integer>> it = ultraPids.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<String, Integer> entry = it.next();
+            if (runtimes.containsKey(entry.getKey())) continue;
+            Integer pid = entry.getValue();
+            if (pid != null && pid > 0) {
+                eu.kodanetwork.mchost.util.PerformanceBoost.restoreAllCores(pid);
+            }
+            it.remove();
+        }
+    }
+
+    private void syncUltraWifiLock() {
+        boolean want = false;
+        for (ServerInstance s : ServerRepo.get(this).all()) {
+            if (s.isUltraPerformance() && runtimes.containsKey(s.getId())) {
+                want = true;
+                break;
+            }
+        }
+        try {
+            if (want) {
+                if (wifiLock == null) {
+                    android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager)
+                            getApplicationContext().getSystemService(WIFI_SERVICE);
+                    if (wm != null) {
+                        wifiLock = wm.createWifiLock(
+                                android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF,
+                                "KodaNetwork:UltraWifi");
+                        wifiLock.setReferenceCounted(false);
+                    }
+                }
+                if (wifiLock != null && !wifiLock.isHeld()) wifiLock.acquire();
+            } else if (wifiLock != null && wifiLock.isHeld()) {
+                wifiLock.release();
+            }
+        } catch (Throwable error) {
+            Log.d(TAG, "Wi-Fi high performance lock unavailable: " + error.getMessage());
+        }
+    }
+
+    /** why a server may not start because of Ultra Performance Mode, null when it may. */
+    private String ultraStartBlockReason(ServerInstance target) {
+        ServerInstance ultraRunning = null;
+        long otherRam = 0;
+        for (ServerInstance other : ServerRepo.get(this).all()) {
+            if (other.getId().equals(target.getId())) continue;
+            boolean running = other.state == ServerInstance.State.ONLINE
+                    || other.state == ServerInstance.State.STARTING
+                    || other.state == ServerInstance.State.SETTING_UP;
+            if (!running) continue;
+            if (other.isUltraPerformance()) ultraRunning = other;
+            otherRam += other.getRamMB();
+        }
+        if (ultraRunning != null) {
+            return getString(R.string.praetor_ultra_busy, ultraRunning.getName());
+        }
+        if (target.isUltraPerformance() && otherRam > 0) {
+            return getString(R.string.praetor_ultra_needs_all);
+        }
+        return null;
     }
 
     /**
@@ -2713,16 +2898,35 @@ public class KodaServerService extends Service {
         if (asset == null) return;
         File modsDir = new File(srv.getServerDir(), "mods");
         modsDir.mkdirs();
-        File target = new File(modsDir, asset);
+        // KodaDash Fabric uses the fabric-api lifecycle events. Plain Fabric servers and
+        // modpacks without the API would otherwise refuse to start with our mod installed.
+        if (srv.getType() == ServerInstance.Type.FABRIC && !hasFabricApi(modsDir)) {
+            extractKodaDashAsset(new File(modsDir, "fabric-api-1.20.1.jar"), "fabric-api-1.20.1.jar");
+        }
+        extractKodaDashAsset(new File(modsDir, asset), asset);
+    }
+
+    /** copies one bundled loader jar into mods/, replacing an older copy of the same name. */
+    private void extractKodaDashAsset(File target, String asset) {
         try (InputStream is = getAssets().open(asset);
              java.io.FileOutputStream os = new java.io.FileOutputStream(target)) {
             byte[] buffer = new byte[8192];
             int read;
             while ((read = is.read(buffer)) != -1) os.write(buffer, 0, read);
-            Log.i(TAG, "KodaDash mod installed");
+            Log.i(TAG, "KodaDash asset installed: " + asset);
         } catch (Exception e) {
-            Log.e(TAG, "Failed to extract the KodaDash mod", e);
+            Log.e(TAG, "Failed to extract " + asset, e);
         }
+    }
+
+    /** true when a fabric-api jar sits in that folder. */
+    private boolean hasFabricApi(java.io.File dir) {
+        java.io.File[] files = dir.listFiles();
+        if (files == null) return false;
+        for (java.io.File f : files) {
+            if (f.getName().toLowerCase().startsWith("fabric-api")) return true;
+        }
+        return false;
     }
 
     /** true when a chunky jar sits in that folder. */
@@ -2866,31 +3070,138 @@ public class KodaServerService extends Service {
         RT rt = runtimes.get(id);
         if (rt == null) return;
         ServerInstance srv = eu.kodanetwork.mchost.model.ServerRepo.get(this).byId(id);
+        final String clean = normalizeConsoleCommand(cmd, srv);
+        if (clean.isEmpty()) return;
+        // native processes read their console from the fifo directly. that also works
+        // while forge waits for an fml confirmation, before rcon is listening.
+        if (rt.isNative && rt.fifoPath != null) {
+            final String fifo = rt.fifoPath;
+            exec.submit(() -> writeFifo(fifo, clean));
+            return;
+        }
+        // the embedded JVM has no readable stdin, so forge/neoforge commands go over
+        // the local rcon and their response is echoed into the app console.
         if (srv != null && usesRcon(srv)) {
             final String password = srv.getRconPassword();
             final int port = srv.getRconPort();
-            exec.submit(() -> eu.kodanetwork.mchost.util.RconClient.runCommand(
-                    "127.0.0.1", port, password, cmd));
+            final String fifo = rt.fifoPath;
+            final String targetId = id;
+            exec.submit(() -> {
+                String response = eu.kodanetwork.mchost.util.RconClient.runCommandForOutput(
+                        "127.0.0.1", port, password, clean);
+                if (response != null) {
+                    String trimmed = response.replaceAll("§.", "").trim();
+                    if (!trimmed.isEmpty()) {
+                        log(targetId, "> " + clean);
+                        log(targetId, trimmed);
+                    }
+                    return;
+                }
+                if (fifo != null) writeFifo(fifo, clean);
+                if (!isInternalConsoleCommand(clean)) {
+                    log(targetId, "Console command could not be delivered (server not reachable): " + clean);
+                }
+            });
             return;
         }
         if (rt.stdin != null) {
-            rt.stdin.println(cmd);
+            rt.stdin.println(clean);
             rt.stdin.flush();
         } else if (rt.fifoPath != null) {
-            if (rt.isNative) {
-                String c = "echo '" + cmd.replace("'", "'\\''") + "' >> \"" + rt.fifoPath + "\"";
-                try { Runtime.getRuntime().exec(new String[]{"sh", "-c", c}); } catch (Exception ignored) {}
-            } else if (rt.fifoPath.contains("com.termux")) {
-                String c = "echo '" + cmd.replace("'", "'\\''") + "' >> \"" + rt.fifoPath + "\"";
+            final String fifo = rt.fifoPath;
+            if (fifo.contains("com.termux")) {
+                String c = "echo '" + clean.replace("'", "'\\''") + "' >> \"" + fifo + "\"";
                 eu.kodanetwork.mchost.integration.TermuxBridge.runBashCommand(this, c, true);
             } else {
-                try {
-                    java.io.FileOutputStream fos = new java.io.FileOutputStream(new File(rt.fifoPath), true);
-                    fos.write((cmd + "\n").getBytes());
-                    fos.flush();
-                    fos.close();
-                } catch (Exception ignored) {}
+                exec.submit(() -> writeFifo(fifo, clean));
             }
+        }
+    }
+
+    private static boolean isLegacyForge(ServerInstance srv) {
+        return srv != null && srv.getType() == ServerInstance.Type.FORGE
+                && srv.getVersion() != null && srv.getVersion().startsWith("1.12");
+    }
+
+    private static boolean isInternalConsoleCommand(String cmd) {
+        if (cmd == null) return false;
+        String c = cmd.toLowerCase(java.util.Locale.ROOT);
+        return c.equals("tps") || c.equals("save-all") || c.equals("save-on") || c.equals("save-off")
+                || c.startsWith("say ") || c.startsWith("papi ") || c.startsWith("tab ")
+                || c.startsWith("chunky ");
+    }
+
+    /**
+     * console commands never carry the chat slash; players type it, the console rejects it.
+     * Forge 1.12.2 is the one exception: its startup confirmation polls the pending console
+     * list for the literal string "/fml confirm" INCLUDING the slash, so that one is kept.
+     */
+    static String normalizeConsoleCommand(String cmd) {
+        if (cmd == null) return "";
+        String clean = cmd.trim();
+        while (clean.startsWith("/")) clean = clean.substring(1).trim();
+        return clean;
+    }
+
+    private static String normalizeConsoleCommand(String cmd, ServerInstance srv) {
+        String clean = cmd == null ? "" : cmd.trim();
+        String lower = clean.toLowerCase(java.util.Locale.ROOT);
+        if (lower.equals("/fml confirm") || lower.equals("fml confirm")) {
+            return isLegacyForge(srv) ? "/fml confirm" : "fml confirm";
+        }
+        if (lower.equals("/fml cancel") || lower.equals("fml cancel")) {
+            return isLegacyForge(srv) ? "/fml cancel" : "fml cancel";
+        }
+        return normalizeConsoleCommand(clean);
+    }
+
+    private boolean writeFifo(String fifoPath, String cmd) {
+        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(new File(fifoPath), true)) {
+            fos.write((cmd + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            fos.flush();
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * FML stops world loading until someone types /fml confirm after a registry change.
+     * Forge 1.12.2 polls its pending console commands for "/fml confirm" (with slash).
+     * read the prompt in the log and answer it for the owner.
+     */
+    private void maybeAutoConfirmFml(String id, ServerInstance srv, String line) {
+        if (srv.getType() != ServerInstance.Type.FORGE && srv.getType() != ServerInstance.Type.NEOFORGE) return;
+        String lower = line.toLowerCase(java.util.Locale.ROOT);
+        if (!lower.contains("fml confirm")) return;
+        if (!(lower.contains("type") || lower.contains("run ") || lower.contains("command") || lower.contains("please"))) return;
+        long now = System.currentTimeMillis();
+        Long last = fmlConfirmAt.get(id);
+        if (last != null && now - last < 8000L) return;
+        fmlConfirmAt.put(id, now);
+        log(id, "FML world confirmation detected - accepting automatically");
+        final ServerInstance target = srv;
+        exec.submit(() -> sendFmlConfirmOnce(id, target));
+    }
+
+    private void sendFmlConfirmOnce(String id, ServerInstance srv) {
+        RT rt = runtimes.get(id);
+        if (rt == null) return;
+        final String confirm = isLegacyForge(srv) ? "/fml confirm" : "fml confirm";
+        if (rt.stdin != null) {
+            try {
+                rt.stdin.println(confirm);
+                rt.stdin.flush();
+            } catch (Exception ignored) {
+            }
+        }
+        if (rt.fifoPath != null) {
+            final String fifo = rt.fifoPath;
+            exec.submit(() -> writeFifo(fifo, confirm));
+        }
+        if (usesRcon(srv) && !isLegacyForge(srv)) {
+            exec.submit(() -> eu.kodanetwork.mchost.util.RconClient.runCommand(
+                    "127.0.0.1", srv.getRconPort(), srv.getRconPassword(), confirm));
         }
     }
 
@@ -3011,6 +3322,8 @@ public class KodaServerService extends Service {
                                 } catch (Exception ignored) {}
                                 continue;
                             }
+
+                            maybeAutoConfirmFml(id, srv, cl);
 
                             if (cl.contains("joined the game") || cl.contains("logged in with entity id")) {
                                 parseJoin(id, srv, cl);
@@ -3602,6 +3915,8 @@ public class KodaServerService extends Service {
     private void updateNotif() {
         int count = runtimes.size();
         boolean settingUp = isAnyServerSettingUp();
+        cleanupUltraPids();
+        syncUltraWifiLock();
         
         if (count == 0 && !settingUp) {
             lastNotifCount = -1;
@@ -4703,6 +5018,13 @@ public class KodaServerService extends Service {
                         forgeMod ? "config/kodadash" : "plugins/KodaDash");
                 if (!folder.exists() && !folder.mkdirs()) continue;
                 write(new java.io.File(folder, "device-info.json"), info.toString());
+
+                // the mod dashboard browses Modrinth and CurseForge itself, so it needs the
+                // same API key the app uses. the file is blocked in the dashboard's file API.
+                if (forgeMod && !eu.kodanetwork.mchost.BuildConfig.CURSEFORGE_API_KEY.isEmpty()) {
+                    write(new java.io.File(folder, "curseforge.key"),
+                            eu.kodanetwork.mchost.BuildConfig.CURSEFORGE_API_KEY);
+                }
 
                 // the MCP prompt needs to know the public address and the app version.
                 // local Bukkit values stay authoritative in the plugin; this file is

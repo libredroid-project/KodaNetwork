@@ -63,7 +63,7 @@ import eu.kodanetwork.mchost.service.KodaServerService;
 import eu.kodanetwork.mchost.util.LocaleHelper;
 import eu.kodanetwork.mchost.util.ThemeHelper;
 
-public class MainActivity extends AppCompatActivity implements OnlineFeatures.Listener {
+public class MainActivity extends AppCompatActivity implements OnlineFeatures.Listener, OriginTransition.HomeReturn {
 
     private static final String TAG = "KodaNetwork";
     private static boolean updateDialogShown = false;
@@ -75,6 +75,10 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
     private boolean websiteDesignActive;
     /** the list starts at the first card once per visit, never at a restored offset. */
     private boolean websiteHomeReset;
+    private boolean classicHome;
+    private Runnable classicHeaderUpdate;
+    private String pendingReturnKind;
+    private java.lang.ref.WeakReference<View> pendingReturnView;
     private ServerRepo repo;
     private KodaServerService svc;
     private boolean bound = false;
@@ -99,7 +103,9 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             bound = true;
             if (startup != null) startup.serviceConnected();
             adapter.setService(svc);
-            svc.addStateCb((id, state) -> runOnUiThread(() -> adapter.notifyDataSetChanged()));
+            svc.addStateCb((id, state) -> runOnUiThread(() -> {
+                if (repo != null) adapter.setData(repo.all());
+            }));
             refresh();
         }
         @Override
@@ -312,9 +318,15 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             repo = ServerRepo.get(this);
             rv = findViewById(R.id.rv);
             tvEmpty = findViewById(R.id.tv_empty);
+            classicHome = !websiteDesignActive && findViewById(R.id.main_root_layout) != null;
+            if (classicHome) {
+                setupClassicCollapsingHeader();
+                OriginTransition.attachHome(this);
+            }
 
-            adapter = new ServerCardAdapter(this, this::openServer);
+            adapter = new ServerCardAdapter(this, (server, origin) -> openServer(server, origin));
             rv.setLayoutManager(new LinearLayoutManager(this));
+            rv.setItemAnimator(null);
             rv.setAdapter(adapter);
 
             // sleek uses a plain FloatingActionButton, legacy/M3 an ExtendedFloatingActionButton.
@@ -331,6 +343,11 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             if (fabAdd != null) {
                 if (eu.kodanetwork.mchost.util.SleekThemeHelper.isSleekEnabled(this)) {
                     eu.kodanetwork.mchost.util.SleekTouch.apply(fabAdd, this::newServer, 80);
+                } else if (fabAdd instanceof eu.kodanetwork.mchost.ui.widget.HomeBottomDock) {
+                    fabAdd.setOnClickListener(v -> {
+                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 60);
+                        newServerFrom(v);
+                    });
                 } else {
                     fabAdd.setOnClickListener(v -> {
                         eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
@@ -477,7 +494,14 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
                 btnNotifications.setOnClickListener(v -> {
                     if (!OnlineFeatures.available(this)) return;
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
-                    startActivity(new Intent(this, NotificationsActivity.class));
+                    Intent intent = new Intent(this, NotificationsActivity.class);
+                    if (classicHome) {
+                        HomeIconMotion.ringBell(this, v, findViewById(R.id.iv_notif_bell),
+                                findViewById(R.id.view_notif_badge),
+                                () -> HomeIconMotion.launchFromView(this, intent, v));
+                    } else {
+                        startActivity(intent);
+                    }
                 });
             }
 
@@ -485,8 +509,26 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             if (btnSettings != null) {
                 btnSettings.setOnClickListener(v -> {
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
-                    startActivity(new Intent(this, SettingsActivity.class));
+                    Intent intent = new Intent(this, SettingsActivity.class);
+                    if (classicHome) {
+                        HomeIconMotion.turnGear(this, v,
+                                () -> HomeIconMotion.launchFromView(this, intent, v));
+                    } else {
+                        startActivity(intent);
+                    }
                 });
+            }
+
+            if (classicHome) {
+                View moreBtn = findViewById(R.id.btn_more);
+                if (moreBtn instanceof android.widget.ImageView) {
+                    android.widget.ImageView moreIcon = (android.widget.ImageView) moreBtn;
+                    HomeIconMotion.ensureDots(moreIcon);
+                    moreBtn.setOnClickListener(v -> {
+                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
+                        HomeIconMotion.waveMore(moreIcon, () -> HomeActions.show(this));
+                    });
+                }
             }
 
             repo.addListener(repoListener);
@@ -605,21 +647,27 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
     }
 
     private ServerInstance pendingServerOpen;
+    private View pendingServerOrigin;
 
-    private void openServer(ServerInstance s) {
+    private void openServer(ServerInstance s, View origin) {
         if (eu.kodanetwork.mchost.util.BiometricHelper.isBioEnabledFor(this, "bio_on_server_click")) {
             pendingServerOpen = s;
+            pendingServerOrigin = origin;
             Intent intent = new Intent(this, eu.kodanetwork.mchost.ui.BiometricAuthActivity.class);
             startActivityForResult(intent, eu.kodanetwork.mchost.util.BiometricHelper.REQ_BIO_AUTH);
         } else {
-            proceedOpenServer(s);
+            proceedOpenServer(s, origin);
         }
     }
 
-    private void proceedOpenServer(ServerInstance s) {
+    private void proceedOpenServer(ServerInstance s, View origin) {
         Intent i = new Intent(this, ServerDetailActivity.class);
         i.putExtra("id", s.getId());
-        startActivity(i);
+        if (origin != null && origin.isAttachedToWindow()) {
+            HomeIconMotion.launchFromView(this, i, origin);
+        } else {
+            startActivity(i);
+        }
     }
 
     @Override
@@ -627,9 +675,10 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == eu.kodanetwork.mchost.util.BiometricHelper.REQ_BIO_AUTH) {
             if (resultCode == RESULT_OK && pendingServerOpen != null) {
-                proceedOpenServer(pendingServerOpen);
+                proceedOpenServer(pendingServerOpen, pendingServerOrigin);
             }
             pendingServerOpen = null;
+            pendingServerOrigin = null;
         }
         if (requestCode == REQ_RECOVERY_ZIP) {
             handleRecoveryZipResult(resultCode, data);
@@ -701,6 +750,13 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         if (OnlineFeatures.available(this)) startActivity(new Intent(this, CreateServerActivity.class));
     }
 
+    private void newServerFrom(View dock) {
+        if (!OnlineFeatures.available(this)) return;
+        Intent intent = new Intent(this, CreateServerActivity.class);
+        if (dock != null) HomeIconMotion.launchFromDock(this, intent, dock);
+        else startActivity(intent);
+    }
+
     private void startupFinished() {
         startedOffline = startup.offline();
         startup = null;
@@ -713,7 +769,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         handler.postDelayed(new Runnable() {
             @Override public void run() {
                 if (bound) {
-                    adapter.notifyDataSetChanged();
+                    if (repo != null) adapter.setData(repo.all());
                     // the legacy adapter is not the one attached in website mode, so the
                     // website list needs its own tick or the cards would freeze
                     if (websiteDesignActive) updateSleekStats();
@@ -823,6 +879,10 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         // re-theme dynamically created views (server cards) so light mode
         // works here like it does in Settings
         if (!websiteDesignActive) eu.kodanetwork.mchost.util.ThemeHelper.reapply(this);
+        if (classicHome) {
+            HomeIconMotion.reset(this);
+            runPendingReturn();
+        }
         updateSleekStats();
         android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
         String currentTheme = prefs.getString("app_theme", "modern");
@@ -852,6 +912,23 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             requestPerms();
         }
         updateOnlineFeatures(OnlineFeatures.available(this), justStarted && !startedOffline);
+    }
+
+    @Override
+    public void onOriginReturn(String kind, View origin) {
+        if (!classicHome || isFinishing()) return;
+        pendingReturnKind = kind;
+        pendingReturnView = origin != null ? new java.lang.ref.WeakReference<>(origin) : null;
+        if (resumed) runPendingReturn();
+    }
+
+    private void runPendingReturn() {
+        if (pendingReturnKind == null) return;
+        String kind = pendingReturnKind;
+        pendingReturnKind = null;
+        View origin = pendingReturnView != null ? pendingReturnView.get() : null;
+        pendingReturnView = null;
+        HomeIconMotion.playReturn(this, origin, kind);
     }
 
     @Override public void onInternetChanged(boolean online) {
@@ -1076,7 +1153,11 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         android.view.View dot = findViewById(R.id.vps_status_dot);
         if (bar == null || text == null || dot == null) return;
 
-        if (stats == null) { bar.setVisibility(android.view.View.GONE); return; }
+        if (stats == null) {
+            bar.setVisibility(android.view.View.GONE);
+            if (classicHeaderUpdate != null) classicHeaderUpdate.run();
+            return;
+        }
         lastVpsStats = stats;
 
         int cores = Math.max(1, stats.optInt("cpu_cores", 1));
@@ -1114,6 +1195,108 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         dot.setBackgroundResource(dotRes);
         bar.setVisibility(android.view.View.VISIBLE);
         bar.setOnClickListener(v -> showVpsDetails());
+        if (classicHeaderUpdate != null) classicHeaderUpdate.run();
+    }
+
+    /**
+     * The classic home header stays compact: scrolling away from the top fades
+     * and collapses the tunnel strip, leaving the slim wordmark/controls bar.
+     */
+    private void setupClassicCollapsingHeader() {
+        final androidx.recyclerview.widget.RecyclerView list = findViewById(R.id.rv);
+        final View details = findViewById(R.id.home_header_details);
+        final View bar = findViewById(R.id.vps_status_bar);
+        final View brand = findViewById(R.id.tv_brand);
+        View tunnelText = findViewById(R.id.vps_status_text);
+        if (tunnelText != null) {
+            // keep the one-line compact sizing; the theme pass would add letter spacing
+            tunnelText.setTag(R.id.tag_themed, "BLOCKED");
+        }
+        if (list == null || details == null || bar == null) return;
+        final int[] expandedHeight = {0};
+        final int[] lastHeight = {Integer.MIN_VALUE};
+        final boolean[] updating = {false};
+
+        classicHeaderUpdate = () -> {
+            if (updating[0]) return;
+            updating[0] = true;
+            try {
+                if (bar.getVisibility() != View.VISIBLE) {
+                    android.view.ViewGroup.LayoutParams lp = details.getLayoutParams();
+                    if (lp.height != android.view.ViewGroup.LayoutParams.WRAP_CONTENT) {
+                        lp.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+                        details.setLayoutParams(lp);
+                    }
+                    if (details.getAlpha() != 1f) details.setAlpha(1f);
+                    if (brand != null) {
+                        brand.setScaleX(1f);
+                        brand.setScaleY(1f);
+                    }
+                    lastHeight[0] = Integer.MIN_VALUE;
+                    return;
+                }
+                if (expandedHeight[0] <= 0) {
+                    int w = details.getWidth() > 0 ? details.getWidth()
+                            : getResources().getDisplayMetrics().widthPixels;
+                    bar.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                    expandedHeight[0] = Math.max(1, bar.getMeasuredHeight());
+                }
+                int offset = 0;
+                androidx.recyclerview.widget.RecyclerView.LayoutManager lm = list.getLayoutManager();
+                if (lm instanceof androidx.recyclerview.widget.LinearLayoutManager) {
+                    androidx.recyclerview.widget.LinearLayoutManager linear =
+                            (androidx.recyclerview.widget.LinearLayoutManager) lm;
+                    int first = linear.findFirstVisibleItemPosition();
+                    if (first > 0) {
+                        offset = expandedHeight[0] * 2;
+                    } else if (first == 0) {
+                        View firstView = linear.findViewByPosition(0);
+                        if (firstView != null) {
+                            offset = Math.max(0, list.getPaddingTop() - firstView.getTop());
+                        }
+                    }
+                }
+                float range = Math.max(1f, expandedHeight[0] * 1.1f);
+                float fraction = Math.max(0f, Math.min(1f, offset / range));
+                details.setAlpha(1f - fraction);
+                android.view.ViewGroup.LayoutParams lp = details.getLayoutParams();
+                int targetHeight;
+                if (fraction <= 0.001f) {
+                    targetHeight = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+                } else if (fraction >= 0.999f) {
+                    targetHeight = 0;
+                } else {
+                    targetHeight = Math.round(expandedHeight[0] * (1f - fraction));
+                }
+                if (lastHeight[0] != targetHeight || lp.height != targetHeight) {
+                    lp.height = targetHeight;
+                    details.setLayoutParams(lp);
+                    lastHeight[0] = targetHeight;
+                }
+                if (brand != null) {
+                    float s = 1f - 0.05f * fraction;
+                    brand.setScaleX(s);
+                    brand.setScaleY(s);
+                }
+            } finally {
+                updating[0] = false;
+            }
+        };
+
+        list.addOnScrollListener(new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView view,
+                                   int dx, int dy) {
+                classicHeaderUpdate.run();
+            }
+        });
+        list.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (classicHeaderUpdate != null) classicHeaderUpdate.run();
+        });
+        list.postDelayed(() -> {
+            if (classicHeaderUpdate != null) classicHeaderUpdate.run();
+        }, 260);
     }
 
     private void showVpsDetails() {
@@ -1844,7 +2027,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
                     if (!(rv.getAdapter() instanceof eu.kodanetwork.mchost.ui.WebsiteServerAdapter)) {
                         rv.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this));
                         rv.setItemAnimator(null);
-                        rv.setAdapter(new eu.kodanetwork.mchost.ui.WebsiteServerAdapter(this, all, this::openServer));
+                        rv.setAdapter(new eu.kodanetwork.mchost.ui.WebsiteServerAdapter(this, all, server -> openServer(server, null)));
                     } else {
                         ((eu.kodanetwork.mchost.ui.WebsiteServerAdapter) rv.getAdapter()).update(all);
                     }
@@ -2265,11 +2448,9 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         }
         if (servers.size() > 5) names.append(", +").append(servers.size() - 5);
 
-        android.app.Dialog dialog = new android.app.Dialog(this);
-        dialog.setContentView(R.layout.activity_praetor_warning);
-        eu.kodanetwork.mchost.util.DialogLandFix.apply(dialog);
-        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-        dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        eu.kodanetwork.mchost.util.PraetorSheet.Shell sheetShell =
+                eu.kodanetwork.mchost.util.PraetorSheet.create(this, R.layout.activity_praetor_warning);
+        android.app.Dialog dialog = sheetShell.sheet;
         dialog.setCancelable(true);
 
         TextView tvTitle = dialog.findViewById(R.id.tv_praetor_title);
@@ -2346,7 +2527,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         }
 
         OnlineFeatures.dismissOffline(dialog);
-        dialog.show();
+        eu.kodanetwork.mchost.util.PraetorSheet.show(this, sheetShell);
     }
 
     /** IMPORT: adopt, create placeholders WITH a serverDir, offer a zip picker per server. */
@@ -2404,11 +2585,9 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             android.widget.Toast.makeText(this, R.string.praetor_recovery_imported_hint, android.widget.Toast.LENGTH_LONG).show();
             return;
         }
-        android.app.Dialog dialog = new android.app.Dialog(this);
-        dialog.setContentView(R.layout.activity_praetor_warning);
-        eu.kodanetwork.mchost.util.DialogLandFix.apply(dialog);
-        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-        dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        eu.kodanetwork.mchost.util.PraetorSheet.Shell sheetShell =
+                eu.kodanetwork.mchost.util.PraetorSheet.create(this, R.layout.activity_praetor_warning);
+        android.app.Dialog dialog = sheetShell.sheet;
         dialog.setCancelable(true);
 
         TextView tvTitle = dialog.findViewById(R.id.tv_praetor_title);
@@ -2436,7 +2615,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             startActivityForResult(intent, REQ_RECOVERY_ZIP);
         });
         dialog.setOnCancelListener(v -> promptNextZipImport());
-        dialog.show();
+        eu.kodanetwork.mchost.util.PraetorSheet.show(this, sheetShell);
     }
 
     private void handleRecoveryZipResult(int resultCode, android.content.Intent data) {
@@ -2637,11 +2816,9 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
     }
 
     private void showLinkApprovalOnMain(String mcName, String baseUrl, String apiKey) {
-        android.app.Dialog dialog = new android.app.Dialog(this);
-        dialog.setContentView(R.layout.activity_praetor_warning);
-        eu.kodanetwork.mchost.util.DialogLandFix.apply(dialog);
-        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-        dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        eu.kodanetwork.mchost.util.PraetorSheet.Shell sheetShell =
+                eu.kodanetwork.mchost.util.PraetorSheet.create(this, R.layout.activity_praetor_warning);
+        android.app.Dialog dialog = sheetShell.sheet;
         dialog.setCancelable(false);
 
         TextView tvTitle = dialog.findViewById(R.id.tv_praetor_title);
@@ -2679,7 +2856,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             resolveLinkOnMain(appUuid, deviceToken, false, baseUrl, apiKey);
         });
         OnlineFeatures.dismissOffline(dialog);
-        dialog.show();
+        eu.kodanetwork.mchost.util.PraetorSheet.show(this, sheetShell);
     }
 
     private void resolveLinkOnMain(String appUuid, String deviceToken, boolean accept, String baseUrl, String apiKey) {

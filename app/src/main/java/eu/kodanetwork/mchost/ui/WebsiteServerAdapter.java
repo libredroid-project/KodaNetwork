@@ -294,6 +294,9 @@ public class WebsiteServerAdapter extends RecyclerView.Adapter<WebsiteServerAdap
                     server.state == ServerInstance.State.STOPPING, 0xFFF87171);
 
             start.setOnClickListener(v -> {
+                if (!eu.kodanetwork.mchost.security.PraetorSystem.checkRamForStart(ctx, server)) {
+                    return;
+                }
                 pulse(v);
                 showPending("Starting", 0xFFFBBF24, start, startSpin);
                 eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(ctx, 40);

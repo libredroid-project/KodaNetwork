@@ -34,6 +34,11 @@ processResources {
     filesMatching('fabric.mod.json') {
         expand 'version': project.version
     }
+    // the same web dashboard the Paper plugin serves
+    from('../../KodaDash/src/main/resources/webui') {
+        into 'webui'
+        exclude '.mimosa/**'
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {

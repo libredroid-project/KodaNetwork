@@ -224,7 +224,7 @@ public class AiHelper {
                 + "\"fix\" (concrete manual steps), "
                 + "\"confidence\" (one of NOT_CONFIDENT, CONFIDENT, HIGH_CONFIDENCE, CERTAIN), "
                 + "\"auto_fix\" (ONLY if CERTAIN the crash is caused by that app setting; null otherwise; "
-                + "allowed actions ONLY: {\"action\":\"set_ram\",\"value_mb\":<1024-8192>}, "
+                + "allowed actions ONLY: {\"action\":\"set_ram\",\"value_mb\":<1024-32768>}, "
                 + "{\"action\":\"set_java\",\"value\":<8|17|21|25>}, or "
                 + "{\"action\":\"remove_add_plugin\"}. "
                 + "remove_add_plugin is allowed ONLY when the log contains UnrecognizedOptionException for add-plugin "
@@ -517,7 +517,7 @@ public class AiHelper {
                     // hard whitelist, nothing else is ever honored
                     if ("set_ram".equals(action)) {
                         long v = af.optLong("value_mb", 0);
-                        if (v >= 1024 && v <= 8192) { r.autoFixAction = "set_ram"; r.autoFixValue = v; }
+                        if (v >= 1024 && v <= 65536) { r.autoFixAction = "set_ram"; r.autoFixValue = v; }
                     } else if ("set_java".equals(action)) {
                         long v = af.optLong("value", 0);
                         if (v == 8 || v == 17 || v == 21 || v == 25) { r.autoFixAction = "set_java"; r.autoFixValue = v; }

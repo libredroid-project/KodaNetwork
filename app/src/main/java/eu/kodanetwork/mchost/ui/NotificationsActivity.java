@@ -46,6 +46,12 @@ import eu.kodanetwork.mchost.util.ThemeHelper;
  * per category delivery settings. rows open their deep link, the small x deletes one.
  */
 public class NotificationsActivity extends AppCompatActivity implements OnlineFeatures.Listener {
+    @Override
+    public void finish() {
+        if (OriginTransition.beginExit(this)) return;
+        super.finish();
+    }
+
     private boolean wasOffline;
 
     @Override public void onInternetChanged(boolean online) {

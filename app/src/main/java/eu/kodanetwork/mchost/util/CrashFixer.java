@@ -124,14 +124,17 @@ public class CrashFixer {
         }
     }
 
-    /** 512 MB more, capped at 8192. */
+    /** 512 MB more, capped at what this device can give right now. */
     private static FixResult fixRam(Context ctx, ServerInstance srv) {
         int oldRam = srv.getRamMB();
-        int newRam = Math.min(oldRam + 512, 8192);
-        if (newRam == oldRam) return new FixResult(false, "RAM already at maximum (8192 MB)");
+        int cap = (int) RamBudget.maxSelectableMb(ctx, srv.getId(), srv.isUltraPerformance());
+        int newRam = Math.min(oldRam + 512, cap);
+        if (newRam <= oldRam) {
+            return new FixResult(false, "RAM already at maximum (" + RamBudget.format(cap) + ")");
+        }
         srv.setRamMB(newRam);
         ServerRepo.get(ctx).update(srv);
-        return new FixResult(true, "RAM increased: " + oldRam + " → " + newRam + " MB");
+        return new FixResult(true, "RAM increased: " + RamBudget.format(oldRam) + " → " + RamBudget.format(newRam));
     }
 
     /** picks a random new port and writes it into server.properties. */

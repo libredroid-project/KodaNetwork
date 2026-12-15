@@ -262,13 +262,9 @@ public class TransferReceiverActivity extends AppCompatActivity {
                 session.fromAppUuid);
         String model = session.fromDeviceModel == null ? "" : session.fromDeviceModel;
 
-        android.app.Dialog dialog = new android.app.Dialog(this);
-        dialog.setContentView(R.layout.activity_praetor_warning);
-        eu.kodanetwork.mchost.util.DialogLandFix.apply(dialog);
-        dialog.getWindow().setBackgroundDrawable(
-                new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-        dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        eu.kodanetwork.mchost.util.PraetorSheet.Shell sheetShell =
+                eu.kodanetwork.mchost.util.PraetorSheet.create(this, R.layout.activity_praetor_warning);
+        android.app.Dialog dialog = sheetShell.sheet;
         dialog.setCancelable(false);
 
         TextView tvTitle = dialog.findViewById(R.id.tv_praetor_title);
@@ -334,7 +330,7 @@ public class TransferReceiverActivity extends AppCompatActivity {
             }
         });
 
-        dialog.show();
+        eu.kodanetwork.mchost.util.PraetorSheet.show(this, sheetShell);
     }
 
     private void showOverview() {

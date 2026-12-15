@@ -255,6 +255,7 @@
     <string name="praetor_title">P.R.A.E.T.O.R.</string>
     <string name="praetor_subtitle">PROTOKÓŁ OCENY RYZYKA,\nEGZEKWOWANIA I PEŁNEGO NADZORU</string>
     <string name="praetor_action_fix">NAPRAW PROBLEM</string>
+    <string name="praetor_warning_title">Uwaga</string>
     <string name="praetor_action_auto_ram">AUTO-DOSTOSUJ RAM</string>
     <string name="praetor_action_start_anyway">URUCHOM MIMO TO (RYZYKO)</string>
     <string name="praetor_action_cancel">Anuluj</string>
@@ -566,8 +567,8 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="delete_server_btn_retry">Ponów</string>
     <string name="delete_server_btn_export">Eksportuj i usuń (ZIP)</string>
     <string name="delete_server_btn_permanent">Usuń trwale</string>
-    <string name="sd_starting_server">URUCHAMIANIE SERWERA...</string>
-    <string name="sd_auto_setup_running">AUTO-KONFIGURACJA W TOKU...</string>
+    <string name="sd_starting_server">Uruchamianie serwera…</string>
+    <string name="sd_auto_setup_running">Automatyczna konfiguracja trwa…</string>
     <string name="sd_checking_java">sprawdzanie Javy.</string>
     <string name="sd_updates_available">Dostępne aktualizacje!</string>
     <string name="sd_check_updates">Sprawdź aktualizacje</string>
@@ -1945,4 +1946,28 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="attach_viewer_error">Nie udało się otworzyć tego pliku</string>
     <string name="attach_viewer_loading">Ładowanie…</string>
     <string name="chat_browse_files">Przeglądaj pliki…</string>
+    <string name="ultra_performance">Tryb ultrawydajności</string>
+    <string name="ultra_performance_desc">Daje temu serwerowi cały telefon: wyłączność, najwyższy priorytet CPU, blokady uśpienia i Wi-Fi oraz największy budżet RAM. Jednocześnie może działać tylko jeden serwer ultra.</string>
+    <string name="ultra_status_on">Aktywny: wyłączność, priorytet CPU, blokady uśpienia/Wi-Fi · RAM do %1$s</string>
+    <string name="ultra_status_off">Wyłączony: współdzieli telefon z Androidem i innymi serwerami.</string>
+    <string name="ultra_status_restart">Zmiany RAM działają po ponownym uruchomieniu.</string>
+    <string name="ultra_battery_title">Zezwól na wydajność w tle</string>
+    <string name="ultra_battery_message">Tryb ultrawydajności wymaga wyłączenia optymalizacji baterii dla aplikacji, aby Android nie ograniczał ani nie zatrzymywał serwera w tle. Na następnym ekranie wybierz „Brak ograniczeń”.</string>
+    <string name="ultra_battery_open">Otwórz ustawienia</string>
+    <string name="ram_details_format">Urządzenie razem %1$s · przydzielono %2$d%% · teraz wolne %3$s</string>
+    <string name="ram_warning_high">Wysoki przydział: dla aplikacji Androida i pamięci podręcznej zostaje mało miejsca.</string>
+    <string name="ram_warning_critical">Bardzo wysoki przydział: inne aplikacje mogą zostać zamknięte, a serwer może się zacinać. Uruchom tylko ten jeden serwer.</string>
+    <string name="ram_warning_over">Teraz się nie zmieści: to urządzenie może dać maksymalnie %1$s.</string>
+    <string name="ram_device_max">Maksimum urządzenia</string>
+    <string name="praetor_ultra_busy">Tryb ultrawydajności jest aktywny na %1$s. Zatrzymaj go lub wyłącz tryb, zanim uruchomisz inny serwer.</string>
+    <string name="praetor_ultra_needs_all">Tryb ultrawydajności potrzebuje całego telefonu. Najpierw zatrzymaj inne działające serwery lub wyłącz tryb.</string>
+    <string name="ultra_card_title">Pełna moc</string>
+    <string name="ultra_hold_idle">Przytrzymaj, aby aktywować</string>
+    <string name="ultra_hold_done">Ultra aktywny</string>
+    <string name="ultra_warning_title">Aktywować tryb ultrawydajności?</string>
+    <string name="ultra_warning_message">Ten serwer przejmuje cały telefon: wyłączny priorytet CPU i przypięcie rdzeni, blokady uśpienia i Wi-Fi, żaden inny serwer nie może działać, a Android zachowuje tylko minimalną rezerwę. Inne aplikacje mogą zostać zamknięte w tle.</string>
+    <string name="ultra_warning_confirm">Aktywuj Ultra</string>
+    <string name="ultra_warning_arming">Tryb wyłączny się włącza…</string>
+    <string name="praetor_ram_reduced">RAM zmniejszony do %1$s</string>
+    <string name="ram_details_with_max">Urządzenie razem %1$s · przydzielono %2$d%% · teraz wolne %3$s\nMaksimum w tym trybie: %4$s</string>
 </resources>

@@ -19,7 +19,9 @@
 package eu.kodanetwork.mchost.ui;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
+import android.os.Build;
 import android.graphics.Typeface;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -38,19 +40,75 @@ import eu.kodanetwork.mchost.service.KodaServerService;
 
 public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH> {
 
-    public interface Click { void on(ServerInstance s); }
+    public interface Click { void on(ServerInstance s, View origin); }
 
     private static final java.util.Map<String, android.graphics.Bitmap> iconCache = new java.util.concurrent.ConcurrentHashMap<>();
 
+    private static final String PAYLOAD_LIVE = "live";
     private List<ServerInstance> data = new ArrayList<>();
     private final Context ctx;
     private final Click click;
     private KodaServerService svc;
     private final java.util.Set<String> introDone = new java.util.HashSet<>();
+    private String lastStructural = "";
+    private String lastLive = "";
 
-    public ServerCardAdapter(Context c, Click cl) { ctx = c; click = cl; }
-    public void setData(List<ServerInstance> d)   { data = new ArrayList<>(d); notifyDataSetChanged(); }
-    public void setService(KodaServerService s)  { svc = s; notifyDataSetChanged(); }
+    public ServerCardAdapter(Context c, Click cl) {
+        ctx = c;
+        click = cl;
+        lastStructural = structuralSignature(data);
+        lastLive = liveSignature(data);
+    }
+
+    public void setData(List<ServerInstance> d) {
+        List<ServerInstance> next = d == null ? java.util.Collections.emptyList() : new ArrayList<>(d);
+        String structural = structuralSignature(next);
+        String live = liveSignature(next);
+        boolean structuralChanged = !structural.equals(lastStructural);
+        boolean liveChanged = !live.equals(lastLive);
+        data = next;
+        if (structuralChanged) {
+            lastStructural = structural;
+            lastLive = live;
+            notifyDataSetChanged();
+        } else if (liveChanged) {
+            lastLive = live;
+            for (int i = 0; i < data.size(); i++) notifyItemChanged(i, PAYLOAD_LIVE);
+        }
+    }
+
+    public void setService(KodaServerService s)  { svc = s; }
+
+    private static String structuralSignature(List<ServerInstance> list) {
+        StringBuilder sb = new StringBuilder();
+        for (ServerInstance s : list) {
+            sb.append(s.getId()).append('|')
+                    .append(s.state).append('|')
+                    .append(s.getMaxPlayers()).append('|')
+                    .append(s.getRamMB()).append('|')
+                    .append(s.getType()).append('|')
+                    .append(s.getVersion()).append('|')
+                    .append(s.isUpdating()).append('|')
+                    .append(s.banned).append('|')
+                    .append(s.getName()).append('|')
+                    .append(s.getJoinAddress()).append('|')
+                    .append(s.isDatabase()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static String liveSignature(List<ServerInstance> list) {
+        StringBuilder sb = new StringBuilder();
+        for (ServerInstance s : list) {
+            sb.append(s.onlinePlayers).append('|')
+                    .append(s.onlinePlayerNames == null ? 0 : s.onlinePlayerNames.size()).append('|')
+                    .append(s.ramMeasured).append('|')
+                    .append(s.ramUsageMB).append('|')
+                    .append(s.currentTps).append('|')
+                    .append(s.getFormattedUptime()).append('\n');
+        }
+        return sb.toString();
+    }
 
     @NonNull @Override
     public VH onCreateViewHolder(@NonNull ViewGroup p, int t) {
@@ -95,6 +153,15 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
         }
         h.bind(item);
     }
+
+    @Override
+    public void onBindViewHolder(@NonNull VH h, int i, @NonNull List<Object> payloads) {
+        if (!payloads.isEmpty() && payloads.contains(PAYLOAD_LIVE)) {
+            h.bindLive(data.get(i));
+        } else {
+            super.onBindViewHolder(h, i, payloads);
+        }
+    }
     @Override public int  getItemCount() { return data.size(); }
 
     class VH extends RecyclerView.ViewHolder {
@@ -102,6 +169,9 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
         View dot, statusLine;
         android.widget.ProgressBar pbRam;
         com.google.android.material.button.MaterialButton btnAction;
+        TextView startAction, restartAction, stopAction;
+        android.widget.ProgressBar startSpin, restartSpin, stopSpin;
+        StatusRingFrame statusFrame;
         android.widget.ImageView ivServerIcon;
         TextView tvBattery, tvUptime;
         // v2 card elements (item_server.xml, null in the terminal/m3 variants)
@@ -122,6 +192,19 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             dot     = v.findViewById(R.id.dot);
             pbRam   = v.findViewById(R.id.pb_ram);
             btnAction = v.findViewById(R.id.btn_action);
+            startAction = v.findViewById(R.id.btn_start_action);
+            restartAction = v.findViewById(R.id.btn_restart_action);
+            stopAction = v.findViewById(R.id.btn_stop_action);
+            startSpin = v.findViewById(R.id.pb_start_spin);
+            restartSpin = v.findViewById(R.id.pb_restart_spin);
+            stopSpin = v.findViewById(R.id.pb_stop_spin);
+            if (startAction != null) startAction.setTag(R.id.tag_themed, "BLOCKED");
+            if (restartAction != null) restartAction.setTag(R.id.tag_themed, "BLOCKED");
+            if (stopAction != null) stopAction.setTag(R.id.tag_themed, "BLOCKED");
+            if (startSpin != null) startSpin.setTag(R.id.tag_themed, "BLOCKED");
+            if (restartSpin != null) restartSpin.setTag(R.id.tag_themed, "BLOCKED");
+            if (stopSpin != null) stopSpin.setTag(R.id.tag_themed, "BLOCKED");
+            statusFrame = v.findViewById(R.id.icon_status_frame);
             ivServerIcon = v.findViewById(R.id.iv_server_icon);
             tvBattery = v.findViewById(R.id.tv_battery);
             statusLine = v.findViewById(R.id.status_line);
@@ -156,9 +239,300 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             return av;
         }
 
+        /** Start / Restart / Stop pills copied from the website design: press bounce + spinner. */
+        private void bindPillActions(ServerInstance s, ServerInstance.State st,
+                                     boolean isLight, int themeColor) {
+            boolean online = st == ServerInstance.State.ONLINE;
+            boolean starting = st == ServerInstance.State.STARTING
+                    || st == ServerInstance.State.INSTALLING
+                    || st == ServerInstance.State.SETTING_UP;
+            boolean restarting = st == ServerInstance.State.RESTARTING;
+            boolean stopping = st == ServerInstance.State.STOPPING;
+            boolean hibernated = st == ServerInstance.State.HIBERNATED;
+
+            startAction.setText(ctx.getString(hibernated ? R.string.wake_up : R.string.start));
+            restartAction.setText(ctx.getString(R.string.restart));
+            stopAction.setText(ctx.getString(R.string.stop));
+
+            boolean startEnabled = !online && !starting && !restarting && !stopping;
+            boolean restartEnabled = !hibernated && !starting && !restarting && !stopping;
+            boolean stopEnabled = online || starting || restarting;
+            setPillEnabled(startAction, startEnabled);
+            setPillEnabled(restartAction, restartEnabled);
+            setPillEnabled(stopAction, stopEnabled);
+
+            setPillLoading(startAction, startSpin, starting, 0xFFFFFFFF);
+            setPillLoading(restartAction, restartSpin, restarting, 0xFFA1A1AA);
+            setPillLoading(stopAction, stopSpin, stopping, 0xFFF87171);
+
+            startAction.setOnClickListener(v -> {
+                eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(v.getContext(), 40);
+                if (st == ServerInstance.State.HIBERNATED) {
+                    click.on(s, openOrigin(itemView));
+                    return;
+                }
+                if (!eu.kodanetwork.mchost.security.PraetorSystem.checkRamForStart(ctx, s)) return;
+                pulse(v);
+                showPendingPill(s, "Starting", 0xFFFBBF24, startAction, startSpin);
+                s.state = ServerInstance.State.STARTING;
+                eu.kodanetwork.mchost.model.ServerRepo.get(ctx).update(s);
+                Intent intent = new Intent(ctx, KodaServerService.class);
+                intent.setAction(KodaServerService.ACTION_START);
+                intent.putExtra(KodaServerService.EXTRA_ID, s.getId());
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent);
+                else ctx.startService(intent);
+            });
+            restartAction.setOnClickListener(v -> {
+                eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(v.getContext(), 40);
+                pulse(v);
+                showPendingPill(s, "Restarting", 0xFFFBBF24, restartAction, restartSpin);
+                Intent intent = new Intent(ctx, KodaServerService.class);
+                intent.setAction(KodaServerService.ACTION_RESTART);
+                intent.putExtra(KodaServerService.EXTRA_ID, s.getId());
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent);
+                else ctx.startService(intent);
+            });
+            stopAction.setOnClickListener(v -> {
+                eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(v.getContext(), 40);
+                pulse(v);
+                showPendingPill(s, "Stopping", 0xFFF87171, stopAction, stopSpin);
+                Intent intent = new Intent(ctx, KodaServerService.class);
+                intent.setAction(KodaServerService.ACTION_STOP);
+                intent.putExtra(KodaServerService.EXTRA_ID, s.getId());
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent);
+                else ctx.startService(intent);
+            });
+        }
+
+        private void setPillEnabled(TextView label, boolean enabled) {
+            if (label == null) return;
+            label.setEnabled(enabled);
+            label.setAlpha(enabled ? 1f : 0.45f);
+        }
+
+        private void setPillLoading(TextView label, android.widget.ProgressBar spinner,
+                                    boolean loading, int normalColor) {
+            if (label == null) return;
+            label.setTextColor(loading ? 0x00000000 : normalColor);
+            if (spinner != null) spinner.setVisibility(loading ? View.VISIBLE : View.GONE);
+        }
+
+        private void showPendingPill(ServerInstance s, String statusLabel, int color,
+                                     TextView activeLabel, android.widget.ProgressBar activeSpinner) {
+            if (statusFrame != null) {
+                statusFrame.setContentDescription(statusLabel);
+                statusFrame.setState(color, true);
+            }
+            if (statusLine != null) statusLine.setBackgroundColor(color);
+            setPillLoading(startAction, startSpin, false, 0xFFFFFFFF);
+            setPillLoading(restartAction, restartSpin, false, 0xFFA1A1AA);
+            setPillLoading(stopAction, stopSpin, false, 0xFFF87171);
+            setPillLoading(activeLabel, activeSpinner, true, 0xFFFFFFFF);
+            setPillEnabled(startAction, false);
+            setPillEnabled(restartAction, false);
+            setPillEnabled(stopAction, false);
+        }
+
+        private void pulse(View view) {
+            view.animate().cancel();
+            view.animate().scaleX(0.9f).scaleY(0.9f).setDuration(70)
+                    .withEndAction(() -> view.animate().scaleX(1f).scaleY(1f)
+                            .setDuration(200)
+                            .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f))
+                            .start())
+                    .start();
+        }
+
+        /** the avatar is the launch origin; databases hide it, so fall back to the card. */
+        private View openOrigin(View fallback) {
+            if (ivServerIcon != null && ivServerIcon.getVisibility() == View.VISIBLE
+                    && ivServerIcon.getWidth() > 0 && ivServerIcon.getHeight() > 0) {
+                return ivServerIcon;
+            }
+            return fallback;
+        }
+
         private void tintCardStroke(int statusColor) {
             if (statusLine == null) return;
             statusLine.setBackgroundColor(statusColor);
+        }
+
+        /** round legacy icon: real server-icon.png or the orange server glyph like the website cards. */
+        private void bindServerIcon(ServerInstance s) {
+            if (ivServerIcon == null) return;
+            if (statusFrame != null) {
+                ivServerIcon.setVisibility(View.VISIBLE);
+                java.io.File iconFile = s.getServerDir() == null ? null : new java.io.File(s.getServerDir(), "server-icon.png");
+                float d = ctx.getResources().getDisplayMetrics().density;
+                if (iconFile != null && iconFile.exists()) {
+                    ivServerIcon.setPadding(0, 0, 0, 0);
+                    ivServerIcon.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                    ivServerIcon.clearColorFilter();
+                    String path = iconFile.getAbsolutePath();
+                    if (iconCache.containsKey(path)) {
+                        ivServerIcon.setImageBitmap(iconCache.get(path));
+                        ivServerIcon.setTag(null);
+                    } else {
+                        ivServerIcon.setTag(path);
+                        new Thread(() -> {
+                            android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(path);
+                            if (bitmap != null) iconCache.put(path, bitmap);
+                            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                                if (path.equals(ivServerIcon.getTag())) {
+                                    ivServerIcon.setImageBitmap(bitmap);
+                                }
+                            });
+                        }).start();
+                    }
+                } else {
+                    ivServerIcon.setTag(null);
+                    ivServerIcon.setImageResource(R.drawable.ic_server_simple);
+                    ivServerIcon.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+                    int pad = Math.round(10f * d);
+                    ivServerIcon.setPadding(pad, pad, pad, pad);
+                    ivServerIcon.setColorFilter(0xFFFF8C38);
+                }
+                return;
+            }
+            java.io.File iconFile = s.getServerDir() == null ? null : new java.io.File(s.getServerDir(), "server-icon.png");
+            if (iconFile != null && iconFile.exists()) {
+                String path = iconFile.getAbsolutePath();
+                if (iconCache.containsKey(path)) {
+                    ivServerIcon.setImageBitmap(iconCache.get(path));
+                    ivServerIcon.setTag(null);
+                } else {
+                    ivServerIcon.setTag(path);
+                    new Thread(() -> {
+                        android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(path);
+                        if (bitmap != null) iconCache.put(path, bitmap);
+                        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                            if (path.equals(ivServerIcon.getTag())) {
+                                ivServerIcon.setImageBitmap(bitmap);
+                            }
+                        });
+                    }).start();
+                }
+            } else {
+                ivServerIcon.setImageResource(R.mipmap.ic_launcher);
+                ivServerIcon.clearColorFilter();
+            }
+        }
+
+        /** state ring around the round legacy icon; busy states spin the arc like the website design. */
+        private void bindStatusRing(ServerInstance s, ServerInstance.State st, boolean banned) {
+            if (statusFrame == null) return;
+            String label;
+            int color;
+            boolean busy;
+            if (banned) {
+                label = ctx.getString(R.string.status_banned);
+                color = 0xFFEF4444;
+                busy = false;
+            } else {
+                switch (st) {
+                    case ONLINE:
+                        label = ctx.getString(R.string.status_online);
+                        color = 0xFF4ADE80;
+                        busy = false;
+                        break;
+                    case STARTING:
+                        label = ctx.getString(R.string.status_starting);
+                        color = 0xFFFBBF24;
+                        busy = true;
+                        break;
+                    case RESTARTING:
+                        label = ctx.getString(R.string.status_restarting);
+                        color = 0xFFFBBF24;
+                        busy = true;
+                        break;
+                    case STOPPING:
+                        label = ctx.getString(R.string.status_stopping);
+                        color = 0xFFF87171;
+                        busy = true;
+                        break;
+                    case INSTALLING:
+                        label = ctx.getString(R.string.status_installing);
+                        color = 0xFFFBBF24;
+                        busy = true;
+                        break;
+                    case SETTING_UP:
+                        label = ctx.getString(R.string.status_setting_up);
+                        color = 0xFFFBBF24;
+                        busy = true;
+                        break;
+                    case CRASHED:
+                        label = ctx.getString(R.string.status_crashed);
+                        color = 0xFFEF4444;
+                        busy = false;
+                        break;
+                    case HIBERNATED:
+                        label = ctx.getString(R.string.status_hibernated);
+                        color = 0xFF60A5FA;
+                        busy = false;
+                        break;
+                    default:
+                        label = ctx.getString(R.string.status_offline);
+                        color = 0xFFA1A1AA;
+                        busy = false;
+                        break;
+                }
+                if (s.isUpdating()) busy = true;
+            }
+            statusFrame.setContentDescription(label);
+            statusFrame.setState(color, busy);
+            if (statusLine != null) statusLine.setBackgroundColor(color);
+        }
+
+        /** cheap live-number refresh used by the one-second payload bind. */
+        void bindLive(ServerInstance s) {
+            boolean isLight = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(ctx);
+            if (tvUptime != null) {
+                bindUptime(s, isLight);
+                tvUptime.setText(s.getFormattedUptime());
+                if (s.state == ServerInstance.State.ONLINE && s.startTime > 0) {
+                    tvUptime.setTextColor(isLight ? 0xFF24663A : 0xFFAAFFAA);
+                } else {
+                    tvUptime.setTextColor(isLight ? 0xFF666666 : 0xFFF0F0F0);
+                }
+            }
+            if (!s.isDatabase()) {
+                TextView tvTps = itemView.findViewById(R.id.tv_tps);
+                if (tvTps != null) {
+                    if (s.state == ServerInstance.State.ONLINE) {
+                        float tps = s.currentTps;
+                        tvTps.setText(String.format(java.util.Locale.US, "%.1f", tps));
+                        if (tps >= 18.0f) tvTps.setTextColor(isLight ? 0xFF16703A : 0xFF00E676);
+                        else if (tps >= 15.0f) tvTps.setTextColor(isLight ? 0xFF806000 : 0xFFFFCC00);
+                        else tvTps.setTextColor(isLight ? 0xFFBA2323 : 0xFFFF3333);
+                    } else {
+                        tvTps.setText("---");
+                        tvTps.setTextColor(isLight ? 0xFF666666 : 0xFF8A8A9A);
+                    }
+                }
+                if (ver != null && s.state == ServerInstance.State.ONLINE) {
+                    ver.setText(s.getTypeDisplayName() + " • "
+                            + (s.onlinePlayerNames == null ? 0 : s.onlinePlayerNames.size())
+                            + " " + ctx.getString(R.string.players));
+                }
+            }
+            int ramTotal = s.getRamMB();
+            int ramUsed = s.ramUsageMB;
+            if (ram != null) {
+                if (s.isDatabase()) {
+                    ram.setText(String.format(java.util.Locale.US, "%.1fGB / %.1fGB", 0f, ramTotal / 1024f));
+                } else {
+                    String ramText = String.format(java.util.Locale.US, "%.1fGB / %.1fGB", 0f, ramTotal / 1024f);
+                    if (s.state == ServerInstance.State.ONLINE && ramUsed > 0) {
+                        ramText = String.format(java.util.Locale.US, "%.1fGB / %.1fGB",
+                                ramUsed / 1024f, ramTotal / 1024f);
+                    }
+                    ram.setText(ramText);
+                }
+            }
+            if (pbRam != null) {
+                pbRam.setMax(ramTotal);
+                pbRam.setProgress((ramUsed > 0 && s.state == ServerInstance.State.ONLINE) ? ramUsed : 0);
+            }
         }
 
         private int badgeTextColor(int color, boolean light) {
@@ -207,8 +581,12 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
 
             // === database-specific card ===
             if (s.isDatabase()) {
-                // MC-specific bits get hidden
-                if (ivServerIcon != null) ivServerIcon.setVisibility(View.GONE);
+                // MC-specific bits get hidden; the legacy round status frame stays as the status carrier
+                if (statusFrame != null) {
+                    bindServerIcon(s);
+                } else if (ivServerIcon != null) {
+                    ivServerIcon.setVisibility(View.GONE);
+                }
                 if (addr != null) addr.setText("Port: " + s.getPort());
                 // the address pill (LinearLayout with pill_address_bg) is the port now
                 View addrPill = addr != null ? (View) addr.getParent() : null;
@@ -277,6 +655,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 badge.setTextColor(badgeTextColor(textCol, isLight));
                 dot.setBackground(ctx.getDrawable(dotDrw));
                 tintCardStroke(isLight && st == ServerInstance.State.OFFLINE ? 0xFFE0E0E0 : textCol);
+                bindStatusRing(s, st, s.banned);
 
                 // start/stop button
                 if (btnAction != null) {
@@ -322,9 +701,11 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                     });
                 }
 
+                if (startAction != null) bindPillActions(s, st, isLight, themeColor);
+
                 View.OnClickListener cardClick = v -> {
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(v.getContext(), 40);
-                    click.on(s);
+                    click.on(s, openOrigin(v));
                 };
                 itemView.setOnClickListener(cardClick);
                 if (eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(ctx)) {
@@ -390,32 +771,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             }
 
             // server icon
-            if (ivServerIcon != null) {
-                java.io.File iconFile = new java.io.File(s.getServerDir(), "server-icon.png");
-                if (iconFile.exists()) {
-                    String path = iconFile.getAbsolutePath();
-                    if (iconCache.containsKey(path)) {
-                        ivServerIcon.setImageBitmap(iconCache.get(path));
-                        ivServerIcon.setTag(null);
-                    } else {
-                        ivServerIcon.setTag(path);
-                        new Thread(() -> {
-                            android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(path);
-                            if (bitmap != null) iconCache.put(path, bitmap);
-                            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                                if (path.equals(ivServerIcon.getTag())) {
-                                    ivServerIcon.setImageBitmap(bitmap);
-                                }
-                            });
-                        }).start();
-                    }
-                } else {
-                    ivServerIcon.setImageResource(R.mipmap.ic_launcher);
-                    // the launcher icon already carries its own colours, tinting it in
-                    // light mode turned the whole square orange
-                    ivServerIcon.clearColorFilter();
-                }
-            }
+            bindServerIcon(s);
 
             addr.setText(OnlineFeatures.address(ctx, s));
 
@@ -507,6 +863,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             badge.setText(label);
             badge.setTextColor(badgeTextColor(textCol, isLight));
             tintCardStroke(isLight && st == ServerInstance.State.OFFLINE ? 0xFFE0E0E0 : textCol);
+            bindStatusRing(s, st, s.banned);
             
             String verText = s.getTypeDisplayName();
             if (!s.isDatabase()) {
@@ -534,7 +891,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 btnAction.setOnClickListener(v -> {
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(v.getContext(), 50);
                     if (st == ServerInstance.State.HIBERNATED) {
-                        click.on(s);
+                        click.on(s, openOrigin(itemView));
                     } else if (st == ServerInstance.State.ONLINE || st == ServerInstance.State.STARTING) {
                         android.content.Intent i = new android.content.Intent(ctx, KodaServerService.class);
                         i.setAction(KodaServerService.ACTION_STOP);
@@ -555,12 +912,13 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                     }
                 });
             }
+            if (startAction != null) bindPillActions(s, st, isLight, themeColor);
 
             dot.setBackground(ctx.getDrawable(dotDrw));
             
             View.OnClickListener cardClick = v -> {
                 eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(v.getContext(), 40);
-                click.on(s);
+                click.on(s, openOrigin(v));
             };
             
             itemView.setOnClickListener(cardClick);

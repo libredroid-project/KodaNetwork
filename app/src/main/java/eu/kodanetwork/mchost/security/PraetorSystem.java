@@ -75,47 +75,45 @@ public class PraetorSystem {
 
     /**
      * does the target server still fit next to whatever is already running.
-     * leaves a 200MB buffer for android itself.
+     * the ceiling comes from RamBudget (device total minus the Android reserve), the
+     * same numbers every RAM picker uses. Ultra Performance Mode owns the phone, so
+     * no other server may run next to it and it may not start while others run.
      */
     public static boolean checkRamForStart(Context context, ServerInstance targetServer) {
-        android.app.ActivityManager am = (android.app.ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-        android.app.ActivityManager.MemoryInfo memoryInfo = new android.app.ActivityManager.MemoryInfo();
-        if (am != null) am.getMemoryInfo(memoryInfo);
-
-        long totalSystemRamMB = memoryInfo.totalMem / (1024 * 1024);
-        long freeRamMB = memoryInfo.availMem / (1024 * 1024);
-        
+        long totalSystemRamMB = eu.kodanetwork.mchost.util.RamBudget.totalMb(context);
         long runningServersRamMB = 0;
-        List<ServerInstance> allServers = ServerRepo.get(context).all();
-        for (ServerInstance server : allServers) {
-            if ((server.state == ServerInstance.State.ONLINE || server.state == ServerInstance.State.STARTING)
-                 && !server.getId().equals(targetServer.getId())) {
-                runningServersRamMB += server.getRamMB();
-            }
+        ServerInstance ultraRunning = null;
+        for (ServerInstance server : ServerRepo.get(context).all()) {
+            if (server.getId().equals(targetServer.getId())) continue;
+            boolean running = server.state == ServerInstance.State.ONLINE
+                    || server.state == ServerInstance.State.STARTING
+                    || server.state == ServerInstance.State.SETTING_UP;
+            if (!running) continue;
+            if (server.isUltraPerformance()) ultraRunning = server;
+            runningServersRamMB += server.getRamMB();
         }
 
-        long requiredRamMB = targetServer.getRamMB();
-        long androidBufferMB = Math.min(1024, Math.round(totalSystemRamMB * 0.25));
-
-        // only the device budget decides. "availMem" is a snapshot android keeps filling with
-        // caches, and our own JVM already eats into it, that gave us a pile of false conflicts
-        // before. it stays in the text as a hint, it does not block anything.
-        long maxAllowedRam = Math.max(512, totalSystemRamMB - runningServersRamMB - androidBufferMB);
-        boolean isTotalExceeded = requiredRamMB > maxAllowedRam;
-        boolean isAvailExceeded = false;
-
-        if (isTotalExceeded) {
-
-            String reason = context.getString(R.string.praetor_reason_ram_conflict, requiredRamMB, totalSystemRamMB);
+        if (ultraRunning != null) {
+            String reason = context.getString(R.string.praetor_ultra_busy, ultraRunning.getName());
             Intent intent = new Intent(context, PraetorWarningActivity.class);
             intent.putExtra(PraetorWarningActivity.EXTRA_REASON, reason);
-            intent.putExtra(PraetorWarningActivity.EXTRA_ACTION, "RAM_CONFLICT");
-            intent.putExtra("extra_server_id", targetServer.getId());
-            intent.putExtra("extra_max_ram", maxAllowedRam);
+            intent.putExtra(PraetorWarningActivity.EXTRA_ACTION, "UNDERSTOOD");
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
             return false;
         }
+        if (targetServer.isUltraPerformance() && runningServersRamMB > 0) {
+            String reason = context.getString(R.string.praetor_ultra_needs_all);
+            Intent intent = new Intent(context, PraetorWarningActivity.class);
+            intent.putExtra(PraetorWarningActivity.EXTRA_REASON, reason);
+            intent.putExtra(PraetorWarningActivity.EXTRA_ACTION, "UNDERSTOOD");
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+            return false;
+        }
+
+        // High RAM assignments are allowed on purpose: the user decides how much of
+        // the phone a server may use. Only Ultra Performance exclusivity is enforced.
         return true;
     }
 
