@@ -31,6 +31,8 @@ public class SupportApi {
     public static String makeSupabaseRequest(String endpoint, String method, String jsonBody, String sessionToken) throws Exception {
         URL url = new URL(PraetorSecurity.getSupabaseUrl() + "/" + endpoint);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(30000);
         conn.setRequestMethod(method);
         conn.setRequestProperty("apikey", PraetorSecurity.getSupabaseKey());
         // the support RPCs authorize with the device token inside the request body. a user
@@ -48,9 +50,13 @@ public class SupportApi {
         }
 
         int code = conn.getResponseCode();
-        try (Scanner scanner = new Scanner(code >= 200 && code < 300 ? conn.getInputStream() : conn.getErrorStream(), "UTF-8")) {
+        if (code<200 || code>=300) {
+            conn.disconnect();
+            throw new java.io.IOException("Support HTTP "+code);
+        }
+        try (Scanner scanner = new Scanner(conn.getInputStream(), "UTF-8")) {
             scanner.useDelimiter("\\A");
             return scanner.hasNext() ? scanner.next() : "";
-        }
+        } finally { conn.disconnect(); }
     }
 }

@@ -117,19 +117,20 @@ public abstract class RouteHandler implements HttpHandler {
     protected void applyCors(HttpExchange exchange) {
         String configured = plugin.getConfig().getString("cors-origins", "*");
         String requestOrigin = exchange.getRequestHeaders().getFirst("Origin");
-        String allowed = "*";
-
-        if (configured != null && !configured.trim().isEmpty() && !"*".equals(configured.trim())) {
+        String allowed = null;
+        if ("/mcp".equals(exchange.getRequestURI().getPath())) {
+            if (de.kodahosting.kodadash.protocol.McpProtocol.validOrigin(exchange)) allowed = requestOrigin;
+        } else if ("*".equals(configured)) {
+            allowed = "*";
+        } else if (configured != null && requestOrigin != null) {
             for (String candidate : configured.split(",")) {
-                if (requestOrigin != null && requestOrigin.equalsIgnoreCase(candidate.trim())) {
+                if (requestOrigin.equalsIgnoreCase(candidate.trim())) {
                     allowed = requestOrigin;
                     break;
                 }
             }
-            // no match, so nothing gets echoed and the value stays "*"
-            allowed = "*";
         }
-        exchange.getResponseHeaders().set("Access-Control-Allow-Origin", allowed);
+        if (allowed != null) exchange.getResponseHeaders().set("Access-Control-Allow-Origin", allowed);
         exchange.getResponseHeaders().set("Vary", "Origin");
         exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
         exchange.getResponseHeaders().set("Access-Control-Allow-Headers",

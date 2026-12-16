@@ -80,14 +80,11 @@ public class PraetorSystem {
      * no other server may run next to it and it may not start while others run.
      */
     public static boolean checkRamForStart(Context context, ServerInstance targetServer) {
-        long totalSystemRamMB = eu.kodanetwork.mchost.util.RamBudget.totalMb(context);
         long runningServersRamMB = 0;
         ServerInstance ultraRunning = null;
         for (ServerInstance server : ServerRepo.get(context).all()) {
             if (server.getId().equals(targetServer.getId())) continue;
-            boolean running = server.state == ServerInstance.State.ONLINE
-                    || server.state == ServerInstance.State.STARTING
-                    || server.state == ServerInstance.State.SETTING_UP;
+            boolean running = eu.kodanetwork.mchost.util.RamBudget.occupiesDevice(server);
             if (!running) continue;
             if (server.isUltraPerformance()) ultraRunning = server;
             runningServersRamMB += server.getRamMB();

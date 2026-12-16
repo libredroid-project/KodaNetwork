@@ -1,15 +1,23 @@
 Nutzungsbedingungen
-Letzte Aktualisierung: November 2026
+Letzte Aktualisierung: Dezember 2026
 
 Mit dem Herunterladen, Installieren oder Nutzen der KodaHosting-App, des Web-Dashboards und der zugehörigen Dienste stimmst du zu, diese Nutzungsbedingungen einzuhalten und dich daran gebunden zu halten. Wenn du diesen Bedingungen nicht zustimmst, musst du die App deinstallieren und unsere Dienste sofort nicht mehr nutzen.
 
 Zulässigkeit und Altersanforderung
 
-Du musst mindestens 16 Jahre alt sein, um diesen Dienst zu nutzen (das Digitale-Einwilligungsalter nach Art. 8 DSGVO in der deutschen Umsetzung). Nutzer unter 16 Jahren benötigen die Einwilligung ihres gesetzlichen Vertreters. Mit der Zustimmung zu diesen Bedingungen versicherst du, dass du die Altersanforderung erfüllst oder die notwendige Einwilligung deines gesetzlichen Vertreters eingeholt hast.
+Wenn du unter 16 bist, hole vor der Nutzung des Dienstes die Zustimmung eines Elternteils oder gesetzlichen Vertreters ein. Für Minderjährige können weitere gesetzliche Anforderungen gelten.
 
 1. Leistungsbeschreibung
 
 KodaHosting stellt eine mobile Umgebung und Netzwerkinfrastruktur bereit, mit der du Minecraft-Server direkt auf deinem Android-Gerät hosten kannst. Wir stellen die Netzwerktunnel bereit, um eingehende Spielerverbindungen sicher an dein Gerät weiterzuleiten. Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden. Nutzer müssen beim Betrieb von Servern die offizielle Minecraft-EULA einhalten.
+
+Fernzugriff und Automatisierung
+
+Verbinde nur vertrauenswürdige Clients mit KodaDash und KodaMCP. Schütze Zugriffslinks und Zugangsdaten. Vergib nur notwendige Berechtigungen und entziehe sie, wenn du einen Client nicht mehr nutzt. Erstelle Sicherungen, bevor du Änderungen erlaubst. Automatisierte Clients können private Daten lesen und mit entsprechenden Rechten Befehle ausführen, Dateien ändern oder Software installieren. Prüfe die vorgeschlagenen Aktionen und ob du Spielerdaten und fremde Inhalte an die gewählten Anbieter weitergeben darfst.
+
+Im Ultra-Modus betreibt die App nur einen Server und erhöht dessen Speicherlimit automatisch. Android kann die Leistung begrenzen oder Prozesse beenden. Intensive Nutzung kann Temperatur und Akkuverbrauch erhöhen. Behalte das Gerät im Blick und sichere vor dem Aktivieren deine Arbeit.
+
+Für Nutzung, Änderung und Verbreitung der Software gelten die GPL v3 für KodaHosting und die jeweiligen Lizenzen der Drittkomponenten. Diese Nutzungsbedingungen beschränken weder die dort eingeräumten Rechte noch zwingende Verbraucherrechte.
 
 KodaHosting ist vollständig kostenlos. Es gibt keine Käufe, keine Abonnements und keine Premium-Funktionen. Der volle Funktionsumfang der App steht allen Nutzern kostenlos zur Verfügung.
 
@@ -55,7 +63,7 @@ Da die Server auf deiner eigenen Hardware laufen, hängt die Verfügbarkeit dire
 
 5. Kontobeendigung
 
-Wir behalten uns vor, dein Konto und den Zugriff auf die KodaHosting-Proxy-Infrastruktur jederzeit aus beliebigem Grund zu sperren oder zu beenden, insbesondere bei Verstoß gegen die Richtlinie zur zulässigen Nutzung. Eine Sperre gilt für das Gerät und das Konto, das sie verursacht hat, und kann über den In-App-Einspruch angefochten werden. Wird ein Einspruch abgelehnt, kann erst nach 7 Tagen ein neuer geöffnet werden. Bei schwerem Missbrauch können wir die Ticketerstellung für ein Konto vollständig schließen. Dauert eine Sperre 14 Tage oder länger, werden die lokalen Server dieses Geräts hibernated; während der Sperre kann ein Server nur heruntergeladen (exportiert) werden, und nach Aufhebung der Sperre kann er wieder gestartet werden. Deine Serverdateien bleiben auf deinem Gerät und werden niemals zu uns hochgeladen; Serverdatensätze bleiben als Vertragsunterlagen für die in der Datenschutzerklärung genannte gesetzliche Aufbewahrungsfrist erhalten. Wir können auch Konten löschen, die über einen längeren Zeitraum inaktiv waren.
+Wir behalten uns vor, dein Konto und den Zugriff auf die KodaHosting-Proxy-Infrastruktur jederzeit aus beliebigem Grund zu sperren oder zu beenden, insbesondere bei Verstoß gegen die Richtlinie zur zulässigen Nutzung. Eine Sperre gilt für das Gerät und das Konto, das sie verursacht hat, und kann über den In-App-Einspruch angefochten werden. Wird ein Einspruch abgelehnt, kann erst nach 7 Tagen ein neuer geöffnet werden. Bei schwerem Missbrauch können wir die Ticketerstellung für ein Konto vollständig schließen. Dauert eine Sperre 14 Tage oder länger, werden die lokalen Server dieses Geräts in den Ruhezustand versetzt; während der Sperre kann ein Server nur heruntergeladen (exportiert) werden, und nach Aufhebung der Sperre kann er wieder gestartet werden. Serverdatensätze bleiben als Vertragsunterlagen für die in der Datenschutzerklärung genannte gesetzliche Aufbewahrungsfrist erhalten. Wir können auch Konten löschen, die über einen längeren Zeitraum inaktiv waren.
 
 6. Gewährleistungsausschluss
 

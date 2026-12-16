@@ -24,7 +24,7 @@ port: 7867
 
 # origins CORS lets in, comma separated
 # * is fine while developing, lock it down to our domain in production
-cors-origins: "https://kodahosting.com,http://localhost:3000"
+cors-origins: "https://host.kodanetwork.eu,http://localhost:3000"
 
 # auto-generated API token (do not share)
 # the KodaHosting website authenticates with it
@@ -99,7 +99,7 @@ stats-file:
 stats-history:
   enabled: true
   interval-seconds: 10
-  minutes: 60
+  minutes: 120
 
 # scheduled automation (dashboard -> Settings -> Automation).
 # the jobs live in plugins/KodaDash/schedule.json.
@@ -126,10 +126,10 @@ efficiency:
 mcp:
   enabled: false
   token: ""
-  read-only: false
-  allow-console: true
-  allow-file-write: true
-  allow-settings: true
-  allow-plugins: true
-  allow-modrinth: true
+  read-only: true
+  allow-console: false
+  allow-file-write: false
+  allow-settings: false
+  allow-plugins: false
+  allow-modrinth: false
   audit: true

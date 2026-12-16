@@ -116,6 +116,15 @@
                 android:tint="@color/sleek_on_dark_muted"
                 android:padding="10dp"
                 android:contentDescription="Settings" />
+            <ImageButton
+                android:id="@+id/btn_more"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:src="@drawable/ic_server_more"
+                android:background="@drawable/sleek_circle_dark"
+                android:tint="@color/sleek_on_dark_muted"
+                android:padding="10dp"
+                android:contentDescription="@string/website_more" />
         </LinearLayout>
 
         <!-- quick stats, the cream card is the one bright spot on this screen -->

@@ -1,0 +1,75 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_surface" android:gravity="center_vertical"
+    android:orientation="vertical" android:paddingHorizontal="12dp" android:paddingVertical="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="44dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:id="@+id/widget_icon" android:layout_width="36dp" android:layout_height="36dp"
+            android:layout_marginEnd="8dp" android:src="@drawable/ic_server_simple"
+            android:importantForAccessibility="no"/>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+            android:gravity="center_vertical" android:orientation="vertical">
+            <TextView android:id="@+id/widget_name" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end"
+                android:includeFontPadding="false" android:fontFamily="sans-serif-medium"
+                android:textSize="16sp" android:textColor="#FFF8F2" android:text="@string/app_name"/>
+            <TextView android:id="@+id/widget_status" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end"
+                android:includeFontPadding="false" android:layout_marginTop="2dp"
+                android:textColor="#FFAA54" android:textSize="12sp" android:text="@string/widget_choose"/>
+        </LinearLayout>
+        <ImageView android:id="@+id/widget_next" android:layout_width="40dp" android:layout_height="match_parent"
+            android:padding="10dp" android:src="@drawable/ic_widget_switch"
+            android:contentDescription="@string/widget_choose"/>
+        <TextView android:id="@+id/widget_power" android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:paddingHorizontal="12dp" android:gravity="center" android:maxLines="1"
+            android:fontFamily="sans-serif-medium" android:textSize="13sp" android:textColor="#220E01"
+            android:text="@string/start" android:background="@drawable/widget_start" android:visibility="gone"/>
+        <ImageView android:id="@+id/widget_power_small" android:layout_width="40dp" android:layout_height="match_parent"
+            android:padding="10dp" android:visibility="gone"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/widget_metrics" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal"
+        android:layout_marginTop="4dp" android:baselineAligned="false">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+            android:orientation="vertical" android:paddingHorizontal="4dp" android:gravity="center_vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/website_players" android:textSize="11sp" android:textColor="#6FE3B3"
+                android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/widget_players" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="—" android:textSize="15sp"
+                android:fontFamily="sans-serif-medium" android:includeFontPadding="false"
+                android:textColor="#FFF8F2" android:maxLines="1" android:ellipsize="end"/>
+            <ImageView android:id="@+id/widget_players_chart" android:layout_width="match_parent"
+                android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="2dp"
+                android:scaleType="fitXY" android:importantForAccessibility="no"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+            android:orientation="vertical" android:paddingHorizontal="4dp" android:gravity="center_vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/ram_label" android:textSize="11sp" android:textColor="#FFAB62"
+                android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/widget_ram" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="—" android:textSize="15sp"
+                android:fontFamily="sans-serif-medium" android:includeFontPadding="false"
+                android:textColor="#FFF8F2" android:maxLines="1" android:ellipsize="end"/>
+            <ImageView android:id="@+id/widget_ram_chart" android:layout_width="match_parent"
+                android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="2dp"
+                android:scaleType="fitXY" android:importantForAccessibility="no"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+            android:orientation="vertical" android:paddingHorizontal="4dp" android:gravity="center_vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/widget_tps" android:textSize="11sp" android:textColor="#A8AEFF"
+                android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/widget_tps" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="—" android:textSize="15sp"
+                android:fontFamily="sans-serif-medium" android:includeFontPadding="false"
+                android:textColor="#FFF8F2" android:maxLines="1" android:ellipsize="end"/>
+            <ImageView android:id="@+id/widget_tps_chart" android:layout_width="match_parent"
+                android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="2dp"
+                android:scaleType="fitXY" android:importantForAccessibility="no"/>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -42,84 +42,27 @@ public class PaperMCDownloader {
         void onError(String error);
     }
 
-    public static void downloadLatestPaperMC(Context context, String version, File serverDir, DownloadCallback callback) {
+    public static void downloadLatestPaperMC(Context context,String version,File dir,DownloadCallback callback,
+                                             java.util.function.BooleanSupplier active) {
         new Thread(() -> {
+            File jar;
             try {
-                callback.onProgress(context.getString(R.string.con_version_check, version));
-                
-                // 1. the newest build for this version
-                String buildsUrl = API_BASE_URL + "/versions/" + version + "/builds";
-                String buildsJson = fetchJson(buildsUrl);
-                if (buildsJson == null) {
-                    callback.onError(context.getString(R.string.con_paper_error_builds, version));
-                    return;
-                }
-
-                JSONArray buildsArray = new JSONArray(buildsJson);
-                if (buildsArray.length() == 0) {
-                    callback.onError(context.getString(R.string.con_paper_error_no_builds, version));
-                    return;
-                }
-                
-                JSONObject latestBuildObj = buildsArray.getJSONObject(0);
-                int latestBuild = latestBuildObj.getInt("id");
-                
-                String jarFileName = "paper-" + version + "-" + latestBuild + ".jar";
-                File targetJar = new File(serverDir, jarFileName);
-
-                if (targetJar.exists()) {
-                    callback.onProgress(context.getString(R.string.con_version_current, latestBuild));
-                    callback.onSuccess(targetJar);
-                    return;
-                }
-
-                // old paper jars go, two jars in one folder is a mess
-                File[] existingJars = serverDir.listFiles((dir, name) -> name.startsWith("paper-") && name.endsWith(".jar"));
-                if (existingJars != null) {
-                    for (File oldJar : existingJars) {
-                        oldJar.delete();
-                    }
-                }
-
-                // 2. and here comes the download
-                callback.onProgress(context.getString(R.string.con_paper_download_build, latestBuild));
-                String downloadUrl = latestBuildObj.getJSONObject("downloads").getJSONObject("server:default").getString("url");
-                
-                HttpURLConnection conn = (HttpURLConnection) new URL(downloadUrl).openConnection();
-                conn.setInstanceFollowRedirects(true);
-                conn.connect();
-                
-                if (conn.getResponseCode() != 200) {
-                    callback.onError(context.getString(R.string.con_paper_error_http, conn.getResponseCode()));
-                    return;
-                }
-
-                try (InputStream is = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(targetJar)) {
-                    byte[] buffer = new byte[8192];
-                    int len;
-                    while ((len = is.read(buffer)) > 0) {
-                        fos.write(buffer, 0, len);
-                    }
-                }
-
-                if (!verify(targetJar, latestBuildObj)) {
-                    //noinspection ResultOfMethodCallIgnored
-                    targetJar.delete();
-                    callback.onError(context.getString(R.string.con_checksum_mismatch));
-                    return;
-                }
-
-                callback.onProgress(context.getString(R.string.con_paper_download_done));
-                callback.onSuccess(targetJar);
-
+                jar=download(context,version,dir,callback,active);
             } catch (Exception e) {
-                Log.e(TAG, "paper download failed", e);
-                callback.onError(context.getString(R.string.con_paper_error, e.getMessage()));
+                if (active.getAsBoolean()) callback.onError(context.getString(R.string.con_paper_error,e.getMessage()));
+                return;
             }
-        }).start();
+            if (active.getAsBoolean()) callback.onSuccess(jar);
+        },"PaperDownload").start();
     }
 
-    public static File downloadLatestPaperSync(Context context, String version, File serverDir, DownloadCallback callback) throws Exception {
+    public static File downloadLatestPaperSync(Context context,String version,File dir,DownloadCallback callback) throws Exception {
+        return download(context,version,dir,callback,() -> true);
+    }
+
+    private static File download(Context context,String version,File serverDir,DownloadCallback callback,
+                                 java.util.function.BooleanSupplier active) throws Exception {
+        if (!version.matches("[a-zA-Z0-9._-]+")) throw new java.io.IOException("Invalid Paper version");
         if (callback != null) callback.onProgress(context.getString(R.string.con_version_check, version));
         
         String buildsUrl = API_BASE_URL + "/versions/" + version + "/builds";
@@ -139,42 +82,44 @@ public class PaperMCDownloader {
         String jarFileName = "paper-" + version + "-" + latestBuild + ".jar";
         File targetJar = new File(serverDir, jarFileName);
 
-        if (targetJar.exists()) {
-            if (callback != null) callback.onProgress(context.getString(R.string.con_version_current, latestBuild));
+        if (!active.getAsBoolean()) throw new java.io.InterruptedIOException();
+        if (targetJar.isFile() && verify(targetJar,latestBuildObj)) {
+            if (callback!=null) callback.onProgress(context.getString(R.string.con_version_current,latestBuild));
             return targetJar;
         }
-
-        File[] existingJars = serverDir.listFiles((dir, name) -> name.startsWith("paper-") && name.endsWith(".jar"));
-        if (existingJars != null) {
-            for (File oldJar : existingJars) {
-                oldJar.delete();
+        if (callback!=null) callback.onProgress(context.getString(R.string.con_paper_download_build,latestBuild));
+        String url=latestBuildObj.getJSONObject("downloads").getJSONObject("server:default").getString("url");
+        HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(30000);
+        conn.setRequestProperty("User-Agent","KodaHosting/1.0 (contact@kodanetwork.eu)");
+        File tmp=File.createTempFile(".paper-",".part",serverDir.getAbsoluteFile().getParentFile());
+        try {
+            if (conn.getResponseCode()!=200)
+                throw new java.io.IOException(context.getString(R.string.con_paper_error_http,conn.getResponseCode()));
+            try(InputStream in=conn.getInputStream();FileOutputStream out=new FileOutputStream(tmp)) {
+                byte[] buffer=new byte[65536];
+                int n;
+                while((n=in.read(buffer))!=-1) {
+                    if (!active.getAsBoolean()) throw new java.io.InterruptedIOException();
+                    out.write(buffer,0,n);
+                }
+                out.getFD().sync();
             }
-        }
-
-        if (callback != null) callback.onProgress(context.getString(R.string.con_paper_download_build, latestBuild));
-        String downloadUrl = latestBuildObj.getJSONObject("downloads").getJSONObject("server:default").getString("url");
-        
-        HttpURLConnection conn = (HttpURLConnection) new URL(downloadUrl).openConnection();
-        conn.setInstanceFollowRedirects(true);
-        conn.connect();
-        
-        if (conn.getResponseCode() != 200) {
-            throw new Exception(context.getString(R.string.con_paper_error_http, conn.getResponseCode()));
-        }
-
-        try (InputStream is = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(targetJar)) {
-            byte[] buffer = new byte[8192];
-            int len;
-            while ((len = is.read(buffer)) > 0) {
-                fos.write(buffer, 0, len);
-            }
-        }
-        if (!verify(targetJar, latestBuildObj)) {
-            //noinspection ResultOfMethodCallIgnored
-            targetJar.delete();
-            throw new Exception(context.getString(R.string.con_checksum_mismatch));
-        }
+            if (!verify(tmp,latestBuildObj)) throw new java.io.IOException(context.getString(R.string.con_checksum_mismatch));
+            commitPaper(tmp,targetJar,active);
+        } finally { conn.disconnect(); tmp.delete(); }
+        if (callback!=null) callback.onProgress(context.getString(R.string.con_paper_download_done));
         return targetJar;
+    }
+
+    static synchronized void commitPaper(File tmp,File target,java.util.function.BooleanSupplier active) throws java.io.IOException {
+        if (!active.getAsBoolean()) throw new java.io.InterruptedIOException();
+        java.nio.file.Files.move(tmp.toPath(),target.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        File[] obsolete=target.getParentFile().listFiles(f -> !target.equals(f) && f.isFile() &&
+                f.getName().matches("paper-[a-zA-Z0-9._-]+-[0-9]+[.]jar"));
+        if (obsolete!=null) for (File old:obsolete) old.delete();
     }
 
     /** sha256 the fill v3 api publishes for the artifact, "" when it is missing. */
@@ -192,7 +137,7 @@ public class PaperMCDownloader {
     /** verifies the finished download against the published sha256. */
     private static boolean verify(File jar, JSONObject build) {
         String expected = sha256Of(build);
-        if (expected.isEmpty()) return true;
+        if (expected.isEmpty() || jar.length()==0) return false;
         try {
             return DownloadVerifier.matches(expected, DownloadVerifier.hashHex(jar, "SHA-256"));
         } catch (Exception e) {
@@ -237,6 +182,8 @@ public class PaperMCDownloader {
     private static String fetchJson(String urlString) {
         try {
             HttpURLConnection conn = (HttpURLConnection) new URL(urlString).openConnection();
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(20000);
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/json");
             conn.setRequestProperty("User-Agent", "KodaHosting/1.0 (contact@kodanetwork.eu)");

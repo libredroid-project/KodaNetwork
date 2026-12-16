@@ -235,12 +235,12 @@ public class AiHelper {
                 + "First server: a guided sheet asks plugins/mods, voice chat and Bedrock, and only appears on a device without servers. "
                 + "Settings -> Run script creates config/start_custom.sh; editing or resetting it is risky and must never be auto-fixed. "
                 + "KodaDash: Paper/Purpur/Folia use plugins/KodaDash.jar; Forge 1.16.5/1.20.1, Fabric 1.20.1 and NeoForge 1.21.1 use mods/kodadash-*.jar. "
-                + "It provides 127.0.0.1:7867, token for mods in config/kodadash/config.json and for Paper in plugins/KodaDash/config.yml, plus stats.json and console completion. "
+                + "Other Forge, Fabric and NeoForge releases use the portable dashboard and local RCON. MCP shares the dashboard listener and tunnel, with a separate token. Local port defaults to 7867. Dashboard token for mods in config/kodadash/config.json and for Paper in plugins/KodaDash/config.yml, plus stats.json and console completion. "
                 + "Java: Forge 1.12.2 and 1.16.5 need Java 8, 1.17-1.20.4 needs 17, 1.20.5+/1.21 needs 21, calendar 26.x needs 25; never suggest 17 or newer for 1.12.2, and never Java 8 for 1.20.1 or newer. "
                 + "Paper/Purpur/Folia get --add-plugin .sys/koda_core.jar; Forge, NeoForge and Vanilla must only get --nogui. "
                 + "An UnrecognizedOptionException for add-plugin on Forge means the app or an old start script is outdated, not that Java is wrong. "
                 + "Bedrock uses Geyser/Floodgate with NetherNet; the host firewall needs TCP 40000-50000 and UDP 40000-50000, Bedrock port defaults to 44559. "
-                + "Console completion needs the server online and KodaDash 1.3.0 or the matching mod; if suggestions stay empty, check port 7867 and the token. "
+                + "Console completion needs the server online and KodaDash enabled. If suggestions stay empty, check the selected local port and dashboard token. "
                 + "Risky fixes (run script, mods/plugins, server.properties, firewall or ports) must always have auto_fix null and be explained as manual steps. "
                 + "The only exception is remove_add_plugin, which the app still shows behind its own 3 second warning sheet.";
 
@@ -370,13 +370,13 @@ public class AiHelper {
      * limit as the crash diagnosis, but returns plain text instead of the JSON order.
      */
     public static String askHelpSync(Context ctx, eu.kodanetwork.mchost.model.ServerInstance srv,
-                                     JSONArray history, String message, String crashContext) throws Exception {
+                                     JSONArray history, String crashContext) throws Exception {
         if (!hasConsent(ctx)) throw new ConsentException();
         int used = todayCount(ctx);
         if (used >= DAILY_LIMIT) throw new RateLimitException(used);
 
         String lang = ctx.getResources().getConfiguration().getLocales().get(0).getLanguage();
-        String replyLang = lang.startsWith("de") ? "German" : (lang.startsWith("zh") ? "Simplified Chinese" : "English");
+        String replyLang = lang.startsWith("pl") ? "Polish" : lang.startsWith("de") ? "German" : (lang.startsWith("zh") ? "Simplified Chinese" : "English");
         String system = "You are Koda AI, the help assistant inside the KodaHosting Android app. "
                 + "Answer in " + replyLang + ", clearly and in at most 130 words. "
                 + "Write plain text only: no Markdown, no ** or __ emphasis, no backticks and no headings. "
@@ -397,12 +397,12 @@ public class AiHelper {
                     .put("content", "CRASH CONTEXT:\n" + crashContext));
         }
         if (history != null) {
-            for (int i = 0; i < history.length(); i++) {
+            for (int i = Math.max(0,history.length()-20); i < history.length(); i++) {
                 JSONObject item = history.optJSONObject(i);
-                if (item != null) msgs.put(item);
+                if (item != null) msgs.put(new JSONObject().put("role",item.getString("role")).put("content",item.getString("content")));
             }
         }
-        msgs.put(new JSONObject().put("role", "user").put("content", message));
+
 
         JSONObject body = new JSONObject();
         body.put("reasoning", new JSONObject().put("enabled", false));
@@ -466,12 +466,12 @@ public class AiHelper {
                 + "First server: a guided sheet asks plugins/mods, voice chat and Bedrock; it appears only when the device has no server. "
                 + "Settings -> Run script creates config/start_custom.sh; editing or resetting it is risky. "
                 + "KodaDash: Paper/Purpur/Folia use plugins/KodaDash.jar; Forge 1.16.5/1.20.1, Fabric 1.20.1 and NeoForge 1.21.1 use mods/kodadash-*.jar. "
-                + "It provides 127.0.0.1:7867, token for mods in config/kodadash/config.json and for Paper in plugins/KodaDash/config.yml, plus stats.json and console completion. "
+                + "Other Forge, Fabric and NeoForge releases use the portable dashboard and local RCON. MCP shares the dashboard listener and tunnel, with a separate token. Local port defaults to 7867. Dashboard token for mods in config/kodadash/config.json and for Paper in plugins/KodaDash/config.yml, plus stats.json and console completion. "
                 + "Java: Forge 1.12.2 and 1.16.5 need Java 8, 1.17-1.20.4 needs 17, 1.20.5+/1.21 needs 21, calendar 26.x needs 25; never suggest 17 or newer for 1.12.2, and never Java 8 for 1.20.1 or newer. "
                 + "Paper/Purpur/Folia get --add-plugin .sys/koda_core.jar; Forge, NeoForge and Vanilla must only get --nogui. "
                 + "An UnrecognizedOptionException for add-plugin on Forge means the app or an old start script is outdated, not that Java is wrong. "
                 + "Bedrock uses Geyser/Floodgate with NetherNet; the host firewall needs TCP 40000-50000 and UDP 40000-50000, Bedrock port defaults to 44559. "
-                + "Console completion needs the server online and KodaDash 1.3.0 or the matching mod; if suggestions stay empty, check port 7867 and the token. "
+                + "Console completion needs the server online and KodaDash enabled. If suggestions stay empty, check the selected local port and dashboard token. "
                 + "LEGAL: privacy and terms live on kodanetwork.eu (privacy, terms); account deletion is /account-deletion, data deletion is /data-deletion. "
                 + "Support address is support@kodaserv.eu. Do not invent legal claims; point to those pages.";
     }

@@ -54,7 +54,7 @@ public class DeviceRoute extends RouteHandler {
 
         JsonObject pluginInfo = new JsonObject();
         pluginInfo.addProperty("version", plugin.getDescription().getVersion());
-        pluginInfo.addProperty("port", plugin.getConfig().getInt("port", 7867));
+        pluginInfo.addProperty("port", plugin.getDashServer().getPort());
         response.add("plugin", pluginInfo);
 
         sendJson(exchange, 200, response);

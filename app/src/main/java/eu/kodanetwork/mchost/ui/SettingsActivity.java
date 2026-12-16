@@ -632,6 +632,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
                         .putBoolean("first_server_force_show", false)
                         .putInt("first_server_sheet_revision", 0)
                         .apply();
+                eu.kodanetwork.mchost.service.ServerWidgets.update(this,null);
                 Toast.makeText(this, getString(eu.kodanetwork.mchost.R.string.tutorial_replay_hint), Toast.LENGTH_LONG).show();
             });
         }
@@ -2076,7 +2077,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
         }
 
         com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog);
+                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
@@ -2144,7 +2145,6 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
 
         if (btnAskAi != null) {
             btnAskAi.setOnClickListener(v -> {
-                if (!OnlineFeatures.available(this)) return;
                 eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 30);
                 AiHelpSheet.show(this, null, null, null);
             });
@@ -2311,7 +2311,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
     /** legacy mode warning as a praetor sheet instead of the old full screen stages. */
     private void showLegacyModeSheet(final com.google.android.material.switchmaterial.SwitchMaterial trigger) {
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog);
+                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
         final float d = getResources().getDisplayMetrics().density;
         LinearLayout content = kodaSheet(getString(R.string.legacy_sheet_title),
                 getString(R.string.legacy_sheet_body));
@@ -2477,7 +2477,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
         if (!OnlineFeatures.available(this)) return;
         final float d = getResources().getDisplayMetrics().density;
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog);
+                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
         final LinearLayout content = kodaSheet(getString(R.string.acc_sheet_title, mcName),
                 getString(R.string.acc_sheet_body));
 
@@ -3220,7 +3220,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
     private void showLanguageSheet(final TextView selector, final String[] displayLangs, final String[] codes) {
         final float d = getResources().getDisplayMetrics().density;
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog);
+                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
         LinearLayout content = kodaSheet(getString(R.string.select_language), null);
 
         for (int i = 0; i < codes.length; i++) {

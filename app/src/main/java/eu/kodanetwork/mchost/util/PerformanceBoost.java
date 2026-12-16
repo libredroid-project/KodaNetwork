@@ -18,145 +18,114 @@
  */
 package eu.kodanetwork.mchost.util;
 
+import android.os.Process;
 import android.util.Log;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.FileReader;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.regex.Pattern;
+import java.util.HashMap;
+import java.util.Map;
 
-/**
- * Best-effort CPU boost for Ultra Performance Mode.
- *
- * Android does not let a normal app give another process a higher nice value, so the
- * boost is built from what actually works without root:
- *  - pin the server threads to the fast cores when the phone has little cores too,
- *  - raise the priority of the JVM main thread (inherited by Minecraft's server thread).
- * Everything fails soft: a refused call just leaves the default scheduler behaviour.
- */
+/** Best effort only. Preserve Android's cpusets, frequency and temperature controls. */
 public final class PerformanceBoost {
-
     private static final String TAG = "PerformanceBoost";
-    /** only hex bitmasks with a positive pid ever reach the native affinity call. */
-    private static final Pattern HEX_MASK = Pattern.compile("[0-9a-f]{1,16}");
+    private final Map<Integer, Saved> saved = new HashMap<>();
 
-    private static native int nativeSetAffinity(int pid, long mask);
-
-    static {
-        try {
-            System.loadLibrary("embeddedjvm");
-        } catch (Throwable ignored) {
+    private static final class Saved {
+        final File task;
+        final String identity;
+        final int priority;
+        Saved(File task, String identity, int priority) {
+            this.task = task;
+            this.identity = identity;
+            this.priority = priority;
         }
     }
 
-    private PerformanceBoost() {
+    private static String read(File file) {
+        try (BufferedReader in = new BufferedReader(new FileReader(file))) {
+            String line = in.readLine();
+            return line == null ? "" : line;
+        } catch (Exception denied) { return ""; }
     }
 
-    /**
-     * Hex affinity mask containing only the big/performance cores, or null when the
-     * phone is homogeneous or the topology cannot be read (nothing to narrow).
-     */
-    public static String fastCoreMask() {
-        int cores = Runtime.getRuntime().availableProcessors();
-        if (cores <= 1) return null;
-        List<Long> capacities = new ArrayList<>();
-        try {
-            for (int i = 0; i < cores; i++) {
-                long capacity = readLong("/sys/devices/system/cpu/cpu" + i + "/cpu_capacity");
-                if (capacity <= 0) {
-                    capacity = readLong("/sys/devices/system/cpu/cpu" + i + "/cpufreq/cpuinfo_max_freq");
-                }
-                if (capacity <= 0) return null;
-                capacities.add(capacity);
-            }
-        } catch (Throwable ignored) {
-            return null;
-        }
-        long max = 0;
-        long min = Long.MAX_VALUE;
-        for (long c : capacities) {
-            if (c > max) max = c;
-            if (c < min) min = c;
-        }
-        if (max <= 0 || max == min) return null;
-        // with only a small gap between tiers (e.g. 4608 vs 3628 MHz) every core is still
-        // a fast core, narrowing would just reduce parallel GC and chunk generation
-        long threshold = Math.round(max * 0.60);
-        long mask = 0;
-        int kept = 0;
-        for (int i = 0; i < capacities.size(); i++) {
-            if (capacities.get(i) >= threshold) {
-                mask |= (1L << i);
-                kept++;
-            }
-        }
-        if (kept == 0 || kept == cores) return null;
-        return Long.toHexString(mask);
+    // Include Linux start time to avoid restoring an unrelated thread after TID reuse.
+    private static String identity(File task) {
+        String stat = read(new File(task, "stat"));
+        int end = stat.lastIndexOf(')');
+        if (end < 0) return "";
+        String[] fields = stat.substring(end + 1).trim().split("\\s+");
+        return fields.length > 19 ? fields[19] : "";
     }
 
-    public static String allCoreMask() {
-        int cores = Runtime.getRuntime().availableProcessors();
-        if (cores <= 0) return null;
-        long mask = cores >= 63 ? -1L : ((1L << cores) - 1L);
-        return Long.toHexString(mask);
-    }
-
-    /** true when the affinity actually changed to a subset of cores. */
-    public static boolean pinToFastCores(int pid) {
-        if (pid <= 0) return false;
-        String mask = fastCoreMask();
-        if (mask == null) return false;
-        return setAffinity(pid, mask);
-    }
-
-    public static boolean restoreAllCores(int pid) {
-        if (pid <= 0) return false;
-        String mask = allCoreMask();
-        if (mask == null) return false;
-        return setAffinity(pid, mask);
-    }
-
-    private static boolean setAffinity(int pid, String mask) {
-        if (pid <= 0 || mask == null || !HEX_MASK.matcher(mask).matches()) return false;
-        try {
-            long bits = Long.parseLong(mask, 16);
-            return nativeSetAffinity(pid, bits) == 0;
-        } catch (Throwable error) {
-            Log.d(TAG, "setAffinity failed: " + error.getMessage());
-            return false;
-        }
-    }
-
-    /**
-     * Called inside the process that runs the JVM. Raises the priority of the calling
-     * thread as far as Android allows; the JVM creates Minecraft's server thread from it.
-     */
-    public static void boostCurrentThread() {
-        int[] priorities = {
-                android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY,
-                android.os.Process.THREAD_PRIORITY_DISPLAY,
-                android.os.Process.THREAD_PRIORITY_FOREGROUND
-        };
-        for (int priority : priorities) {
+    private static boolean raise(int tid, int old, boolean tick) {
+        int[] priorities = tick ? new int[] {Process.THREAD_PRIORITY_DISPLAY,
+                Process.THREAD_PRIORITY_FOREGROUND, -1} : new int[] {Process.THREAD_PRIORITY_FOREGROUND, -1};
+        for (int target : priorities) {
+            if (old <= target) continue;
             try {
-                android.os.Process.setThreadPriority(priority);
-                Log.i(TAG, "thread priority set to " + priority);
-                return;
-            } catch (Throwable ignored) {
-            }
+                Process.setThreadPriority(tid, target);
+                if (Process.getThreadPriority(tid) < old) return true;
+            } catch (RuntimeException refused) { /* try the next permitted level */ }
         }
-        Log.d(TAG, "raising thread priority was refused by the system");
+        return false;
     }
 
-    private static long readLong(String path) {
-        try (BufferedReader reader = new BufferedReader(new FileReader(path))) {
-            String line = reader.readLine();
-            if (line == null) return 0L;
-            line = line.trim();
-            return line.isEmpty() ? 0L : Long.parseLong(line);
-        } catch (Throwable ignored) {
-            return 0L;
+    public static void boostCurrentThread() {
+        try {
+            int tid = Process.myTid();
+            raise(tid, Process.getThreadPriority(tid), false);
+        } catch (RuntimeException denied) {
+            Log.d(TAG, "Launcher priority unavailable");
         }
+    }
+
+    public synchronized void apply(int pid) {
+        saved.values().removeIf(entry -> !entry.identity.equals(identity(entry.task)));
+        visit(pid, 0);
+    }
+
+    private void visit(int pid, int depth) {
+        if (pid <= 0 || depth > 4) return;
+        File root = new File("/proc/" + pid + "/task");
+        File[] tasks = root.listFiles();
+        if (tasks == null) return;
+        for (File task : tasks) {
+            try {
+                int tid = Integer.parseInt(task.getName());
+                if (saved.containsKey(tid)) continue;
+                String name = read(new File(task, "comm"));
+                boolean tick = name.equals("Server thread") || name.startsWith("Region Schedule");
+                if (!tick && !name.startsWith("Worker-Main") && !name.startsWith("Chunk I/O")
+                        && !name.startsWith("Chunk worker") && !name.startsWith("ForkJoinPool-")) continue;
+                String identity = identity(task);
+                if (identity.isEmpty()) continue;
+                int old = Process.getThreadPriority(tid);
+                if (raise(tid, old, tick)) {
+                    saved.put(tid, new Saved(task, identity, old));
+                    if (tick) Log.i(TAG, "Server thread priority " + Process.getThreadPriority(tid));
+                }
+            } catch (RuntimeException vanished) { /* a worker may have finished */ }
+        }
+        // Native launchers use a shell pipeline. Follow only descendants of our own
+        // Process, never an arbitrary number from an imported server.pid file.
+        String children = read(new File(root, pid + "/children"));
+        if (!children.isEmpty()) {
+            for (String child : children.trim().split("\\s+")) {
+                try { visit(Integer.parseInt(child), depth + 1); }
+                catch (NumberFormatException ignored) {}
+            }
+        }
+    }
+
+    public synchronized void restore() {
+        for (Map.Entry<Integer,Saved> entry : saved.entrySet()) {
+            Saved value = entry.getValue();
+            if (!value.identity.equals(identity(value.task))) continue;
+            try { Process.setThreadPriority(entry.getKey(), value.priority); }
+            catch (RuntimeException ignored) {}
+        }
+        saved.clear();
     }
 }

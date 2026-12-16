@@ -76,6 +76,9 @@ public final class McpTools {
             "kodadash", "execute", "function", "schedule"
     ));
     private static final String[] MCP_BLOCKED = new String[]{
+            "config/kodadash",
+            ".sys",
+            "server.properties",
             "plugins/KodaDash/config.yml",
             "plugins/KodaDash/mcp-audit.log",
             "plugins/KodaDash/mcp-audit.log.1",
@@ -131,7 +134,7 @@ public final class McpTools {
                 schemaWith(propInt("limit", "1-100, default 20"), null)));
         tools.add(tool("stats_history", "Stats history",
                 "Recent TPS, players and RAM samples.", true, false, false,
-                schemaWith(propInt("samples", "1-360, default 60"), null)));
+                schemaWith(propInt("samples", "1-720, default 60"), null)));
         tools.add(tool("files_list", "List files",
                 "List a directory inside the server root.", true, false, false,
                 schemaWith(propString("path", "Relative path, empty for the server root"), null)));
@@ -393,7 +396,7 @@ public final class McpTools {
     }
 
     private JsonObject statsHistory(JsonObject args) {
-        int samples = clamp(optInt(args, "samples", 60), 1, 360);
+        int samples = clamp(optInt(args, "samples", 60), 1, 720);
         JsonArray all = plugin.getStatsManager().getHistory();
         JsonArray out = new JsonArray();
         int from = Math.max(0, all.size() - samples);

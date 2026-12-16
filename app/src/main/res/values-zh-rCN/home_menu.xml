@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_new_ticket">新建工单</string>
+    <string name="home_ticket_type">选择工单类型</string>
+    <string name="home_donate_message">你的捐助能帮我支付服务器费用，让 KodaHosting 保持无广告。\n\n捐助完全自愿。所有人都能使用相同的功能。</string>
+    <string name="home_open_kofi">打开 Ko-fi</string>
+</resources>

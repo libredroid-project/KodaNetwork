@@ -27,6 +27,7 @@ import de.kodahosting.kodadash.managers.PlaytimeListener;
 import de.kodahosting.kodadash.managers.PlaytimeManager;
 import de.kodahosting.kodadash.managers.ScheduleManager;
 import de.kodahosting.kodadash.managers.StatsManager;
+import de.kodahosting.kodadash.managers.JoinRequests;
 import de.kodahosting.kodadash.mcp.McpAudit;
 import de.kodahosting.kodadash.mcp.McpInstructions;
 import de.kodahosting.kodadash.mcp.McpSettings;
@@ -43,6 +44,8 @@ public class KodaDash extends JavaPlugin {
     private static KodaDash instance;
     private AuthManager authManager;
     private ConsoleManager consoleManager;
+    private JoinRequests joinRequests;
+    public JoinRequests getJoinRequests() { return joinRequests; }
     private StatsManager statsManager;
     private FileManager fileManager;
     private ScheduleManager scheduleManager;
@@ -63,6 +66,8 @@ public class KodaDash extends JavaPlugin {
         
         authManager = new AuthManager(this);
         consoleManager = new ConsoleManager(this);
+        joinRequests=new JoinRequests(this);
+        getServer().getPluginManager().registerEvents(joinRequests,this);
         statsManager = new StatsManager(this);
         fileManager = new FileManager(this);
         scheduleManager = new ScheduleManager(this);

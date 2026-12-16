@@ -307,7 +307,8 @@
 
             <div class="card" id="overview-metrics-card" style="margin-bottom:16px">
                 <div class="card-title-row">
-                    <h2 class="card-title">Last hour</h2>
+                    <h2 class="card-title">Performance</h2>
+                    <button class="btn btn-text btn-sm" id="metrics-range" type="button">30 min</button>
                     <span class="muted small" id="metrics-note">recording…</span>
                 </div>
                 <div class="metric-charts">
@@ -424,6 +425,7 @@
                     Refresh
                 </button>
             </div>
+            <div class="card hidden" id="join-requests"></div>
             <div class="list" id="players-list"></div>
 
             <div class="card" style="margin-top:16px">
@@ -451,7 +453,10 @@
                     <svg class="icon icon-sm"><use href="icons.svg#i-upload"></use></svg>
                     Upload
                 </button>
-                <input type="file" id="upload-input" class="hidden">
+                <input type="file" id="upload-input" multiple class="hidden">
+                <button class="btn btn-outlined btn-sm" id="folder-button">Upload folder</button>
+                <input type="file" webkitdirectory multiple id="folder-input" class="hidden">
+                <span class="muted small" role="status" id="upload-status"></span>
                 <span class="spacer"></span>
                 <button class="icon-btn" id="refresh-files-btn" title="Refresh">
                     <svg class="icon icon-sm"><use href="icons.svg#i-refresh"></use></svg>

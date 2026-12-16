@@ -53,10 +53,16 @@ public class DashCommand implements CommandExecutor {
 
         String sub = args[0].toLowerCase();
         switch (sub) {
+            case "joinrequests":
+                if (args.length==3 && (args[1].equals("allow") || args[1].equals("reject"))) {
+                    boolean done=plugin.getJoinRequests().decide(args[2],args[1].equals("allow"));
+                    sender.sendMessage(done ? "Request handled" : "Request expired");
+                } else sender.sendMessage(plugin.getJoinRequests().list().toString());
+                return true;
             case "status":
                 boolean hasPass = plugin.getConfig().contains("password-hash") && plugin.getConfig().getString("password-hash") != null;
                 sender.sendMessage(ChatColor.GREEN + "KodaDash Status:");
-                sender.sendMessage(ChatColor.GRAY + "Port: " + ChatColor.WHITE + plugin.getConfig().getInt("port", 7867));
+                sender.sendMessage(ChatColor.GRAY + "Port: " + ChatColor.WHITE + plugin.getDashServer().getPort());
                 sender.sendMessage(ChatColor.GRAY + "Password Protected: " + ChatColor.WHITE + (hasPass ? "Yes" : "No"));
                 break;
             case "token":

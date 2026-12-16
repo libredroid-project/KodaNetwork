@@ -42,7 +42,7 @@ public final class AiSupportEscalation {
     private AiSupportEscalation() {
     }
 
-    public static void create(Context context, ServerInstance server, JSONArray history,
+    public static void create(Context context, ServerInstance server, JSONArray history, String chatId,
                               Callback callback) {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(() -> {
@@ -60,15 +60,8 @@ public final class AiSupportEscalation {
                 JSONObject create = new JSONObject();
                 create.put("p_reporter_uuid", uuid);
                 create.put("p_device_token", deviceToken);
-                create.put("p_ticket_type", "QUESTION");
-                create.put("p_reference_id", "");
-                create.put("p_title", title);
-                String response = SupportApi.makeSupabaseRequest(
-                        "rest/v1/rpc/rpc_create_ticket", "POST", create.toString(), sessionToken);
-                ticketId = response == null ? "" : response.replace("\"", "").trim();
-                if (ticketId.isEmpty() || ticketId.startsWith("{")) {
-                    throw new Exception(failure);
-                }
+                create.put("p_chat_id",chatId);
+                create.put("p_title",title.substring(0,Math.min(title.length(),160)));
 
                 StringBuilder transcript = new StringBuilder("AI help transcript\n");
                 if (server != null) {
@@ -89,13 +82,10 @@ public final class AiSupportEscalation {
                     }
                 }
 
-                JSONObject message = new JSONObject();
-                message.put("p_ticket_id", ticketId);
-                message.put("p_sender_uuid", uuid);
-                message.put("p_device_token", deviceToken);
-                message.put("p_message", transcript.toString());
-                SupportApi.makeSupabaseRequest(
-                        "rest/v1/rpc/rpc_create_ticket_message", "POST", message.toString(), sessionToken);
+                create.put("p_transcript",transcript.toString());
+                String response = SupportApi.makeSupabaseRequest(
+                        "rest/v1/rpc/rpc_share_ai_chat", "POST", create.toString(), sessionToken);
+                ticketId = java.util.UUID.fromString(response.replace("\"", "").trim()).toString();
             } catch (Exception e) {
                 if (e.getMessage() != null) failure = e.getMessage();
                 ticketId = null;

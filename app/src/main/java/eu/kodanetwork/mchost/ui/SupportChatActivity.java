@@ -138,6 +138,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
     private String selectedAttachmentName;
     private String selectedAttachmentMime = "image/jpeg";
     private boolean viewOnce;
+    private Runnable retryUpload;
     private TextView btnViewOnce;
     private long lastAttachmentSentAt;
 
@@ -183,7 +184,9 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
         llTopMenu = findViewById(R.id.ll_top_menu);
         vMenuLine = findViewById(R.id.v_menu_line);
         android.view.View more = findViewById(R.id.btn_more);
-        if (more != null) more.setOnClickListener(v -> toggleTopMenu(true));
+        if (more instanceof android.widget.ImageView icon)
+            more.setOnClickListener(v -> HomeIconMotion.waveMore(icon,() -> toggleTopMenu(true)));
+        else if (more != null) more.setOnClickListener(v -> toggleTopMenu(true));
         android.view.View menuBack = findViewById(R.id.btn_menu_back);
         if (menuBack != null) menuBack.setOnClickListener(v -> toggleTopMenu(false));
         android.view.View menuClose = findViewById(R.id.btn_menu_close);
@@ -250,7 +253,15 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
         mediaPermissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestMultiplePermissions(),
             result -> {
-                if (attachGrid != null) loadGallery();
+                if (attachGrid == null || isFinishing()) return;
+                if (hasMediaPermission()) {
+                    loadGallery();
+                    return;
+                }
+                boolean permanent = !result.isEmpty();
+                for (String permission : result.keySet())
+                    if (shouldShowRequestPermissionRationale(permission)) permanent = false;
+                showPickerOptions(permanent);
             }
         );
 
@@ -299,6 +310,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
     @Override
     protected void onResume() {
         super.onResume();
+        if (attachGrid != null && hasMediaPermission()) loadGallery();
         // warm system bars like the sheets, not the plain black the platform picks
         Window window = getWindow();
         // android 15 ignores the bar colours, so the window behind the bars is warm too
@@ -814,6 +826,23 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
         }
         return checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)
                 == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void showPickerOptions(boolean settings) {
+        eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
+                this, getString(R.string.attach_perm_title), getString(R.string.tool_picker_info));
+        sheet.primary(getString(R.string.tool_picker), v -> {
+            sheet.sheet.dismiss();
+            launchPicker("*/*", new String[]{"image/*","video/*"});
+        });
+        if (settings) sheet.secondary(getString(R.string.tool_open_settings), v -> {
+            sheet.sheet.dismiss();
+            Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName()));
+            try { startActivity(intent); }
+            catch (android.content.ActivityNotFoundException ignored) { showPickerOptions(false); }
+        });
+        sheet.showStyled();
     }
 
     private void showAttachPermissionDialog() {
@@ -1705,12 +1734,13 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
     }
 
     private void sendCurrentInput() {
-        if (!OnlineFeatures.available(this)) return;
+        if (!pending.isEmpty() || !OnlineFeatures.available(this)) return;
         String text = etMessage.getText().toString().trim();
         if (text.isEmpty() && selectedAttachmentUri == null) {
             eu.kodanetwork.mchost.util.ChatSendNudge.play(findViewById(R.id.btn_send));
             return;
         }
+        retryUpload = null;
         beginSendFill();
         flyOutSendButton();
         etMessage.setText("");
@@ -1731,6 +1761,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
         final String preview = text.isEmpty()
                 ? (name == null || name.isEmpty() ? getString(R.string.chat_attachment) : name)
                 : text;
+        retryUpload = () -> uploadAndSend(text, uri, mime, name, once);
         addPending(wireText(preview, once), null);
         new Thread(() -> {
             try {
@@ -1756,6 +1787,8 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
                         return;
                     }
                 }
+                eu.kodanetwork.mchost.util.OnceMedia media = once ? new eu.kodanetwork.mchost.util.OnceMedia(data) : null;
+                if (media != null) data = media.payload;
                 // the bucket takes no anonymous inserts any more: the device checked
                 // function hands out a short lived signed upload URL
                 eu.kodanetwork.mchost.network.supabase.SupabaseFunctionsClient.SupportUploadSlot slot =
@@ -1775,12 +1808,12 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
                 int code = conn.getResponseCode();
                 if (code == 200 || code == 201) {
                     lastAttachmentSentAt = System.currentTimeMillis();
-                    postMessage(text, slot.publicUrl, once);
+                    postMessage(text, slot.publicUrl, media);
                 } else {
                     failPending(getString(R.string.chat_upload_failed) + " (" + code + ")");
                 }
             } catch (Exception e) {
-                AppLogger.log("KodaSupport", "upload failed: " + e.getMessage());
+                AppLogger.log("KodaSupport", "upload failed: " + e.getClass().getSimpleName());
                 failPending(getString(R.string.chat_upload_failed));
             }
         }, "KodaSupportUpload").start();
@@ -1841,39 +1874,37 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
 
     /** own message shows up right away, the send runs in the background. */
     private void sendText(String text, String attachmentUrl) {
-        sendText(text, attachmentUrl, false);
+        if (!pending.isEmpty()) return;
+        retryUpload = null;
+        addPending(text, attachmentUrl);
+        postMessage(text, attachmentUrl, null);
     }
 
-    private void sendText(String text, String attachmentUrl, boolean once) {
-        addPending(wireText(text, once), attachmentUrl);
-        postMessage(text, attachmentUrl, once);
-    }
-
-    /** posts to the server without adding another pending bubble (uploads already did). */
-    private void postMessage(String text, String attachmentUrl, boolean once) {
+    private void postMessage(String text, String attachmentUrl, eu.kodanetwork.mchost.util.OnceMedia media) {
         new Thread(() -> {
             try {
                 JSONObject msgObj = new JSONObject();
                 msgObj.put("p_ticket_id", ticketId);
                 msgObj.put("p_sender_uuid", myUuid);
                 msgObj.put("p_device_token", deviceToken);
-                String wire = wireText(text == null ? "" : text, once);
-                if (e2eeTicket && e2eeKey != null && !wire.isEmpty()) {
-                    String encrypted = eu.kodanetwork.mchost.util.E2EE.encrypt(e2eeKey, wire);
-                    if (encrypted != null) wire = encrypted;
+                String wire = text == null ? "" : text;
+                if (e2eeTicket && !wire.isEmpty()) {
+                    wire = eu.kodanetwork.mchost.util.E2EE.encrypt(e2eeKey,wire);
+                    if (wire == null) throw new IllegalStateException(getString(R.string.personal_chat_locked));
                 }
-                if (attachmentUrl != null) {
-                    // the photo has its own column since 2026-10-12, the message stays clean
-                    msgObj.put("p_attachment_url", attachmentUrl);
+                if (media != null) {
+                    msgObj.put("p_object", Uri.parse(attachmentUrl).getLastPathSegment());
+                    msgObj.put("p_secret", media.secret);
+                } else if (attachmentUrl != null) {
+                    msgObj.put("p_attachment_url",attachmentUrl);
                 }
-                msgObj.put("p_message", wire);
-                SupportApi.makeSupabaseRequest(
-                        "rest/v1/rpc/rpc_create_ticket_message", "POST", msgObj.toString(), null);
+                msgObj.put("p_message",wire);
+                SupportApi.makeSupabaseRequest(media != null ? "rest/v1/rpc/rpc_send_once_media"
+                        : "rest/v1/rpc/rpc_create_ticket_message","POST",msgObj.toString(),null);
                 deliveredPending();
                 loadMessages(false);
             } catch (Exception e) {
-                AppLogger.log("KodaSupport", "send failed: " + e.getMessage());
-                failPending(e.getMessage());
+                failPending(getString(R.string.chat_send_failed));
             }
         }, "KodaSupportSend").start();
     }
@@ -1928,6 +1959,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
             int count = pending.size();
             if (count > 0) adapter.notifyItemRangeRemoved(messages.size(), count);
             pending.clear();
+            retryUpload=null;
             updateEmptyState();
         });
     }
@@ -1943,9 +1975,23 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
             int count = pending.size();
             if (count > 0) adapter.notifyItemRangeRemoved(messages.size(), count);
             pending.clear();
-            Toast.makeText(this, reason == null ? getString(R.string.chat_send_failed) : reason,
-                    Toast.LENGTH_SHORT).show();
+            String text=failedText;
+            String attachment=failedAttachmentUrl;
+            Runnable upload=retryUpload;
+            failedText=failedAttachmentUrl=null;
+            retryUpload=null;
             adapter.notifyDataSetChanged();
+            updateEmptyState();
+            if (isFinishing() || isDestroyed()) return;
+            eu.kodanetwork.mchost.util.KodaSheet failure=eu.kodanetwork.mchost.util.KodaSheet.create(this,
+                    getString(R.string.chat_send_failed),reason);
+            failure.primary(getString(R.string.tool_retry),v -> {
+                failure.sheet.dismiss();
+                if (upload!=null) upload.run();
+                else if (text!=null) sendText(text,attachment);
+            });
+            failure.secondary(getString(R.string.sd_action_cancel),v -> failure.sheet.dismiss());
+            failure.showStyled();
         });
     }
 
@@ -2066,14 +2112,16 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
     private boolean samePrefix(List<JSONObject> fresh, int count) {
         if (count > fresh.size()) return false;
         for (int i = 0; i < count; i++) {
-            if (!messages.get(i).optString("id").equals(fresh.get(i).optString("id"))) return false;
+            if (!messages.get(i).optString("message").equals(fresh.get(i).optString("message"))
+                    || !messages.get(i).optString("id").equals(fresh.get(i).optString("id"))) return false;
         }
         return true;
     }
 
     private boolean changedAt(List<JSONObject> fresh) {
         for (int i = 0; i < fresh.size(); i++) {
-            if (!messages.get(i).optString("id").equals(fresh.get(i).optString("id"))) return true;
+            if (!messages.get(i).optString("message").equals(fresh.get(i).optString("message"))
+                    || !messages.get(i).optString("id").equals(fresh.get(i).optString("id"))) return true;
         }
         return false;
     }
@@ -2177,7 +2225,10 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
                     dialog.dismiss();
                 }));
             }
-            if (isMe && !text.isEmpty()) {
+            if (isMe && !text.isEmpty() && !msg.optString("id").isEmpty()
+                    && !msg.optString("message").startsWith("[[once:")
+                    && (!e2eeTicket || e2eeKey != null) && !"CLOSED".equals(ticketStatus)
+                    && !"RESOLVED".equals(ticketStatus) && !"CLOSE_REQUESTED".equals(ticketStatus)) {
                 panel.addView(actionRow(getString(R.string.chat_edit), 0xFFF0F0F0, () -> {
                     dialog.dismiss();
                     editMessage(msg);
@@ -2250,31 +2301,39 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
 
     private void editMessage(JSONObject msg) {
         String current = messageText(msg);
-        EditText editor = new EditText(this);
-        editor.setText(current);
+        eu.kodanetwork.mchost.util.KodaSheet sheet=eu.kodanetwork.mchost.util.KodaSheet.create(
+                this,getString(R.string.chat_edit_title));
+        EditText editor=sheet.multiLineField(current,getString(R.string.chat_edit_title),4);
         editor.setSelection(current.length());
-        editor.setMinLines(2);
-        editor.setMaxLines(8);
-        editor.setTextColor(0xFFFFFFFF);
-        editor.setHintTextColor(0xFF8A8A8A);
-        editor.setBackgroundResource(R.drawable.bg_chat_edit_input);
-        editor.setPadding(dp(14), dp(10), dp(14), dp(10));
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.chat_edit_title)
-                .setView(editor)
-                .setPositiveButton(R.string.chat_save, (d, w) -> {
+        sheet.primary(getString(R.string.chat_save),v -> {
+                    sheet.sheet.dismiss();
                     String updated = editor.getText().toString().trim();
                     if (updated.isEmpty() || updated.equals(current)) return;
-                    String key = messageKey(msg);
-                    android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
-                    if (prefs.getString(originalKey(key), null) == null) {
-                        prefs.edit().putString(originalKey(key), serverMessageText(msg)).apply();
-                    }
-                    prefs.edit().putString(editKey(key), updated).apply();
-                    adapter.notifyDataSetChanged();
-                })
-                .setNegativeButton(R.string.sd_action_cancel, null)
-                .show();
+                    new Thread(() -> {
+                        try {
+                            String before = msg.getString("message");
+                            String wire = updated;
+                            if (e2eeTicket || eu.kodanetwork.mchost.util.E2EE.isEncrypted(before)) {
+                                wire = eu.kodanetwork.mchost.util.E2EE.encrypt(e2eeKey, updated);
+                                if (wire == null) throw new IllegalStateException();
+                            }
+                            JSONObject body = new JSONObject().put("p_ticket_id",ticketId)
+                                    .put("p_sender_uuid",myUuid).put("p_device_token",deviceToken)
+                                    .put("p_message_id",msg.getString("id")).put("p_previous",before).put("p_message",wire);
+                            String response = SupportApi.makeSupabaseRequest("rest/v1/rpc/rpc_edit_ticket_message",
+                                    "POST",body.toString(),null);
+                            if (!"true".equals(response.trim())) throw new IllegalStateException();
+                            eu.kodanetwork.mchost.App.getPrefs(this).edit()
+                                    .putString(originalKey(messageKey(msg)),before)
+                                    .putString(editKey(messageKey(msg)),wire).apply();
+                        } catch (Exception error) {
+                            runOnUiThread(() -> Toast.makeText(this,R.string.tool_edit_failed,Toast.LENGTH_LONG).show());
+                        }
+                        loadMessages(false);
+                    }, "EditTicketMessage").start();
+        });
+        sheet.secondary(getString(R.string.sd_action_cancel),v -> sheet.sheet.dismiss());
+        sheet.showStyled();
     }
 
     private String messageKey(JSONObject msg) {
@@ -2298,13 +2357,17 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
     }
 
     private String messageText(JSONObject msg) {
-        String edited = eu.kodanetwork.mchost.App.getPrefs(this)
-                .getString(editKey(messageKey(msg)), null);
-        return edited != null ? edited : serverMessageText(msg);
+        return serverMessageText(msg);
     }
 
     private String serverMessageText(JSONObject msg) {
         String raw = msg.optString("message", "");
+        if (raw.startsWith("[[once:") && raw.contains("]]")) {
+            raw = raw.substring(raw.indexOf("]]")+2);
+            if (eu.kodanetwork.mchost.util.E2EE.isEncrypted(raw))
+                raw = eu.kodanetwork.mchost.util.E2EE.decrypt(e2eeKey,raw);
+            return getString(R.string.chat_view_once) + (raw == null || raw.isEmpty() ? "" : "\n" + raw);
+        }
         if (raw.startsWith(VIEW_ONCE_PREFIX)) raw = raw.substring(VIEW_ONCE_PREFIX.length());
         String url = attachmentUrl(msg);
         if (url != null && raw.endsWith(url)) {
@@ -2478,7 +2541,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
 
     private void showPhotoViewer(Bitmap bitmap, final byte[] rawData) {
         try {
-            final Dialog dialog = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+            final Dialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen));
             final android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
             frame.setBackgroundColor(Color.BLACK);
             final eu.kodanetwork.mchost.ui.widget.ZoomablePhotoView photo =
@@ -2706,18 +2769,6 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
                 holder.tvState.setText(getString(R.string.chat_sending));
                 holder.tvState.setTextColor(0xFF8A8A9A);
                 holder.itemView.setOnClickListener(null);
-            } else if (failedText != null && !messages.isEmpty()
-                    && position == messages.size() - 1) {
-                holder.tvState.setVisibility(View.VISIBLE);
-                holder.tvState.setText(getString(R.string.chat_send_retry));
-                holder.tvState.setTextColor(0xFFFF5555);
-                holder.itemView.setOnClickListener(v -> {
-                    String retryText = failedText;
-                    String retryAttachment = failedAttachmentUrl;
-                    failedText = null;
-                    failedAttachmentUrl = null;
-                    sendText(retryText, retryAttachment);
-                });
             } else {
                 holder.tvState.setVisibility(View.GONE);
                 holder.itemView.setOnClickListener(null);
@@ -2744,7 +2795,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
             String edited = isPending ? null
                     : eu.kodanetwork.mchost.App.getPrefs(SupportChatActivity.this)
                     .getString(editKey(key), null);
-            if (edited == null) {
+            if (edited == null || !edited.equals(msg.optString("message"))) {
                 holder.tvEdited.setVisibility(View.GONE);
                 holder.tvOriginal.setVisibility(View.GONE);
                 holder.tvEdited.setOnClickListener(null);
@@ -2759,8 +2810,11 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
                     holder.tvOriginal.setVisibility(View.GONE);
                     holder.tvEdited.setText(getString(R.string.chat_edited) + " \u25B8");
                 } else {
-                    holder.tvOriginal.setText(eu.kodanetwork.mchost.App.getPrefs(
-                            SupportChatActivity.this).getString(originalKey(key), ""));
+                    String original=eu.kodanetwork.mchost.App.getPrefs(SupportChatActivity.this)
+                            .getString(originalKey(key),"");
+                    if (eu.kodanetwork.mchost.util.E2EE.isEncrypted(original))
+                        original=eu.kodanetwork.mchost.util.E2EE.decrypt(e2eeKey,original);
+                    holder.tvOriginal.setText(original);
                     holder.tvOriginal.setVisibility(View.VISIBLE);
                     holder.tvEdited.setText(getString(R.string.chat_edited) + " \u25BE");
                 }

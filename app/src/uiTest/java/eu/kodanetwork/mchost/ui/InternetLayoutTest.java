@@ -187,18 +187,21 @@ public class InternetLayoutTest {
 
     @Test
     public void offlineSettings() throws Exception {
+        Activity settings = layout(SettingsWindow.class, R.layout.activity_settings);
         check(
-                layout(SettingsWindow.class, R.layout.activity_settings),
+                settings,
                 new int[] {
                     R.id.card_account,
                     R.id.btn_github,
                     R.id.btn_generate_code,
                     R.id.btn_my_tickets,
                     R.id.btn_report_bug,
-                    R.id.btn_report_server,
-                    R.id.btn_ask_ai_help
+                    R.id.btn_report_server
                 },
                 R.id.btn_theme_light);
+        online(false);
+        idle(2501);
+        assertTrue(settings.findViewById(R.id.btn_ask_ai_help).isEnabled());
     }
 
     public static class SettingsWindow extends SettingsActivity {
@@ -272,13 +275,14 @@ public class InternetLayoutTest {
                     R.id.btn_link_domain,
                     R.id.btn_settings_update,
                     R.id.btn_create_invite,
-                    R.id.btn_server_ai,
                     R.id.switch_bedrock,
                     R.id.switch_voicechat
                 })
             assertFalse(
                     detail.getResources().getResourceEntryName(id),
                     detail.findViewById(id).isEnabled());
+        // Local history and deletion remain available when sending is offline.
+        assertTrue(detail.findViewById(R.id.btn_server_tools).isEnabled());
         assertTrue(detail.findViewById(R.id.btn_start).isEnabled());
         assertTrue(detail.findViewById(R.id.btn_export_zip).isEnabled());
         controls.stop();

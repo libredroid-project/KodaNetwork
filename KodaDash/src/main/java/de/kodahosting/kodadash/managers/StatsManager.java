@@ -29,7 +29,7 @@ import java.lang.reflect.Method;
 /**
  * keeps the server performance numbers: TPS, RAM, CPU, threads, uptime.
  *
- * next to the live values it keeps a rolling history, one hour by default with a sample every
+ * next to the live values it keeps a rolling history, two hours by default with a sample every
  * ten seconds, so the dashboard can draw a real chart and not a single sparkline. the history
  * is memory only, so a restart starts a fresh series, which is what a chart should show anyway.
  */
@@ -62,7 +62,8 @@ public class StatsManager {
         }, 0, 20L);
 
         this.historyIntervalSeconds = Math.max(5, plugin.getConfig().getInt("stats-history.interval-seconds", 10));
-        int minutes = Math.max(5, plugin.getConfig().getInt("stats-history.minutes", 60));
+        int minutes = Math.max(5, plugin.getConfig().getInt("stats-history.minutes", 120));
+        if (minutes == 60) minutes = 120; // upgrade the former default
         this.historySize = Math.max(12, (minutes * 60) / historyIntervalSeconds);
         histTps = new double[historySize];
         histPlayers = new int[historySize];

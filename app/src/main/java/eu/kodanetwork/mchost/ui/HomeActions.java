@@ -10,27 +10,60 @@ import android.view.View;
 import android.widget.Toast;
 
 import eu.kodanetwork.mchost.R;
+import eu.kodanetwork.mchost.util.HapticUtil;
 import eu.kodanetwork.mchost.util.KodaSheet;
 import eu.kodanetwork.mchost.util.ThemeHelper;
 
 /** Secondary home actions share one labelled, scrollable menu. */
 final class HomeActions {
+    private static final String DISCORD = "https://discord.gg/e5axQpq3xp";
+    private static final String GITHUB = "https://github.com/libredroid-project/KodaNetwork";
+
     private HomeActions() {}
 
     static void bind(Activity host) {
         View more = host.findViewById(R.id.btn_more);
-        if (more != null) more.setOnClickListener(v -> show(host));
+        if (more instanceof android.widget.ImageView icon) more.setOnClickListener(v -> HomeIconMotion.waveMore(icon, () -> show(host)));
+        else if (more != null) more.setOnClickListener(v -> show(host));
+    }
+
+    static void bindWebsite(Activity host, Runnable closePanel) {
+        bindPanelAction(host, R.id.test_menu, closePanel, () -> TestServers.show(host));
+        bindPanelAction(host, R.id.btn_support_main, closePanel, () -> SupportSheets.show(host));
+        bindPanelAction(host, R.id.btn_donate_main, closePanel, () -> donate(host));
+        bindPanelAction(host, R.id.btn_discord_main, closePanel, () -> browse(host, DISCORD));
+        bindPanelAction(host, R.id.btn_github_main, closePanel, () -> browse(host, GITHUB));
+        bindPanelAction(host, R.id.btn_debug_log, closePanel,
+                () -> host.startActivity(new Intent(host, DebugLogActivity.class)));
+    }
+
+    private static void bindPanelAction(Activity host, int id, Runnable closePanel, Runnable action) {
+        View button = host.findViewById(id);
+        if (button == null) return;
+        boolean online = id != R.id.btn_debug_log && id != R.id.test_menu;
+        if (online) OnlineFeatures.onlyOnline(button);
+        button.setOnClickListener(v -> {
+            closePanel.run();
+            if (online && !OnlineFeatures.available(host)) return;
+            HapticUtil.forceVibrate(host, id == R.id.btn_discord_main || id == R.id.btn_github_main ? 20 : 80);
+            action.run();
+        });
     }
 
     static void show(Activity host) {
-        KodaSheet menu = KodaSheet.create(host, host.getString(R.string.website_more));
-        online(menu, R.id.btn_support_main, R.string.support, () -> support(host));
-        menu.row(host.getString(R.string.website_debug_log), null, false, v -> {
+        KodaSheet menu = KodaSheet.menu(host, host.getString(R.string.website_more), null).compactRows();
+        menu.row(R.drawable.ic_tool_test,host.getString(R.string.test_servers),null,false,v -> {
+            menu.sheet.dismiss();
+            TestServers.show(host);
+        }).setId(R.id.test_menu);
+        online(menu, R.id.btn_support_main, R.drawable.ic_tool_support, R.string.support,
+                () -> SupportSheets.show(host));
+        menu.row(R.drawable.ic_lucide_log, host.getString(R.string.website_debug_log), null, false, v -> {
             menu.sheet.dismiss();
             host.startActivity(new Intent(host, DebugLogActivity.class));
         }).setId(R.id.btn_debug_log);
 
-        View database = menu.row(host.getString(R.string.new_database),
+        View database = menu.row(R.drawable.ic_tool_database, host.getString(R.string.new_database),
                 host.getString(R.string.disabled), false, v -> {
                     menu.sheet.dismiss();
                     DatabaseCreationNotice.show(host);
@@ -38,18 +71,37 @@ final class HomeActions {
         database.setId(R.id.fab_add_db);
         database.setAlpha(.65f);
 
-        online(menu, R.id.btn_discord_main, R.string.home_discord,
-                () -> browse(host, "https://discord.gg/e5axQpq3xp"));
-        online(menu, R.id.btn_github_main, R.string.home_github,
-                () -> browse(host, "https://github.com/libredroid-project/KodaNetwork"));
-        online(menu, R.id.btn_donate_main, R.string.website_donate,
-                () -> browse(host, "https://ko-fi.com/kodahosting"));
-        menu.show();
-        ThemeHelper.apply(menu.sheet);
+        online(menu, R.id.btn_discord_main, R.drawable.ic_si_discord, R.string.home_discord,
+                () -> browse(host, DISCORD));
+        online(menu, R.id.btn_github_main, R.drawable.ic_si_github, R.string.home_github,
+                () -> browse(host, GITHUB));
+        online(menu, R.id.btn_donate_main, R.drawable.ic_lucide_coffee, R.string.website_donate,
+                () -> donate(host));
+        menu.showStyled();
     }
 
-    private static void online(KodaSheet menu, int id, int label, Runnable action) {
-        View row = menu.row(menu.root.getContext().getString(label), null, false, v -> {
+    private static void donate(Activity host) {
+        KodaSheet sheet = KodaSheet.menu(host, host.getString(R.string.website_donate),
+                host.getString(R.string.home_donate_message));
+        android.widget.ImageView coffee = new android.widget.ImageView(host);
+        coffee.setId(R.id.tool_row_icon);
+        coffee.setImageResource(R.drawable.ic_lucide_coffee);
+        coffee.setColorFilter(ThemeHelper.isLightMode(host) ? 0xFFAB4700 : 0xFFFFA35C);
+        coffee.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        sheet.accessory(coffee);
+        sheet.primary(host.getString(R.string.home_open_kofi), v -> {
+            if (!OnlineFeatures.available(host)) return;
+            sheet.sheet.dismiss();
+            browse(host, "https://ko-fi.com/kodahosting");
+        }).setId(R.id.btn_open_kofi);
+        sheet.secondary(host.getString(R.string.sd_action_cancel), v -> sheet.sheet.dismiss())
+                .setId(R.id.btn_dialog_cancel);
+        OnlineFeatures.dismissOffline(sheet.sheet);
+        sheet.showStyled();
+    }
+
+    private static void online(KodaSheet menu, int id, int icon, int label, Runnable action) {
+        View row = menu.row(icon, menu.root.getContext().getString(label), null, false, v -> {
             if (!OnlineFeatures.available(v.getContext())) return;
             menu.sheet.dismiss();
             action.run();
@@ -64,29 +116,5 @@ final class HomeActions {
         } catch (ActivityNotFoundException e) {
             Toast.makeText(host, url, Toast.LENGTH_LONG).show();
         }
-    }
-
-    private static void support(Activity host) {
-        SupportSelectionDialog dialog = new SupportSelectionDialog(host,
-                new SupportSelectionDialog.SupportDialogListener() {
-                    private void ticket(String type) {
-                        if (OnlineFeatures.available(host)) {
-                            host.startActivity(new Intent(host, CreateSupportTicketActivity.class)
-                                    .putExtra("TICKET_TYPE", type));
-                        }
-                    }
-
-                    @Override public void onReportBugClicked() { ticket("BUG"); }
-                    @Override public void onReportServerClicked() { ticket("SERVER_REPORT"); }
-                    @Override public void onQuestionClicked() { ticket("QUESTION"); }
-                    @Override public void onIdeaClicked() { ticket("IDEA"); }
-                    @Override public void onMyTicketsClicked() {
-                        if (OnlineFeatures.available(host)) {
-                            host.startActivity(new Intent(host, SupportTicketListActivity.class));
-                        }
-                    }
-                });
-        OnlineFeatures.dismissOffline(dialog);
-        dialog.show();
     }
 }

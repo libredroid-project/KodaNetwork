@@ -274,7 +274,7 @@ public class ImportServerActivity extends Activity {
     /** one dialog for every "pick a line from a list" job, in the app design. */
     private void showListDialog(String hint, List<String> entries, OnPicked callback) {
         final float d = getResources().getDisplayMetrics().density;
-        final android.app.Dialog dialog = new android.app.Dialog(this);
+        final android.app.Dialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new android.app.Dialog(this));
         dialog.setContentView(R.layout.dialog_import_pick);
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));

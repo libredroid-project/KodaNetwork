@@ -222,24 +222,21 @@ public class MainLayoutTest {
                     View fab = a.findViewById(R.id.fab_add);
                     RecyclerView list = a.findViewById(R.id.rv);
                     View row = list.getChildAt(0).findViewById(R.id.container_main);
-                    assertTrue(
-                            row.getBackground() instanceof android.graphics.drawable.ColorDrawable);
-                    assertEquals(list.getWidth(), row.getWidth());
-                    assertEquals(0, row.getTop());
-                    assertEquals(row.getHeight(), list.getChildAt(1).getTop());
-                    float radius = 10f * a.getResources().getDisplayMetrics().density;
-                    for (View v : new View[] {row.findViewById(R.id.btn_action)}) {
-                        com.google.android.material.button.MaterialButton btn =
-                                (com.google.android.material.button.MaterialButton) v;
-                        assertEquals(
-                                radius,
-                                btn.getShapeAppearanceModel()
-                                        .getTopLeftCornerSize()
-                                        .getCornerSize(
-                                                new RectF(0, 0, v.getWidth(), v.getHeight())),
-                                0.5f);
+                    assertNotNull(row.getBackground());
+                    assertEquals(list.getWidth() - list.getPaddingLeft() - list.getPaddingRight(), row.getWidth());
+                    assertTrue(list.getChildAt(1).getTop() >= list.getChildAt(0).getBottom());
+                    View line = row.findViewById(R.id.status_line);
+                    assertNotNull(line);
+                    assertEquals(View.VISIBLE, line.getVisibility());
+                    assertTrue(line.getHeight() > 0);
+                    assertEquals(row.getHeight(), line.getBottom());
+                    assertEquals(row.getWidth(), line.getWidth());
+                    for (int actionId : new int[]{R.id.btn_start_action, R.id.btn_restart_action, R.id.btn_stop_action}) {
+                        View action = row.findViewById(actionId);
+                        assertNotNull(action);
+                        assertTrue(action.getWidth() > 0 && action.getHeight() > 0);
+                        assertTrue(action.getWidth() >= action.getHeight());
                     }
-                    assertNull(row.findViewById(R.id.status_line));
                     assertTrue(a.findViewById(R.id.btn_more).performClick());
                     Shadows.shadowOf(android.os.Looper.getMainLooper())
                             .idleFor(java.time.Duration.ofMillis(610));

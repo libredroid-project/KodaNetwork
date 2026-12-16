@@ -46,7 +46,7 @@ public final class ExtensionActionsSheet {
         if (activity == null || ext == null) return;
         final float d = activity.getResources().getDisplayMetrics().density;
 
-        final BottomSheetDialog sheet = new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog);
+        final BottomSheetDialog sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * d);

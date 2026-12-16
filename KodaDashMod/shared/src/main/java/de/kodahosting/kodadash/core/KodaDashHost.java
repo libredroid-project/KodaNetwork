@@ -39,6 +39,14 @@ public interface KodaDashHost {
 
     int applyConsoleLine(String line);
 
+    default JsonObject execute(String line) {
+        int result = applyConsoleLine(line);
+        JsonObject json = new JsonObject();
+        json.addProperty("ok", result >= 0);
+        json.addProperty("result", result);
+        return json;
+    }
+
     List<String> complete(String input);
 
     String readLogTail(int lines);

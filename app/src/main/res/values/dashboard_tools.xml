@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_time">Play time</string>
+    <string name="player_no_stats">No readable statistics yet. Check again after the world is saved.</string>
+    <string name="player_snapshot_missing">No readable inventory yet. The server saves it with the player data.</string>
+    <string name="player_snapshot_old">Showing the last readable inventory.</string>
+    <string name="player_empty">The saved inventory is empty.</string>
+    <string name="player_item_help">Tap an item for its ID and count. Symbols stand in for missing textures.</string>
+    <string name="player_gear">Armor and offhand</string>
+    <string name="player_count">Quantity</string>
+    <string name="player_wear">Item damage</string>
+    <string name="player_ender">Ender chest</string>
+    <string name="player_stale">Last saved statistics</string>
+    <string name="help_dashboard_ai">Open your private chat history for this server or ask a question.</string>
+    <item type="id" name="btn_server_ai"/>
+    <string name="motd_edit">Edit MOTD</string>
+    <string name="motd_guide">Select text to style it, or put the cursor where you want the next code.</string>
+    <string name="motd_undo">Undo</string>
+    <string name="motd_redo">Redo</string>
+    <string name="motd_clean">Remove formatting</string>
+    <string name="motd_line">Line break</string>
+    <string name="motd_gradient">Gradient</string>
+    <string name="motd_color">Apply color</string>
+    <string name="motd_colors">Start and end colors</string>
+    <string name="motd_styles">Colors and styles</string>
+    <string name="motd_invalid">Enter six hex digits, for example #FF8738.</string>
+    <string name="motd_preview_hint">%1$d characters · %2$d lines</string>
+    <string name="motd_overflow">Some clients only show two lines.</string>
+    <string name="motd_legacy">This version uses the nearest of 16 colors.</string>
+    <string name="motd_examples">Templates</string>
+    <string name="motd_template_welcome">&amp;6&amp;lWelcome&amp;r\n&amp;fSurvival &amp;8· &amp;aOpen</string>
+    <string name="motd_template_work">&amp;c&amp;lMaintenance&amp;r\n&amp;7Back soon</string>
+    <string name="motd_template_event">&amp;b&amp;lEvent&amp;r &amp;f✦ &amp;dTonight\n&amp;7Bring your friends</string>
+    <string name="motd_favorite">Save as template</string>
+    <string name="motd_saved">My template</string>
+    <string name="motd_start_color">Start color</string>
+    <string name="motd_end_color">End color</string>
+    <item type="id" name="motd_open"/>
+    <item type="id" name="motd_draft"/>
+    <item type="id" name="motd_apply"/>
+    <item type="id" name="motd_undo_btn"/>
+    <item type="id" name="motd_redo_btn"/>
+    <item type="id" name="motd_gradient_btn"/>
+    <item type="id" name="motd_start"/>
+    <item type="id" name="motd_end"/>
+    <item type="id" name="test_menu"/>
+    <item type="id" name="test_panel"/>
+    <item type="id" name="settings_sections"/>
+    <item type="id" name="shortcut_widget"/>
+    <item type="id" name="shortcut_pin"/>
+    <item type="id" name="shortcut_fallback"/>
+    <item type="id" name="shortcut_settings"/>
+    <string name="test_servers">Test servers</string>
+    <string name="test_source">Choose a stopped server as the source. Your original stays unchanged.</string>
+    <string name="test_empty">Create or import a Java server first.</string>
+    <string name="test_world">Copy existing worlds</string>
+    <string name="test_addons">Include mods and plugins</string>
+    <string name="test_fresh">Turn off world copying for a fresh world. Existing worlds keep their add-ons to protect modded blocks.</string>
+    <string name="test_options">Test options</string>
+    <string name="test_scope">Only on this device · %1$s\nThe timer starts when the server is online. World settings take effect on the next start if supported by your version.</string>
+    <string name="test_timer">Stop after</string>
+    <string name="test_commands">Command blocks</string>
+    <string name="test_monsters">Spawn monsters</string>
+    <string name="test_protection">Protect spawn (16 blocks)</string>
+    <string name="test_finished">The test duration has elapsed. Stopping the server.</string>
+    <string name="test_active">Stop this test before changing the timer.</string>
+    <string name="settings_jump">Jump to section</string>
+    <string name="settings_game">World and gameplay</string>
+    <string name="settings_resources">Performance and memory</string>
+    <string name="settings_online">Network and access</string>
+    <string name="settings_operations">Backups and automation</string>
+    <string name="settings_manage">Server management</string>
+    <string name="quick_title">Quick access</string>
+    <string name="quick_info">Shortcuts open this dashboard without starting the server.</string>
+    <string name="quick_xiaomi">On HyperOS CN, open Widgets → 全部应用 (Apps with widgets). Scroll to the bottom, tap Android widgets and look for KodaHosting.</string>
+    <string name="quick_confirm">Confirm the request in your launcher. If no prompt appears, check permissions or try another option.</string>
+    <string name="quick_unsupported">Your launcher does not accept this request. Try the app icon menu or the Quick Settings tile.</string>
+    <string name="quick_dynamic">Add to app icon menu</string>
+    <string name="quick_hold">Long-press KodaHosting on your home screen.</string>
+    <string name="quick_system">App permissions</string>
+    <string name="quick_tile">Control center tile</string>
+    <string name="quick_tile_info">Use Edit in Quick Settings to add KodaHosting. The tile opens the server list.</string>
+    <string name="quick_widget">Add status widget</string>
+    <string name="quick_widget_info">Server icon, live graphs and one button to start or stop this server.</string>
+    <string name="quick_dynamic_fail">Could not add the shortcut. Check the launcher limit or permissions.</string>
+    <string name="widget_permission">Home screen shortcuts</string>
+    <string name="widget_permission_info">In HyperOS, allow “Home screen shortcuts” (创建桌面快捷方式) under Other permissions for KodaHosting. Then return here to add it. If already allowed, continue below.</string>
+    <string name="widget_permissions_open">Open permissions</string>
+    <string name="widget_choose">Choose server</string>
+    <string name="widget_choose_info">Choose the server shown and controlled by this widget.</string>
+    <string name="widget_empty">Create a server in KodaHosting first.</string>
+    <string name="widget_old">Status unavailable</string>
+    <string name="widget_history">Last 5 minutes</string>
+    <string name="widget_control">%1$s · %2$s</string>
+    <string name="widget_tps">TPS</string>
+    <item type="id" name="widget_permissions"/>
+</resources>

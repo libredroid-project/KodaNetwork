@@ -26,8 +26,21 @@ Apply the SQL in this order:
 2. `supabase/security_fix_*.sql` (RPC-only access, device tokens, RLS)
 3. The remaining feature SQL (releases, extensions, invites, guests, transfers, notifications, KodaDash beta, profile avatar)
 
-Each file ends with a schema reload. The newest feature files are
-`kodadash_beta_20261114.sql` and `profile_avatar_20261115.sql`.
+### Server heartbeat expiry
+
+Enable Supabase Cron before applying `20261215202838_expire_stale_hosted_servers.sql`.
+Each running server reports its own status every ten seconds. The trigger stamps
+new reports with database time. The `koda-expire-server-heartbeats` job runs
+every 15 seconds (once a minute on pg_cron versions before 1.5). After 60 seconds
+without a report it writes `OFFLINE|<version>` and clears the player count. It
+preserves the last contact time, tunnel configuration, pending commands,
+hibernated servers and deleted rows. The next valid report restores live status.
+Offline here means the host stopped reporting. A lost connection can have the
+same effect as stopping the Android process.
+
+Run `supabase/tests/expire_stale_hosted_servers.sql` after migrating a test
+database to check the scheduled command on temporary rows. Run
+`node --test supabase/tests/server-status.test.ts` with Node 24+ for the API.
 
 ## Buckets
 
@@ -99,3 +112,22 @@ These came out of the 2026-11-14 external assessment
   verification source is `account_profiles.email_verified_at`, written after the
   app's OTP check. Never trust the JWT `email_verified` claim or
   `auth.users.email_confirmed_at` for feature access.
+
+## Support and AI chats
+
+The migration `20261215205129_support_chat_consent_and_edits.sql` expects the
+existing device authentication and ticket functions. A confirmed AI handoff
+creates its ticket and transcript in one transaction. Retry with the same
+conversation ID to recover from a lost response. Withdrawal is restricted to
+the reporter's unanswered AI tickets. Text edits compare the previous stored
+message, including ciphertext where applicable.
+
+For a new single-use attachment the sender uploads ciphertext and submits
+the object name and key via `rpc_send_once_media`. Only the admin service
+role can consume that key with `rpc_open_once_media`. Consumption occurs at
+key retrieval. A failed transfer afterwards requires a fresh attachment.
+Previously uploaded ordinary files keep their original access behavior.
+
+Run `node supabase/tests/support_chat.mjs` with `@electric-sql/pglite` available.
+The test sets up an isolated database with synthetic users and exercises
+retries, rollback, message edits, withdrawal and one-time key consumption.

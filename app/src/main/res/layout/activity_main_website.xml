@@ -355,6 +355,17 @@
             android:tint="#A1A1AA" />
 
         <ImageButton
+            android:id="@id/test_menu"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="5dp"
+            android:background="@drawable/bg_website_icon_button"
+            android:contentDescription="@string/test_servers"
+            android:padding="7dp"
+            android:src="@drawable/ic_tool_test"
+            android:tint="#A1A1AA" />
+
+        <ImageButton
             android:id="@+id/btn_debug_log"
             android:layout_width="30dp"
             android:layout_height="30dp"

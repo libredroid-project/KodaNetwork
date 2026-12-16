@@ -65,7 +65,7 @@ public final class KodaVersionWheel {
         // must match the fixed height of vw_wheel_frame in sheet_version_wheel.xml
         final int wheelHeight = (int) (208 * density);
 
-        final BottomSheetDialog sheet = new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog);
+        final BottomSheetDialog sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
         View content = activity.getLayoutInflater().inflate(R.layout.sheet_version_wheel, null);
         final FrameLayout wheelFrame = content.findViewById(R.id.vw_wheel_frame);
 

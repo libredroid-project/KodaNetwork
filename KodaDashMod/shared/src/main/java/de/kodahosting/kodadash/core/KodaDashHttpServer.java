@@ -44,6 +44,13 @@ import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.Locale;
+import java.util.Map;
+import java.security.MessageDigest;
+import com.sun.net.httpserver.HttpHandler;
+import java.util.concurrent.ExecutorService;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
@@ -76,6 +83,8 @@ public final class KodaDashHttpServer {
     private final KodaDashHost host;
     private final File configFile;
     private final Deque<JsonObject> history = new ArrayDeque<JsonObject>();
+    final KodaDashHost hostAdapter() { return host; }
+    private ExecutorService workers;
     private String token;
     private int port = 7867;
     private HttpServer server;
@@ -85,52 +94,87 @@ public final class KodaDashHttpServer {
         this.host = host;
         this.configFile = new File(host.dataDirectory(), "config.json");
         loadConfig();
+        port = Integer.getInteger("kodadash.port", port);
     }
 
     private void loadConfig() {
         try {
-            if (configFile.isFile()) {
-                JsonObject json = new JsonParser().parse(readFile(configFile)).getAsJsonObject();
-                if (json.has("port")) port = json.get("port").getAsInt();
-                if (json.has("token")) token = json.get("token").getAsString();
-            }
-            if (token == null || token.isEmpty()) {
+            JsonObject json = configFile.isFile()
+                    ? new JsonParser().parse(readFile(configFile)).getAsJsonObject() : new JsonObject();
+            if (json.has("port")) port = json.get("port").getAsInt();
+            if (port < 1 || port > 65535) port = 7867;
+            if (json.has("token")) token = json.get("token").getAsString();
+            if (token == null || token.trim().isEmpty()) {
                 token = UUID.randomUUID().toString().replace("-", "");
-                JsonObject json = new JsonObject();
                 json.addProperty("port", port);
                 json.addProperty("token", token);
                 writeFile(configFile, GSON.toJson(json));
             }
-        } catch (Throwable error) {
-            token = UUID.randomUUID().toString().replace("-", "");
+        } catch (Exception error) {
+            // Keep the original file for recovery. Never run with an inaccessible, ephemeral key.
+            token = null;
+            System.err.println("[KodaDash] Cannot read or save config/kodadash/config.json. Dashboard disabled.");
         }
     }
 
     public void start() {
+        if (token == null) return;
         try {
             server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
-            server.createContext("/api/auth", this::auth);
-            server.createContext("/api/capabilities", this::capabilities);
-            server.createContext("/api/server-action", this::serverAction);
-            server.createContext("/api/server", this::server);
-            server.createContext("/api/device", this::device);
-            server.createContext("/api/mods", this::mods);
-            server.createContext("/api/players", this::players);
-            server.createContext("/api/console", this::console);
-            server.createContext("/api/logs", this::logs);
-            server.createContext("/api/files", this::files);
-            server.createContext("/api/stats", this::stats);
-            server.createContext("/api/mcp", this::notImplemented);
-            server.createContext("/", this::staticFile);
-            // cached threads: one dashboard tab holds an SSE stream open for a long time,
-            // the fixed pool would starve file and console requests behind it
-            server.setExecutor(Executors.newCachedThreadPool());
+            route("/api/auth", this::auth);
+            route("/api/capabilities", this::capabilities);
+            route("/api/server-action", this::serverAction);
+            route("/api/server", this::server);
+            route("/api/device", this::device);
+            route("/api/mods", this::mods);
+            route("/api/players", this::players);
+            route("/api/console", this::console);
+            route("/api/logs", this::logs);
+            route("/api/files", this::files);
+            route("/api/stats", this::stats);
+            ModMcp mcp = new ModMcp(this);
+            route("/api/mcp", mcp::settings);
+            route("/mcp", mcp::handle);
+            route("/api/settings", this::settings);
+            route("/api/backups", this::mirror);
+            route("/api/schedule", this::mirror);
+            route("/", this::staticFile);
+            java.util.concurrent.ThreadFactory factory = task -> {
+                Thread thread = new Thread(task, "KodaDash-worker");
+                thread.setDaemon(true);
+                return thread;
+            };
+            workers = Executors.newFixedThreadPool(16, factory);
+            server.setExecutor(workers);
             server.start();
 
-            historyTimer = Executors.newSingleThreadScheduledExecutor();
+            historyTimer = Executors.newSingleThreadScheduledExecutor(factory);
             historyTimer.scheduleAtFixedRate(this::sampleHistory, 5, 10, TimeUnit.SECONDS);
-        } catch (Throwable ignored) {
+        } catch (Exception problem) {
+            System.err.println("[KodaDash] Cannot start on port " + port + ": " + problem);
+            stop();
         }
+    }
+
+    private void route(String path, HttpHandler handler) {
+        server.createContext(path, exchange -> {
+            String actual = exchange.getRequestURI().getPath();
+            if (!path.equals("/") && !actual.equals(path) && !actual.startsWith(path + "/")) {
+                sendError(exchange, 404, "Not found");
+                return;
+            }
+            try {
+                handler.handle(exchange);
+            } catch (SecurityException denied) {
+                sendError(exchange, 403, "Access denied");
+            } catch (IllegalArgumentException | IllegalStateException | com.google.gson.JsonParseException bad) {
+                sendError(exchange, 400, "Invalid request");
+            } catch (IOException error) {
+                sendError(exchange, 500, "I/O failure");
+            } finally {
+                exchange.close();
+            }
+        });
     }
 
     public void stop() {
@@ -139,9 +183,10 @@ public final class KodaDashHttpServer {
             historyTimer = null;
         }
         if (server != null) {
-            server.stop(2);
+            server.stop(0);
             server = null;
         }
+        if (workers != null) workers.shutdownNow();
     }
 
     public String token() {
@@ -178,7 +223,7 @@ public final class KodaDashHttpServer {
         }
         JsonObject body = readJson(exchange);
         String supplied = body.has("token") ? body.get("token").getAsString() : "";
-        if (token.equals(supplied) || ("Bearer " + token).equals(supplied)) {
+        if (same(token, supplied) || same("Bearer " + token, supplied)) {
             JsonObject json = new JsonObject();
             json.addProperty("ok", true);
             sendJson(exchange, 200, json);
@@ -195,14 +240,16 @@ public final class KodaDashHttpServer {
         json.addProperty("players", true);
         json.addProperty("stats", true);
         json.addProperty("serverActions", false);
-        json.addProperty("settings", false);
+        json.addProperty("settings", true);
         json.addProperty("plugins", false);
         json.addProperty("mods", true);
-        json.addProperty("backups", false);
-        json.addProperty("schedules", false);
-        json.addProperty("mcp", false);
+        json.addProperty("backups", true);
+        json.addProperty("schedules", true);
+        json.addProperty("mcp", true);
         json.addProperty("device", true);
         json.addProperty("efficiency", false);
+        json.addProperty("inventory", false);
+        json.addProperty("legacyCommands", legacyCommands());
         sendJson(exchange, 200, json);
     }
 
@@ -325,6 +372,10 @@ public final class KodaDashHttpServer {
     }
 
     private void installedMods(HttpExchange exchange) throws IOException {
+        sendJson(exchange, 200, installedMods());
+    }
+
+    JsonObject installedMods() throws IOException {
         JsonArray list = new JsonArray();
         File[] files = modsDir().listFiles();
         if (files != null) {
@@ -346,7 +397,7 @@ public final class KodaDashHttpServer {
         json.add("mods", list);
         json.addProperty("loader", loaderName());
         json.addProperty("gameVersion", gameVersion());
-        sendJson(exchange, 200, json);
+        return json;
     }
 
     private void searchMods(HttpExchange exchange) throws IOException {
@@ -380,7 +431,7 @@ public final class KodaDashHttpServer {
     }
 
     /** an empty query returns the most downloaded mods, used for recommendations. */
-    private JsonArray searchModrinth(String query, int limit) throws IOException {
+    JsonArray searchModrinth(String query, int limit) throws IOException {
         StringBuilder facets = new StringBuilder("[[\"project_type:mod\"]");
         String loader = loaderName();
         if (!loader.isEmpty()) facets.append(",[\"categories:").append(loader).append("\"]");
@@ -447,80 +498,80 @@ public final class KodaDashHttpServer {
         JsonObject body = readJson(exchange);
         String source = text(body, "source", "modrinth");
         String projectId = text(body, "projectId", "");
-        if (projectId.isEmpty()) {
-            sendError(exchange, 400, "Missing 'projectId'");
-            return;
-        }
         try {
-            String downloadUrl;
-            String fileName;
-            if ("curseforge".equals(source)) {
-                String key = curseForgeKey();
-                if (key.isEmpty()) {
-                    sendError(exchange, 400, "CurseForge needs an API key");
-                    return;
-                }
-                String game = gameVersion();
-                JsonObject root = fetchJson("https://api.curseforge.com/v1/mods/"
-                        + encode(projectId) + "/files"
-                        + (game.isEmpty() ? "" : "?gameVersion=" + encode(game))
-                        + (game.isEmpty() ? "?" : "&") + "modLoaderType=" + loaderType(), key);
-                JsonArray files = array(root, "data");
-                if (files.size() == 0) {
-                    sendError(exchange, 404, "No compatible file on CurseForge");
-                    return;
-                }
-                JsonObject file = files.get(0).getAsJsonObject();
-                downloadUrl = text(file, "downloadUrl", "");
-                fileName = text(file, "fileName", "");
-            } else {
-                JsonElement element = fetchJsonElement("https://api.modrinth.com/v2/project/"
-                        + encode(projectId) + "/version", null);
-                JsonArray versions = element != null && element.isJsonArray()
-                        ? element.getAsJsonArray() : new JsonArray();
-                JsonObject chosen = null;
-                for (int i = 0; i < versions.size(); i++) {
-                    JsonObject candidate = versions.get(i).getAsJsonObject();
-                    if (!arrayContains(candidate, "game_versions", gameVersion())) continue;
-                    if (!arrayContains(candidate, "loaders", loaderName())) continue;
-                    chosen = candidate;
-                    break;
-                }
-                if (chosen == null) {
-                    sendError(exchange, 404, "No compatible file on Modrinth for "
-                            + loaderName() + " " + gameVersion());
-                    return;
-                }
-                JsonArray files = array(chosen, "files");
-                if (files.size() == 0) {
-                    sendError(exchange, 404, "No files in that Modrinth version");
-                    return;
-                }
-                JsonObject file = files.get(0).getAsJsonObject();
-                for (int i = 0; i < files.size(); i++) {
-                    JsonObject candidate = files.get(i).getAsJsonObject();
-                    if (candidate.has("primary") && candidate.get("primary").getAsBoolean()) {
-                        file = candidate;
-                        break;
-                    }
-                }
-                downloadUrl = text(file, "url", "");
-                fileName = text(file, "filename", "");
-            }
-            if (downloadUrl.isEmpty()) {
-                sendError(exchange, 404, "That file has no download URL");
-                return;
-            }
-            File target = new File(modsDir(), safeJarName(fileName));
-            long size = downloadFile(downloadUrl, target);
-            JsonObject json = new JsonObject();
-            json.addProperty("ok", true);
-            json.addProperty("file", target.getName());
-            json.addProperty("size", size);
-            sendJson(exchange, 200, json);
-        } catch (Exception error) {
+            sendJson(exchange, 200, installMod(source, projectId));
+        } catch (IOException error) {
             sendError(exchange, 502, "Install failed: " + shortMessage(error));
         }
+    }
+
+    JsonObject installMod(String source, String projectId) throws IOException {
+        if (!projectId.matches("[A-Za-z0-9_-]{1,128}") || gameVersion().isEmpty())
+            throw new IllegalArgumentException("Invalid mod or version");
+        String downloadUrl;
+        String expectedHash = null;
+        String fileName;
+        if ("curseforge".equals(source)) {
+            String key = curseForgeKey();
+            if (key.isEmpty()) {
+                throw new IOException("CurseForge needs an API key");
+            }
+            String game = gameVersion();
+            JsonObject root = fetchJson("https://api.curseforge.com/v1/mods/"
+                    + encode(projectId) + "/files"
+                    + (game.isEmpty() ? "" : "?gameVersion=" + encode(game))
+                    + (game.isEmpty() ? "?" : "&") + "modLoaderType=" + loaderType(), key);
+            JsonArray files = array(root, "data");
+            if (files.size() == 0) {
+                throw new IOException("No compatible file on CurseForge");
+            }
+            JsonObject file = files.get(0).getAsJsonObject();
+            downloadUrl = text(file, "downloadUrl", "");
+            fileName = text(file, "fileName", "");
+        } else {
+            JsonElement element = fetchJsonElement("https://api.modrinth.com/v2/project/"
+                    + encode(projectId) + "/version", null);
+            JsonArray versions = element != null && element.isJsonArray()
+                    ? element.getAsJsonArray() : new JsonArray();
+            JsonObject chosen = null;
+            for (int i = 0; i < versions.size(); i++) {
+                JsonObject candidate = versions.get(i).getAsJsonObject();
+                if (!arrayContains(candidate, "game_versions", gameVersion())) continue;
+                if (!arrayContains(candidate, "loaders", loaderName())) continue;
+                chosen = candidate;
+                break;
+            }
+            if (chosen == null) {
+                throw new IOException("No compatible file on Modrinth for "
+                        + loaderName() + " " + gameVersion());
+            }
+            JsonArray files = array(chosen, "files");
+            if (files.size() == 0) {
+                throw new IOException("No files in that Modrinth version");
+            }
+            JsonObject file = files.get(0).getAsJsonObject();
+            for (int i = 0; i < files.size(); i++) {
+                JsonObject candidate = files.get(i).getAsJsonObject();
+                if (candidate.has("primary") && candidate.get("primary").getAsBoolean()) {
+                    file = candidate;
+                    break;
+                }
+            }
+            expectedHash = text(file.getAsJsonObject("hashes"), "sha512", "");
+            if (!expectedHash.matches("[A-Fa-f0-9]{128}")) throw new IOException("Missing Modrinth checksum");
+            downloadUrl = text(file, "url", "");
+            fileName = text(file, "filename", "");
+        }
+        if (downloadUrl.isEmpty()) {
+            throw new IOException("That file has no download URL");
+        }
+        File target = new File(modsDir(), safeJarName(fileName));
+        long size = downloadFile(downloadUrl, target, expectedHash);
+        JsonObject json = new JsonObject();
+        json.addProperty("ok", true);
+        json.addProperty("file", target.getName());
+        json.addProperty("size", size);
+        return json;
     }
 
     private JsonObject jarInfo(File jar) {
@@ -585,7 +636,7 @@ public final class KodaDashHttpServer {
     }
 
     private File modsDir() throws IOException {
-        File dir = new File(root(), "mods");
+        File dir = resolve("mods");
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("no mods folder");
         return dir;
     }
@@ -651,9 +702,12 @@ public final class KodaDashHttpServer {
         return new JsonParser().parse(body.toString());
     }
 
-    private static long downloadFile(String url, File target) throws IOException {
+    private static long downloadFile(String url, File target, String expectedHash) throws IOException {
+        MessageDigest digest;
+        try { digest = MessageDigest.getInstance("SHA-512"); }
+        catch (java.security.NoSuchAlgorithmException unavailable) { throw new IOException(unavailable); }
         HttpURLConnection connection = open(url, null, "application/java-archive");
-        File temp = new File(target.getParentFile(), target.getName() + ".part");
+        File temp = File.createTempFile("download-", ".part", target.getParentFile());
         long total = 0L;
         try (InputStream in = connection.getInputStream();
              FileOutputStream out = new FileOutputStream(temp)) {
@@ -662,6 +716,7 @@ public final class KodaDashHttpServer {
             while ((read = in.read(buffer)) != -1) {
                 total += read;
                 if (total > MAX_MOD_BYTES) throw new IOException("file too large");
+                digest.update(buffer, 0, read);
                 out.write(buffer, 0, read);
             }
         } catch (IOException error) {
@@ -670,13 +725,16 @@ public final class KodaDashHttpServer {
         } finally {
             connection.disconnect();
         }
-        if (!temp.renameTo(target)) {
-            target.delete();
-            if (!temp.renameTo(target)) {
-                temp.delete();
-                throw new IOException("could not write " + target.getName());
+        try {
+            if (expectedHash != null) {
+                String actual = String.format(Locale.ROOT, "%0128x", new java.math.BigInteger(1, digest.digest()));
+                if (!actual.equalsIgnoreCase(expectedHash)) throw new IOException("Modrinth checksum mismatch");
             }
-        }
+            try (ZipFile archive = new ZipFile(temp)) {
+                if (archive.size() == 0) throw new IOException("Empty mod archive");
+            }
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } finally { temp.delete(); }
         return total;
     }
 
@@ -696,9 +754,9 @@ public final class KodaDashHttpServer {
             connection.setReadTimeout(30000);
             connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("User-Agent",
-                    "KodaDash-Mod/1.3.0 (https://host.kodanetwork.eu)");
+                    "KodaDash-Mod/1.4.0 (https://host.kodanetwork.eu)");
             connection.setRequestProperty("Accept", accept);
-            if (curseForgeKey != null && !curseForgeKey.isEmpty()) {
+            if (curseForgeKey != null && !curseForgeKey.isEmpty() && "api.curseforge.com".equals(host)) {
                 connection.setRequestProperty("x-api-key", curseForgeKey);
             }
             int code = connection.getResponseCode();
@@ -755,7 +813,7 @@ public final class KodaDashHttpServer {
         return base.isEmpty() || ".jar".equals(base) ? "mod.jar" : base;
     }
 
-    private JsonObject readJsonFile(File file) {
+    JsonObject readJsonFile(File file) {
         try {
             if (file.isFile()) {
                 JsonElement element = new JsonParser().parse(readFile(file));
@@ -819,82 +877,113 @@ public final class KodaDashHttpServer {
         String method = exchange.getRequestMethod();
 
         if ("GET".equalsIgnoreCase(method) && path.endsWith("/playtime")) {
-            JsonObject json = new JsonObject();
-            json.add("items", new JsonArray());
-            sendJson(exchange, 200, json);
+            sendJson(exchange, 200, playtime());
             return;
         }
-        if ("GET".equalsIgnoreCase(method) && path.endsWith("/enderchest")) {
+        if ("GET".equalsIgnoreCase(method) && "/api/players".equals(path)) {
             JsonObject json = new JsonObject();
-            json.add("slots", new JsonArray());
-            sendJson(exchange, 200, json);
-            return;
-        }
-        if ("GET".equalsIgnoreCase(method)) {
-            JsonObject json = new JsonObject();
-            json.add("players", host.players());
+            JsonArray players = host.players();
+            Set<String> ops = playerNames("ops.json");
+            Set<String> whitelist = playerNames("whitelist.json");
+            for (JsonElement entry : players) {
+                JsonObject player = entry.getAsJsonObject();
+                String name = text(player, "name", "");
+                player.addProperty("isOp", ops.contains(name));
+                player.addProperty("isWhitelisted", whitelist.contains(name));
+            }
+            JsonObject requests=readJsonFile(new File(host.dataDirectory(),"join-requests.json"));
+            json.add("joinRequests",requests.has("items")?requests.get("items"):new JsonArray());
+            json.addProperty("moddedRequests",true);
+            json.add("players", players);
             json.addProperty("maxPlayers", (int) number(host.status(), "maxPlayers", 0));
             sendJson(exchange, 200, json);
             return;
         }
-
-        // POST /api/players/<name>/<action>, mapped onto a console command. The mod
-        // has no Bukkit API, so anything that is not a vanilla command stays unsupported.
-        String base = "/api/players/";
-        String rest = path.startsWith(base) ? path.substring(base.length()) : "";
-        int split = rest.lastIndexOf('/');
-        if (split <= 0) {
-            sendError(exchange, 404, "Unknown player action");
-            return;
-        }
-        String name = URLDecoder.decode(rest.substring(0, split), "UTF-8");
-        String action = rest.substring(split + 1);
+        if (!"POST".equals(method)) { sendError(exchange, 404, "Unknown player action"); return; }
         JsonObject body = readJson(exchange);
-        String command;
-        if (name.trim().isEmpty()) {
-            sendError(exchange, 400, "Missing player name");
+        String[] parts = path.split("/");
+        if (parts.length != 4 && parts.length != 5) { sendError(exchange, 404, "Unknown player action"); return; }
+        String name = parts.length == 5 ? parts[3] : text(body, "player", "");
+        String action = parts[parts.length - 1];
+        if ("joinrequest".equals(action)) {
+            String decision=text(body,"decision","");
+            long at=(long)number(body,"at",0);
+            JsonObject requests=readJsonFile(new File(host.dataDirectory(),"join-requests.json"));
+            boolean valid=false;
+            if (requests.has("items")) for (JsonElement element:requests.getAsJsonArray("items")) {
+                JsonObject item=element.getAsJsonObject();
+                if (name.equals(text(item,"name","")) && at==(long)number(item,"at",0)) valid=true;
+            }
+            if (!valid || !name.matches("[A-Za-z0-9_]{1,16}") || !decision.matches("allow|reject")
+                    || System.currentTimeMillis()-at>=600000) {
+                sendError(exchange,409,"Request expired");
+                return;
+            }
+            if ("allow".equals(decision)) {
+                JsonObject result=host.execute("whitelist add "+name);
+                if (!result.get("ok").getAsBoolean()) { sendJson(exchange,502,result); return; }
+            }
+            writeFile(new File(host.dataDirectory(),"handled-"+name),String.valueOf(at));
+            JsonObject done=new JsonObject();
+            done.addProperty("ok",true);
+            sendJson(exchange,200,done);
             return;
         }
-        if ("kick".equals(action)) {
-            command = "kick " + name;
-        } else if ("ban".equals(action)) {
-            command = "ban " + name;
-        } else if ("unban".equals(action)) {
-            command = "pardon " + name;
-        } else if ("op".equals(action)) {
-            command = "op " + name;
-        } else if ("deop".equals(action)) {
-            command = "deop " + name;
-        } else if ("whitelist".equals(action)) {
-            command = "whitelist add " + name;
-        } else if ("unwhitelist".equals(action)) {
-            command = "whitelist remove " + name;
-        } else if ("message".equals(action)) {
-            String message = body.has("message") ? body.get("message").getAsString() : "";
-            command = "tell " + name + " " + message;
-        } else if ("gamemode".equals(action)) {
-            String mode = body.has("gamemode") ? body.get("gamemode").getAsString() : "survival";
-            command = "gamemode " + mode + " " + name;
-        } else if ("heal".equals(action)) {
-            command = "effect give " + name + " instant_health 1 20";
-        } else if ("feed".equals(action)) {
-            command = "effect give " + name + " saturation 1 20";
-        } else if ("kill".equals(action)) {
-            command = "kill " + name;
-        } else if ("starve".equals(action)) {
-            command = "effect give " + name + " hunger 30 4";
-        } else if ("xp".equals(action)) {
-            String amount = body.has("amount") ? body.get("amount").getAsString() : "0";
-            command = "xp add " + name + " " + amount + " levels";
-        } else {
-            sendError(exchange, 404, "Unknown player action");
-            return;
+        String line = PlayerCommand.build(name, action, body, legacyCommands());
+        JsonObject result = host.execute(line);
+        sendJson(exchange, result.get("ok").getAsBoolean() ? 200 : 502, result);
+    }
+
+    private boolean legacyCommands() {
+        return gameVersion().matches("1\\.([0-9]|1[0-2])(\\..*)?");
+    }
+
+    private JsonArray records(File file) {
+        try {
+            if (file.isFile() && file.length() < 4 * 1024 * 1024)
+                return new JsonParser().parse(readFile(file)).getAsJsonArray();
+        } catch (Exception ignored) {}
+        return new JsonArray();
+    }
+
+    private Set<String> playerNames(String file) throws IOException {
+        Set<String> result = new HashSet<>();
+        for (JsonElement entry : records(new File(root(), file))) {
+            if (entry.isJsonObject()) result.add(text(entry.getAsJsonObject(), "name", ""));
         }
-        int result = host.applyConsoleLine(command);
-        JsonObject json = new JsonObject();
-        json.addProperty("ok", result >= 0);
-        json.addProperty("result", result);
-        sendJson(exchange, 200, json);
+        return result;
+    }
+
+    JsonObject playtime() throws IOException {
+        List<JsonObject> rows = new ArrayList<>();
+        File stats = resolve(serverProperties().getProperty("level-name", "world") + "/stats");
+        for (JsonElement entry : records(new File(root(), "usercache.json"))) {
+            if (!entry.isJsonObject()) continue;
+            JsonObject player = entry.getAsJsonObject();
+            String uuid = text(player, "uuid", "");
+            if (!uuid.matches("[0-9a-fA-F-]{36}")) continue;
+            File file = new File(stats, uuid + ".json");
+            if (!file.isFile() || Files.isSymbolicLink(file.toPath()) || file.length() > MAX_FILE_BYTES) continue;
+            JsonObject root = readJsonFile(file);
+            double ticks = number(root, "stat.playOneMinute", 0);
+            if (root.has("stats") && root.get("stats").isJsonObject()) {
+                JsonObject values = root.getAsJsonObject("stats");
+                if (values.has("minecraft:custom") && values.get("minecraft:custom").isJsonObject()) {
+                    JsonObject custom = values.getAsJsonObject("minecraft:custom");
+                    ticks = number(custom, "minecraft:play_time", number(custom, "minecraft:play_one_minute", 0));
+                }
+            }
+            JsonObject row = new JsonObject();
+            row.addProperty("name", text(player, "name", uuid));
+            row.addProperty("seconds", (long) ticks / 20);
+            rows.add(row);
+        }
+        rows.sort(Comparator.comparingLong((JsonObject row) -> row.get("seconds").getAsLong()).reversed());
+        JsonArray items = new JsonArray();
+        for (JsonObject row : rows.subList(0, Math.min(100, rows.size()))) items.add(row);
+        JsonObject response = new JsonObject();
+        response.add("items", items);
+        return response;
     }
 
     // --------------------------------------------------------------- console
@@ -917,7 +1006,9 @@ public final class KodaDashHttpServer {
             }
             JsonObject json = new JsonObject();
             json.add("commands", commands);
-            json.add("players", new JsonArray());
+            JsonArray names = new JsonArray();
+            for (JsonElement player : host.players()) names.add(text(player.getAsJsonObject(), "name", ""));
+            json.add("players", names);
             json.add("arguments", new JsonObject());
             sendJson(exchange, 200, json);
             return;
@@ -926,9 +1017,14 @@ public final class KodaDashHttpServer {
             String input = query(exchange, "input", "");
             JsonObject json = new JsonObject();
             JsonArray suggestions = new JsonArray();
-            for (String suggestion : host.complete(input)) suggestions.add(suggestion);
+            input = input.substring(0, Math.max(0, Math.min(input.length(), parseInt(query(exchange, "cursor", ""), input.length()))));
+            int limit = Math.max(1, Math.min(100, parseInt(query(exchange, "limit", "40"), 40)));
+            for (String suggestion : host.complete(input.startsWith("/") ? input.substring(1) : input)) {
+                if (suggestions.size() >= limit) break;
+                suggestions.add(suggestion);
+            }
             json.add("suggestions", suggestions);
-            json.addProperty("from", input.lastIndexOf(' ') + 1);
+            json.addProperty("from", Math.max(input.startsWith("/") ? 1 : 0, input.lastIndexOf(' ') + 1));
             json.addProperty("to", input.length());
             sendJson(exchange, 200, json);
             return;
@@ -936,11 +1032,8 @@ public final class KodaDashHttpServer {
         if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
             JsonObject body = readJson(exchange);
             String line = body.has("command") ? body.get("command").getAsString() : "";
-            int result = host.applyConsoleLine(line);
-            JsonObject json = new JsonObject();
-            json.addProperty("ok", result >= 0);
-            json.addProperty("result", result);
-            sendJson(exchange, 200, json);
+            JsonObject result = host.execute(checkedCommand(line));
+            sendJson(exchange, result.get("ok").getAsBoolean() ? 200 : 502, result);
             return;
         }
         JsonObject json = new JsonObject();
@@ -1076,7 +1169,11 @@ public final class KodaDashHttpServer {
 
     private void logs(HttpExchange exchange) throws IOException {
         if (!allowed(exchange)) return;
-        int lines = parseInt(query(exchange, "lines", "200"), 200);
+        if (exchange.getRequestURI().getPath().endsWith("/download")) {
+            download(exchange, resolve("logs/latest.log"));
+            return;
+        }
+        int lines = parseInt(query(exchange, "lines", query(exchange, "tail", "200")), 200);
         JsonObject json = new JsonObject();
         json.addProperty("content", host.readLogTail(Math.max(1, Math.min(2000, lines))));
         sendJson(exchange, 200, json);
@@ -1091,10 +1188,7 @@ public final class KodaDashHttpServer {
         String relative = path.length() > "/api/files".length()
                 ? path.substring("/api/files".length()) : "";
         while (relative.startsWith("/")) relative = relative.substring(1);
-        try {
-            relative = URLDecoder.decode(relative, "UTF-8");
-        } catch (Throwable ignored) {
-        }
+
 
         // query based access is kept for older clients; the dashboard uses path segments
         if (relative.isEmpty() && query(exchange, "path", null) != null) {
@@ -1111,7 +1205,7 @@ public final class KodaDashHttpServer {
         }
         if ("resourcepacks".equals(relative)) {
             JsonObject json = new JsonObject();
-            json.add("entries", listEntries(new File(root(), "resourcepacks")));
+            json.add("entries", listEntries(resolve("resourcepacks")));
             sendJson(exchange, 200, json);
             return;
         }
@@ -1125,6 +1219,7 @@ public final class KodaDashHttpServer {
         }
 
         try {
+            if (!"GET".equals(method)) checkMutable(target);
             if ("GET".equals(method)) {
                 if (!target.exists()) {
                     sendError(exchange, 404, "File or directory not found");
@@ -1194,7 +1289,10 @@ public final class KodaDashHttpServer {
                 sendError(exchange, 404, "File or directory not found");
                 return;
             }
-            if (!source.renameTo(new File(source.getParentFile(), newName))) {
+            File dest = resolve(root().toPath().relativize(new File(source.getParentFile(), newName).toPath()).toString());
+            checkMutable(source);
+            checkMutable(dest);
+            if (dest.exists() || !source.renameTo(dest)) {
                 sendError(exchange, 500, "Rename failed");
                 return;
             }
@@ -1209,28 +1307,22 @@ public final class KodaDashHttpServer {
     private void downloadEntry(HttpExchange exchange) throws IOException {
         String path = query(exchange, "path", "");
         try {
-            File file = resolve(path);
-            if (!file.isFile()) {
-                sendError(exchange, 404, "File not found");
-                return;
-            }
-            byte[] data;
-            try (FileInputStream in = new FileInputStream(file)) {
-                data = readAll(in);
-            }
-            String name = file.getName().replace("\"", "");
-            exchange.getResponseHeaders().set("Content-Type", "application/octet-stream");
-            exchange.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + name + "\"");
-            exchange.sendResponseHeaders(200, data.length);
-            try (OutputStream out = exchange.getResponseBody()) {
-                out.write(data);
-            }
-        } catch (SecurityException error) {
-            sendError(exchange, 403, error.getMessage());
+            download(exchange, resolve(path));
+        } catch (SecurityException denied) {
+            sendError(exchange, 403, "Access denied");
         }
     }
 
-    private JsonObject describe(File target, String relative) throws IOException {
+    private void download(HttpExchange exchange, File file) throws IOException {
+        if (!file.isFile()) { sendError(exchange, 404, "File not found"); return; }
+        exchange.getResponseHeaders().set("Content-Type", "application/octet-stream");
+        exchange.getResponseHeaders().set("Content-Disposition", "attachment; filename=\""
+                + file.getName().replaceAll("[\\r\\n\"]", "_") + "\"");
+        exchange.sendResponseHeaders(200, 0);
+        try (OutputStream out = exchange.getResponseBody()) { Files.copy(file.toPath(), out); }
+    }
+
+    JsonObject describe(File target, String relative) throws IOException {
         JsonObject json = new JsonObject();
         json.addProperty("path", relative.isEmpty() ? "/" : relative);
         if (target.isDirectory()) {
@@ -1282,26 +1374,27 @@ public final class KodaDashHttpServer {
     }
 
     /** resolves a dashboard path inside the server directory and blocks secrets. */
-    private File resolve(String relative) throws IOException, SecurityException {
+    File resolve(String relative) throws IOException, SecurityException {
         File base = root();
         File target = new File(base, relative).getCanonicalFile();
         if (!target.getPath().equals(base.getPath())
                 && !target.getPath().startsWith(base.getPath() + File.separator)) {
             throw new SecurityException("outside the server directory");
         }
-        String name = target.getName();
-        if (name.equals(".frpc.toml")) throw new SecurityException("blocked path");
-        String underBase = target.getPath().substring(base.getPath().length()).replace(File.separatorChar, '/');
-        if (underBase.equals("/config/kodadash/config.json")
-                || underBase.equals("/config/kodadash/curseforge.key")
-                || underBase.equals("/plugins/KodaDash/config.yml")
-                || underBase.startsWith("/plugins/KodaDash/mcp-audit.log")) {
-            throw new SecurityException("blocked path");
-        }
+        String path = base.toPath().relativize(target.toPath()).toString().replace(File.separatorChar, '/').toLowerCase(Locale.ROOT);
+        if (path.matches("(.*/)?\\..*") || path.equals("server.properties")
+                || path.matches("(config/kodadash|plugins/kodadash)(/.*)?")
+                || path.matches(".*(\\.key|\\.pem|\\.jks|\\.keystore)$"))
+            throw new SecurityException("Blocked path");
         return target;
     }
 
-    private static void writeBytes(File target, byte[] data, boolean overwrite) throws IOException {
+    void checkMutable(File target) throws IOException {
+        if (target.equals(root()) || target.equals(resolve("config")) || target.equals(resolve("plugins")))
+            throw new SecurityException("Protected directory");
+    }
+
+    static void writeBytes(File target, byte[] data, boolean overwrite) throws IOException {
         File parent = target.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
             throw new IOException("Could not create the parent directory");
@@ -1316,6 +1409,10 @@ public final class KodaDashHttpServer {
 
     private void stats(HttpExchange exchange) throws IOException {
         if (!allowed(exchange)) return;
+        sendJson(exchange, 200, history());
+    }
+
+    JsonObject history() {
         JsonObject json = new JsonObject();
         JsonArray samples = new JsonArray();
         synchronized (history) {
@@ -1323,7 +1420,7 @@ public final class KodaDashHttpServer {
         }
         json.add("history", samples);
         json.addProperty("intervalSeconds", 10);
-        sendJson(exchange, 200, json);
+        return json;
     }
 
     // ---------------------------------------------------------------- static
@@ -1336,6 +1433,10 @@ public final class KodaDashHttpServer {
             return;
         }
         String path = exchange.getRequestURI().getPath();
+        if (path.startsWith("/api/") || path.startsWith("/mcp")) {
+            sendError(exchange, 404, "Not found");
+            return;
+        }
         if (path.equals("/")) path = "/index.html";
         if (path.contains("..")) {
             exchange.sendResponseHeaders(400, -1);
@@ -1391,14 +1492,93 @@ public final class KodaDashHttpServer {
         return "application/octet-stream";
     }
 
-    private void notImplemented(HttpExchange exchange) throws IOException {
+    static String checkedCommand(String command) {
+        String line = command.trim().replaceFirst("^/+", "").trim();
+        if (line.isEmpty() || line.length() > 4096 || line.matches("(?s).*\\p{Cntrl}.*"))
+            throw new IllegalArgumentException("Invalid command");
+        String base = line.split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+        base = base.substring(base.lastIndexOf(':') + 1);
+        if (base.matches("start|stop|end|halt|shutdown|restart|hibernate|reload|kodadash|execute|function|schedule"))
+            throw new SecurityException("Lifecycle and indirect commands are blocked");
+        return line;
+    }
+
+    private void mirror(HttpExchange exchange) throws IOException {
         if (!allowed(exchange)) return;
-        sendError(exchange, 501, "MCP is not available in this build yet");
+        if (!"GET".equals(exchange.getRequestMethod())) { sendError(exchange, 405, "Managed by app"); return; }
+        sendJson(exchange, 200, mirror("/api/schedule".equals(exchange.getRequestURI().getPath())));
+    }
+
+    JsonObject mirror(boolean schedule) {
+        JsonObject json = readJsonFile(new File(host.dataDirectory(), schedule ? "schedule.json" : "backups.json"));
+        String key = schedule ? "jobs" : "backups";
+        json.addProperty(schedule ? "enabled" : "available", json.has(key));
+        if (!json.has(key)) json.add(key, new JsonArray());
+        json.addProperty("managedByApp", true);
+        json.addProperty("editable", false);
+        return json;
+    }
+
+    private void settings(HttpExchange exchange) throws IOException {
+        if (!allowed(exchange)) return;
+        if ("GET".equals(exchange.getRequestMethod())) sendJson(exchange, 200, properties(null));
+        else if ("POST".equals(exchange.getRequestMethod())) {
+            JsonObject patch = readJson(exchange);
+            if (!patch.has("properties") || !patch.get("properties").isJsonObject()) throw new IllegalArgumentException();
+            sendJson(exchange, 200, properties(patch.getAsJsonObject("properties")));
+        } else sendError(exchange, 405, "Method not allowed");
+    }
+
+    private boolean managedKey(String key) {
+        return key.toLowerCase(Locale.ROOT).matches(".*(secret|password|token|key).*|.*rcon.*|server-ip|server-port|management-server-.*");
+    }
+
+    synchronized JsonObject properties(JsonObject patch) throws IOException {
+        File file = new File(root(), "server.properties");
+        if (!file.isFile() || Files.isSymbolicLink(file.toPath())) throw new IOException("Missing properties");
+        Properties values = new Properties();
+        try (InputStream input = new FileInputStream(file)) { values.load(input); }
+        if (patch != null) {
+            for (Map.Entry<String,JsonElement> change : patch.entrySet()) {
+                String key = change.getKey();
+                if (managedKey(key) || !key.matches("[a-zA-Z0-9._-]+")) throw new SecurityException();
+                if (!change.getValue().isJsonPrimitive()) throw new IllegalArgumentException();
+                String value = change.getValue().getAsString();
+                if (value.contains("\n") || value.contains("\r") || value.length() > 4096)
+                    throw new IllegalArgumentException();
+                values.setProperty(key, change.getValue().getAsString());
+            }
+            File tmp = File.createTempFile(".properties-", ".tmp", root());
+            try {
+                try (OutputStream out = new FileOutputStream(tmp)) { values.store(out, "Minecraft server properties"); }
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                // The Android launcher owns a subset of server.properties. Signal just the edited
+                // keys so that its next launch does not overwrite dashboard changes.
+                for (Map.Entry<String,JsonElement> change : patch.entrySet()) {
+                    String key = change.getKey();
+                    if (key.matches("motd|max-players|gamemode|difficulty|pvp|white-list|online-mode|view-distance|level-seed|level-type"))
+                        new File(host.dataDirectory(), "pending-" + key).createNewFile();
+                }
+            } finally { tmp.delete(); }
+        }
+        JsonObject props = new JsonObject();
+        for (String key : values.stringPropertyNames()) {
+            if (!managedKey(key)) props.addProperty(key, values.getProperty(key));
+        }
+        JsonObject result = new JsonObject();
+        result.add("properties", props);
+        result.addProperty("success", true);
+        return result;
     }
 
     // -------------------------------------------------------------- plumbing
 
-    private boolean allowed(HttpExchange exchange) throws IOException {
+    static boolean same(String expected, String supplied) {
+        return supplied != null && MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+                supplied.getBytes(StandardCharsets.UTF_8));
+    }
+
+    boolean allowed(HttpExchange exchange) throws IOException {
         cors(exchange);
         if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
             exchange.sendResponseHeaders(204, -1);
@@ -1408,8 +1588,7 @@ public final class KodaDashHttpServer {
         Headers headers = exchange.getRequestHeaders();
         String authorization = headers.getFirst("Authorization");
         String supplied = query(exchange, "token", "");
-        if ((authorization != null && authorization.equals("Bearer " + token))
-                || token.equals(supplied)) {
+        if (same("Bearer " + token, authorization) || same(token, supplied) || same(token, headers.getFirst("X-API-Token"))) {
             return true;
         }
         sendError(exchange, 401, "unauthorized");
@@ -1431,15 +1610,21 @@ public final class KodaDashHttpServer {
         return properties;
     }
 
-    private void cors(HttpExchange exchange) {
+    void cors(HttpExchange exchange) {
         Headers headers = exchange.getResponseHeaders();
-        headers.set("Access-Control-Allow-Origin", "*");
-        headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+        if ("/mcp".equals(exchange.getRequestURI().getPath())) {
+            String origin = exchange.getRequestHeaders().getFirst("Origin");
+            if (origin != null && de.kodahosting.kodadash.protocol.McpProtocol.validOrigin(exchange))
+                headers.set("Access-Control-Allow-Origin", origin);
+            headers.set("Vary", "Origin");
+        } else headers.set("Access-Control-Allow-Origin", "*");
+        headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-API-Token, MCP-Protocol-Version");
         headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
     }
 
-    private void sendJson(HttpExchange exchange, int code, JsonElement body) throws IOException {
+    void sendJson(HttpExchange exchange, int code, JsonElement body) throws IOException {
         cors(exchange);
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
         byte[] data = GSON.toJson(body).getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
         exchange.sendResponseHeaders(code, data.length);
@@ -1448,21 +1633,30 @@ public final class KodaDashHttpServer {
         }
     }
 
-    private void sendError(HttpExchange exchange, int code, String message) throws IOException {
+    void sendError(HttpExchange exchange, int code, String message) throws IOException {
         JsonObject json = new JsonObject();
         json.addProperty("ok", false);
         json.addProperty("error", message);
         sendJson(exchange, code, json);
     }
 
-    private static JsonObject readJson(HttpExchange exchange) throws IOException {
+    static String readBody(HttpExchange exchange, int limit) throws IOException {
         try (InputStream in = exchange.getRequestBody()) {
-            String body = new String(readAll(in), StandardCharsets.UTF_8);
-            if (body.isEmpty()) return new JsonObject();
-            return new JsonParser().parse(body).getAsJsonObject();
-        } catch (Throwable ignored) {
-            return new JsonObject();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) != -1) {
+                if (out.size() + n > limit) throw new IllegalArgumentException("Body too large");
+                out.write(buffer, 0, n);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
+    }
+
+    static JsonObject readJson(HttpExchange exchange) throws IOException {
+        String body = readBody(exchange, exchange.getRequestURI().getPath().startsWith("/api/files/")
+                ? 24 * 1024 * 1024 : 1024 * 1024);
+        return new JsonParser().parse(body).getAsJsonObject();
     }
 
     private static String query(HttpExchange exchange, String key, String fallback) {

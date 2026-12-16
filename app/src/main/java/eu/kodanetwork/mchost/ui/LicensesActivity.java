@@ -53,11 +53,29 @@ public class LicensesActivity extends AppCompatActivity {
                 de ? "tos_de.txt" : "tos.txt");
         addLicense(topContainer, de ? "Datenschutzerklaerung" : "Privacy Policy",
                 de ? "privacy_de.txt" : "privacy.txt");
-        addLicense(topContainer, "AI Crash Analysis (Google Gemma via OpenRouter)", "gemma_ai.txt");
+        addLicense(topContainer, "AI Crash Analysis (OpenRouter)", "gemma_ai.txt");
         addProviderCard(topContainer);
 
 
         LinearLayout container = findViewById(R.id.ll_licenses_container);
+        addLicense(container, "Bundled components and notices", "bundled_components.txt");
+        addLicense(container, "Android runtime dependencies", "runtime_dependencies.txt");
+        addLicense(container, "Runtime notices and Google Play Core terms", "runtime_notices.txt");
+        addLicense(container, "GNU Affero General Public License v3", "agpl_v3.txt");
+        addLicense(container, "Apache License 2.0", "apache_2.txt");
+        addLicense(container, "Creative Commons CC0 1.0", "cc0.txt");
+        addLicense(container, "Creative Commons Attribution 4.0", "cc_by_4.txt");
+        addLicense(container, "Creative Commons Attribution-ShareAlike 4.0", "cc_by_sa_4.txt");
+        addLicense(container, "CC-CEDICT dictionary", "cedict.txt");
+        addLicense(container, "Chat background photo", "chat_background.txt");
+        addLicense(container, "VS Code Codicons", "codicons.txt");
+        addLicense(container, "Fabric API", "fabric_api.txt");
+        addLicense(container, "GNU General Public License v2", "gpl_2.txt");
+        addLicense(container, "GNU Lesser General Public License v2.1", "lgpl_2_1.txt");
+        addLicense(container, "GNU Lesser General Public License v3", "lgpl_3.txt");
+        addLicense(container, "Mozilla Public License 2.0", "mpl_2.txt");
+        addLicense(container, "React Bits (MIT + Commons Clause)", "react_bits.txt");
+        addLicense(container, "Junrar and UnRAR", "unrar_license.txt");
         addLicense(container, "jBCrypt (ISC)", "jbcrypt.txt");
         addLicense(container, "Monaco Editor (MIT)", "monaco.txt");
         addLicense(container, "Bundled Fonts (SIL OFL 1.1)", "fonts_ofl.txt");
@@ -262,12 +280,20 @@ public class LicensesActivity extends AppCompatActivity {
         tvContent.setTextColor(0xFFAAAAAA);
         tvContent.setTextSize(11);
         tvContent.setPadding(0, 24, 0, 0);
-        tvContent.setText(readAssetFile("licenses/" + filename));
         tvContent.setVisibility(android.view.View.GONE);
         row.addView(tvContent);
 
         tvTitle.setOnClickListener(v -> {
             if (tvContent.getVisibility() == android.view.View.GONE) {
+                if (tvContent.getTag() == null) {
+                    tvContent.setTag(filename);
+                    new Thread(() -> {
+                        String body = readAssetFile("licenses/" + filename);
+                        runOnUiThread(() -> {
+                            if (!isFinishing() && !isDestroyed()) tvContent.setText(body);
+                        });
+                    }, "KodaLicenseReader").start();
+                }
                 tvContent.setVisibility(android.view.View.VISIBLE);
                 tvTitle.setText(title + " ▲");
             } else {

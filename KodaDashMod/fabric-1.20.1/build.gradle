@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 
-version = '1.3.0-fabric1.20.1'
+version = '1.4.0-fabric1.20.1'
 group = 'de.kodahosting.kodadash'
 base {
     archivesName = 'kodadash-fabric-1.20.1'
@@ -25,11 +25,14 @@ sourceSets {
     main {
         java {
             srcDir '../shared/src/main/java'
+            srcDir '../../KodaDash/src/main/java/de/kodahosting/kodadash/protocol'
         }
     }
 }
 
 processResources {
+    from '../../LICENSE'
+    from('../../app/src/main/assets/licenses') { include 'monaco.txt', 'codicons.txt', 'cc_by_4.txt' }
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') {
         expand 'version': project.version

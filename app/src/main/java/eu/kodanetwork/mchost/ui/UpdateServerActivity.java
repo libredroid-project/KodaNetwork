@@ -99,123 +99,84 @@ public class UpdateServerActivity extends AppCompatActivity {
     private void startUpdateProcess() {
         new Thread(() -> {
             try {
-                boolean wasRunning = server.state != ServerInstance.State.OFFLINE && server.state != ServerInstance.State.CRASHED && server.state != ServerInstance.State.HIBERNATED;
-                
-                server.setUpdating(true);
+                synchronized (server) {
+                    if (server.hasFileWork() || server.isUpdating()) { handler.post(this::finish); return; }
+                    server.setUpdating(true);
+                }
+                boolean wasRunning = server.isRunning();
                 repo.update(server);
-                
-                // 1. running? then wait until it stopped
                 if (wasRunning) {
-                    setMsg("Stopping Server...", "Waiting for server to go offline.");
-                    Intent intent = new Intent(this, KodaServerService.class);
-                    intent.setAction(KodaServerService.ACTION_STOP);
-                    intent.putExtra(KodaServerService.EXTRA_ID, server.getId());
-                    startService(intent);
-                    
-                    while (server.state != ServerInstance.State.OFFLINE && server.state != ServerInstance.State.CRASHED && server.state != ServerInstance.State.HIBERNATED) {
-                        Thread.sleep(1000);
-                        server = repo.byId(serverId);
-                    }
+                    setMsg(getString(R.string.tool_wait), "");
+                    startService(new Intent(this, KodaServerService.class)
+                            .setAction(KodaServerService.ACTION_STOP).putExtra(KodaServerService.EXTRA_ID, serverId));
                 }
-                
-                // 2. plugins
-                List<String> projectIds = new ArrayList<>(server.pluginVersions.keySet());
-                int updatedPlugins = 0;
-                
-                for (int i = 0; i < projectIds.size(); i++) {
-                    String pid = projectIds.get(i);
-                    setMsg("Updating Plugins...", "Checking " + pid + " (" + (i+1) + "/" + projectIds.size() + ")");
-                    
+                long deadline = android.os.SystemClock.elapsedRealtime() + 90000;
+                while (server.state != ServerInstance.State.OFFLINE && server.state != ServerInstance.State.CRASHED) {
+                    if (!wasRunning || android.os.SystemClock.elapsedRealtime() >= deadline)
+                        throw new IllegalStateException(getString(R.string.tool_wait));
+                    Thread.sleep(250);
+                }
+                List<String> failed = new ArrayList<>();
+                List<String> results = new ArrayList<>();
+                for (String pid : new ArrayList<>(server.pluginVersions.keySet())) {
+                    setMsg(getString(R.string.tool_update), pid);
                     try {
-                        String apiUrl = "https://api.modrinth.com/v2/project/" + pid + "/version";
-                        if (server.getType() == ServerInstance.Type.PAPER || server.getType() == ServerInstance.Type.PURPUR) {
-                            apiUrl += "?loaders=[\"paper\",\"purpur\",\"spigot\"]&game_versions=[\"" + server.getVersion() + "\"]";
-                        } else if (server.getType() == ServerInstance.Type.FABRIC) {
-                            apiUrl += "?loaders=[\"fabric\"]&game_versions=[\"" + server.getVersion() + "\"]";
-                        } else if (server.getType() == ServerInstance.Type.FORGE || server.getType() == ServerInstance.Type.NEOFORGE) {
-                            apiUrl += "?loaders=[\"forge\",\"neoforge\"]&game_versions=[\"" + server.getVersion() + "\"]";
-                        } else if (server.getType() == ServerInstance.Type.VELOCITY) {
-                            apiUrl += "?loaders=[\"velocity\"]";
+                        JSONObject latest = ModrinthHelper.resolveNewestVersion(pid, server);
+                        if (latest == null) { failed.add(pid); continue; }
+                        if (!latest.getString("id").equals(server.pluginVersions.get(pid))
+                                && ModrinthHelper.downloadVersionFile(pid, server, latest, null) == null) {
+                            failed.add(pid);
                         } else {
-                            continue;
+                            results.add(pid + " · " + latest.optString("version_number"));
+                            repo.update(server);
                         }
-                        
-                        java.net.HttpURLConnection conn = (java.net.HttpURLConnection) new java.net.URL(apiUrl).openConnection();
-                        conn.setRequestProperty("User-Agent", "KodaNetwork/3.0");
-                        
-                        if (conn.getResponseCode() == 200) {
-                            java.io.InputStream is = conn.getInputStream();
-                            java.util.Scanner s = new java.util.Scanner(is).useDelimiter("\\A");
-                            String result = s.hasNext() ? s.next() : "";
-                            is.close();
-                            
-                            JSONArray versions = new JSONArray(result);
-                            if (versions.length() > 0) {
-                                JSONObject latest = versions.getJSONObject(0);
-                                String latestVersionId = latest.getString("id");
-                                
-                                if (!latestVersionId.equals(server.pluginVersions.get(pid))) {
-                                    setMsg("Updating Plugins...", "Downloading " + pid + " (" + (i+1) + "/" + projectIds.size() + ")");
-                                    // deleting the old jar is fiddly, the filename can change, so let ModrinthHelper
-                                    // sync it. wiping the whole plugins folder except configs would be dangerous.
-                                    // autoDownloadSync overwrites when the filename matches, otherwise duplicates pile
-                                    // up. modrinth's files array carries the filename, so old versions could be found by
-                                    // matching .jar and project id, but for now the new one is just downloaded.
-                                    File newFile = ModrinthHelper.autoDownloadSync(pid, server);
-                                    if (newFile != null) {
-                                        updatedPlugins++;
-                                    }
-                                }
-                            }
-                        }
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
+                    } catch (Exception e) { failed.add(pid + " · " + e.getMessage()); }
                 }
-                
                 // 3. the server software itself, paper only for now
                 if (server.getType() == ServerInstance.Type.PAPER) {
                     try {
                         PaperMCDownloader.downloadLatestPaperSync(UpdateServerActivity.this, server.getVersion(), new File(server.getServerDir()), new PaperMCDownloader.DownloadCallback() {
                             @Override
                             public void onProgress(String message) {
-                                setMsg("Updating Server Software...", message);
+                                setMsg(getString(R.string.tool_update), message);
                             }
 
                             @Override
                             public void onSuccess(File jarFile) {
-                                setMsg("Updating Server Software...", "Done!");
+                                results.add("Paper");
                             }
 
                             @Override
                             public void onError(String error) {
-                                setMsg("Server Update Error", error);
+                                failed.add("Paper · " + error);
                             }
                         });
                     } catch (Exception e) {
-                        e.printStackTrace();
+                        failed.add("Paper · " + e.getMessage());
                     }
                 }
                 
                 server.setUpdating(false);
                 repo.update(server);
                 
+                if (!failed.isEmpty()) {
+                    setMsg(getString(R.string.tool_update_failed), android.text.TextUtils.join("\n", failed));
+                    return;
+                }
+                setMsg(getString(R.string.tool_updated), android.text.TextUtils.join("\n", results));
                 if (wasRunning) {
-                    setMsg("Update complete, starting server...", "Done.");
                     // bring it back up, it was running before the update
                     Intent startIntent = new Intent(this, KodaServerService.class);
                     startIntent.setAction(KodaServerService.ACTION_START);
                     startIntent.putExtra(KodaServerService.EXTRA_ID, server.getId());
                     startService(startIntent);
-                } else {
-                    setMsg("Update complete.", "Server was offline, left offline.");
                 }
                 
                 handler.postDelayed(this::finish, 2000);
                 
             } catch (Exception e) {
                 e.printStackTrace();
-                setMsg("Error", e.getMessage());
+                setMsg(getString(R.string.tool_update_failed), e.getMessage());
                 server.setUpdating(false);
                 repo.update(server);
                 handler.postDelayed(this::finish, 3000);

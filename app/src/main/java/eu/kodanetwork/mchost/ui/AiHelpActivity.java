@@ -56,24 +56,25 @@ import eu.kodanetwork.mchost.R;
 import eu.kodanetwork.mchost.model.ServerInstance;
 import eu.kodanetwork.mchost.model.ServerRepo;
 import eu.kodanetwork.mchost.util.AiHelper;
-import eu.kodanetwork.mchost.util.AiSupportEscalation;
+import eu.kodanetwork.mchost.util.ThemeHelper;
 import eu.kodanetwork.mchost.util.ChatFlight;
 
-/**
- * the AI help chat as a real screen. the bottom sheet only collects the first
- * question; from there on the conversation lives here, where scrolling, the
- * keyboard and long answers behave like the other chat screens.
- */
+import eu.kodanetwork.mchost.util.KodaSheet;
+import java.io.File;
+import java.util.UUID;
+
 public class AiHelpActivity extends AppCompatActivity {
 
     public static final String EXTRA_SERVER_ID = "AI_SERVER_ID";
     public static final String EXTRA_CRASH_CONTEXT = "AI_CRASH_CONTEXT";
     public static final String EXTRA_CRASH_LOG = "AI_CRASH_LOG";
-    public static final String EXTRA_PROMPT = "AI_PROMPT";
-    public static final String EXTRA_HUMAN = "AI_HUMAN";
+    private static final String CHAT = "AI_CHAT";
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final JSONArray history = new JSONArray();
+    private AiConversation chat;
+    private File directory;
+    private int rendered;
+    private View notice;
     private final SimpleDateFormat clock = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
     private ServerInstance server;
@@ -86,25 +87,23 @@ public class AiHelpActivity extends AppCompatActivity {
     private TextView typing;
     private View inputPill;
     private ValueAnimator fillAnim;
-    private int userPrompts;
-    private boolean escalated;
-    private boolean busy;
-
     public static void open(Activity from, @Nullable ServerInstance server,
-                            @Nullable String crashContext, @Nullable String crashLog,
-                            @Nullable String prompt, boolean human) {
+                            @Nullable String crashContext, @Nullable String crashLog) {
         if (from == null || from.isFinishing()) return;
         Intent intent = new Intent(from, AiHelpActivity.class);
         if (server != null) intent.putExtra(EXTRA_SERVER_ID, server.getId());
         if (crashContext != null) intent.putExtra(EXTRA_CRASH_CONTEXT, crashContext);
-        if (crashLog != null) intent.putExtra(EXTRA_CRASH_LOG, crashLog);
-        if (prompt != null) intent.putExtra(EXTRA_PROMPT, prompt);
-        intent.putExtra(EXTRA_HUMAN, human);
+        if (crashLog != null) intent.putExtra(EXTRA_CRASH_LOG, crashLog.substring(Math.max(0, crashLog.length()-12000)));
         from.startActivity(intent);
     }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        eu.kodanetwork.mchost.util.NotionSkinHelper.applyTheme(this);
+        eu.kodanetwork.mchost.util.AppleSkinHelper.applyTheme(this);
+        eu.kodanetwork.mchost.util.MonoSkinHelper.applyTheme(this);
+        eu.kodanetwork.mchost.util.SleekThemeHelper.applyTheme(this);
+        eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_ai_help);
 
@@ -138,26 +137,132 @@ public class AiHelpActivity extends AppCompatActivity {
         send.setOnClickListener(v -> sendCurrent());
 
         findViewById(R.id.btn_ai_help_back).setOnClickListener(v -> finish());
-        findViewById(R.id.btn_ai_help_human).setOnClickListener(v -> confirmHuman());
-
-        appendBubble(activityGreeting(), false, false);
-
-        String prompt = getIntent().getStringExtra(EXTRA_PROMPT);
-        if (prompt != null && !prompt.trim().isEmpty()) {
-            String clean = prompt.trim();
-            appendBubble(clean, true, false);
-            remember("user", clean);
-            userPrompts++;
-            beginSendFill();
-            ask(clean);
-        } else if (getIntent().getBooleanExtra(EXTRA_HUMAN, false)) {
-            escalate();
+        findViewById(R.id.btn_ai_help_human).setOnClickListener(v -> options());
+        ThemeHelper.apply(this);
+        eu.kodanetwork.mchost.util.NotionSkinHelper.apply(this);
+        eu.kodanetwork.mchost.util.AppleSkinHelper.apply(this);
+        eu.kodanetwork.mchost.util.MonoSkinHelper.apply(this);
+        eu.kodanetwork.mchost.util.SleekThemeHelper.apply(this);
+        directory = AiConversation.folder(this, serverId);
+        String id = savedInstanceState == null ? null : savedInstanceState.getString(CHAT);
+        if (id == null && crashContext == null) {
+            File[] files = conversations();
+            if (files.length > 0) id = files[0].getName();
         }
+        display(id == null ? UUID.randomUUID().toString() : id);
+    }
+
+    private File[] conversations() {
+        File[] files = directory.listFiles(f -> f.isFile() && f.getName().matches("[a-f0-9-]{36}"));
+        if (files == null) return new File[0];
+        java.util.Arrays.sort(files, (a,b) -> Long.compare(b.lastModified(),a.lastModified()));
+        return files;
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString(CHAT, chat.id());
+    }
+
+    private void display(String id) {
+        if (chat != null) {
+            chat.changed.removeObservers(this);
+            crashContext = crashLog = null;
+            getIntent().removeExtra(EXTRA_CRASH_CONTEXT);
+            getIntent().removeExtra(EXTRA_CRASH_LOG);
+            input.setText("");
+            if (fillAnim != null) fillAnim.cancel();
+            updateInputBackground();
+        }
+        chat = AiConversation.open(this, directory, id);
+        messages.removeAllViews();
+        rendered = 0;
+        notice = null;
+        appendBubble(activityGreeting(), false, false);
+        render(false);
+        chat.changed.observe(this, running -> {
+            if (!running) finishSendFill(chat.error == null);
+            render(true);
+        });
+    }
+
+    private void render(boolean animate) {
+        if (notice != null) messages.removeView(notice);
+        while (rendered < chat.items.length()) {
+            JSONObject item = chat.items.optJSONObject(rendered++);
+            boolean user = "user".equals(item.optString("role"));
+            String content = item.optString("content");
+            appendBubble(user ? content : plainAnswer(content), user, animate, item.optLong("time"));
+        }
+        setTyping(chat.busy());
+        typing.setText(chat.sendingTicket ? R.string.tool_ai_send : R.string.ai_help_typing);
+        if (chat.busy()) return;
+        TextView action = new TextView(this);
+        action.setTextColor(0xFFFFAA55);
+        action.setPadding(dp(20),dp(14),dp(20),dp(14));
+        if (chat.error != null || chat.unanswered()) {
+            action.setText(chat.error == null ? getString(R.string.tool_ai_retry) : chat.error);
+            if (chat.unanswered()) action.setOnClickListener(v -> {
+                if (OnlineFeatures.available(this))
+                    chat.ask(server, chat.items.optJSONObject(chat.items.length()-1).optString("content"), buildContext(), true);
+            });
+        } else if (!chat.ticket.isEmpty()) {
+            action.setText(R.string.tool_ai_ticket);
+            action.setOnClickListener(v -> openTicket());
+        } else return;
+        messages.addView(action);
+        notice = action;
+    }
+
+    private void options() {
+        KodaSheet sheet = KodaSheet.menu(this, getString(R.string.tool_ai_menu), getString(R.string.tool_ai_local));
+        sheet.row(R.drawable.ic_tool_new_chat, getString(R.string.tool_ai_new), null, false, v -> {
+            sheet.sheet.dismiss();
+            display(UUID.randomUUID().toString());
+        });
+        if (chat.items.length()>0) {
+            if (!chat.busy() && chat.ticket.isEmpty())
+                sheet.row(R.drawable.ic_tool_support, getString(R.string.ai_help_human), getString(R.string.tool_ai_send), false, v -> {
+                    sheet.sheet.dismiss();
+                    confirmHuman();
+                });
+            if (!chat.ticket.isEmpty()) sheet.row(R.drawable.ic_lucide_ticket, getString(R.string.tool_ai_ticket), null, false, v -> {
+                sheet.sheet.dismiss();
+                openTicket();
+            });
+            if (!chat.sendingTicket) sheet.row(R.drawable.ic_tool_trash, getString(R.string.tool_ai_delete),null,true,v -> {
+                sheet.sheet.dismiss();
+                KodaSheet confirm = KodaSheet.create(this,getString(R.string.tool_ai_delete),getString(R.string.tool_ai_forget));
+                confirm.primaryWithCountdown(getString(R.string.tool_ai_delete), 2, click -> {
+                    confirm.sheet.dismiss();
+                    chat.delete();
+                    display(UUID.randomUUID().toString());
+                });
+                confirm.secondary(getString(R.string.sd_action_cancel), click -> confirm.sheet.dismiss());
+                confirm.showStyled();
+            });
+        }
+        for (File file : conversations()) {
+            if (file.getName().equals(chat.id())) continue;
+            AiConversation other = AiConversation.open(this,directory,file.getName());
+            JSONObject item = other.items.optJSONObject(0);
+            if (item == null) continue;
+            String title = item.optString("content").replace('\n',' ');
+            sheet.row(R.drawable.ic_tool_chat, title.substring(0,Math.min(title.length(),65)),
+                    java.text.DateFormat.getDateTimeInstance(3,3).format(new Date(file.lastModified())),false,
+                    v -> { sheet.sheet.dismiss(); display(file.getName()); });
+        }
+        sheet.showStyled();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (chat != null && !chat.ticket.isEmpty() && eu.kodanetwork.mchost.App.getPrefs(this)
+                .getBoolean("ai_withdrawn_" + chat.ticket,false)) {
+            chat.ticket = "";
+            render(false);
+        }
         Window window = getWindow();
         window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF241C18));
         window.setStatusBarColor(Color.TRANSPARENT);
@@ -209,7 +314,11 @@ public class AiHelpActivity extends AppCompatActivity {
     }
 
     private void sendCurrent() {
-        if (busy) return;
+        if (chat.busy()) return;
+        if (!OnlineFeatures.available(this)) {
+            android.widget.Toast.makeText(this, R.string.sd_toast_no_internet, android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         String text = input.getText() == null ? "" : input.getText().toString().trim();
         if (text.isEmpty()) {
             eu.kodanetwork.mchost.util.ChatSendNudge.play(send);
@@ -217,37 +326,8 @@ public class AiHelpActivity extends AppCompatActivity {
         }
         input.setText("");
         flyOutSendButton();
-        appendBubble(text, true, true);
-        remember("user", text);
-        userPrompts++;
         beginSendFill();
-        ask(text);
-    }
-
-    private void ask(final String text) {
-        busy = true;
-        setTyping(true);
-        new Thread(() -> {
-            try {
-                String answer = AiHelper.askHelpSync(this, server, history, text, buildContext());
-                main.post(() -> {
-                    setTyping(false);
-                    busy = false;
-                    finishSendFill(true);
-                    appendBubble(plainAnswer(answer), false, false);
-                    remember("assistant", answer);
-                    if (userPrompts >= 3 && !escalated) escalate();
-                });
-            } catch (Exception e) {
-                main.post(() -> {
-                    setTyping(false);
-                    busy = false;
-                    finishSendFill(false);
-                    appendBubble(getString(R.string.ai_error_prefix) + " "
-                            + (e.getMessage() == null ? "unknown" : e.getMessage()), false, false);
-                });
-            }
-        }, "KodaAiHelpScreen").start();
+        chat.ask(server, text, buildContext(), false);
     }
 
     private String buildContext() {
@@ -268,14 +348,11 @@ public class AiHelpActivity extends AppCompatActivity {
         return answer.replace("**", "").replace("__", "").replace("`", "");
     }
 
-    private void remember(String role, String content) {
-        try {
-            history.put(new JSONObject().put("role", role).put("content", content));
-        } catch (Exception ignored) {
-        }
+    private void appendBubble(String text, boolean user, boolean animate) {
+        appendBubble(text,user,animate,System.currentTimeMillis());
     }
 
-    private void appendBubble(String text, boolean user, boolean animate) {
+    private void appendBubble(String text, boolean user, boolean animate, long timestamp) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(user ? Gravity.END : Gravity.START);
@@ -289,8 +366,9 @@ public class AiHelpActivity extends AppCompatActivity {
 
         TextView body = new TextView(this);
         body.setText(text == null ? "" : text);
-        body.setTextSize(13f);
-        body.setTextColor(user ? 0xFFFFFFFF : 0xFFF0F0F2);
+        body.setTextSize(14f);
+        body.setTextIsSelectable(true);
+        body.setTextColor(ThemeHelper.isLightMode(this)?0xFF211F1C:user ? 0xFFFFFFFF : 0xFFF0F0F2);
         body.setLineSpacing(dp(2), 1f);
         body.setPadding(dp(12), dp(9), dp(12), dp(5));
         body.setMaxWidth(dp(260));
@@ -300,9 +378,9 @@ public class AiHelpActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView time = new TextView(this);
-        time.setText(clock.format(new Date()));
+        time.setText(clock.format(new Date(timestamp)));
         time.setTextSize(10f);
-        time.setTextColor(user ? 0xFFD8C4B0 : 0xFF9A9A9A);
+        time.setTextColor(ThemeHelper.isLightMode(this)?0xFF65594F:user ? 0xFFD8C4B0 : 0xFF9A9A9A);
         time.setGravity(Gravity.END);
         time.setPadding(dp(12), 0, dp(12), dp(6));
         bubble.addView(time, new LinearLayout.LayoutParams(
@@ -322,7 +400,7 @@ public class AiHelpActivity extends AppCompatActivity {
                         findViewById(R.id.ai_help_root), send, bubble));
             }
         });
-        if (!user) {
+        if (!user && animate) {
             bubble.setAlpha(0f);
             bubble.setTranslationX(-dp(10));
             bubble.setScaleX(0.96f);
@@ -336,7 +414,9 @@ public class AiHelpActivity extends AppCompatActivity {
     private GradientDrawable bubbleBackground(boolean user) {
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(18));
-        bg.setColor(user ? 0xFF3A2A20 : 0xFF1F1F1F);
+        if (ThemeHelper.isLightMode(this)) bg.setColor(user ? 0xFFFFE6CC : 0xFFF3F2EF);
+        else if (eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(this)) bg.setColor(user ? 0xFF343434 : 0xFF1B1B1B);
+        else bg.setColor(user ? 0xFF3A2A20 : 0xFF1F1F1F);
         return bg;
     }
 
@@ -407,42 +487,21 @@ public class AiHelpActivity extends AppCompatActivity {
     }
 
     private void confirmHuman() {
-        if (escalated) return;
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.ai_help_human))
-                .setMessage(getString(R.string.ai_help_human_confirm))
-                .setPositiveButton(getString(R.string.ai_apply), (d, w) -> escalate())
-                .setNegativeButton(getString(R.string.sd_action_cancel), null)
-                .show();
+        KodaSheet sheet = KodaSheet.create(this, getString(R.string.ai_help_human),getString(R.string.tool_ai_share));
+        sheet.primary(getString(R.string.tool_ai_send), v -> {
+            sheet.sheet.dismiss();
+            if (OnlineFeatures.available(this)) chat.share(server);
+            else android.widget.Toast.makeText(this, R.string.sd_toast_no_internet, android.widget.Toast.LENGTH_SHORT).show();
+        });
+        sheet.secondary(getString(R.string.sd_action_cancel), v -> sheet.sheet.dismiss());
+        sheet.showStyled();
     }
 
-    private void escalate() {
-        if (escalated) return;
-        escalated = true;
-        appendBubble(getString(R.string.ai_help_escalate), false, false);
-        setTyping(true);
-        AiSupportEscalation.create(this, server, history, new AiSupportEscalation.Callback() {
-            @Override
-            public void onCreated(String ticketId) {
-                setTyping(false);
-                appendBubble(getString(R.string.ai_help_ticket_created), false, false);
-                main.postDelayed(() -> {
-                    Intent intent = new Intent(AiHelpActivity.this, SupportChatActivity.class);
-                    intent.putExtra("TICKET_ID", ticketId);
-                    intent.putExtra("TICKET_TITLE", "AI help"
-                            + (server == null ? "" : ": " + server.getName()));
-                    intent.putExtra("TICKET_STATUS", "OPEN");
-                    intent.putExtra("TICKET_TYPE", "QUESTION");
-                    startActivity(intent);
-                }, 650);
-            }
-
-            @Override
-            public void onFailed(String reason) {
-                setTyping(false);
-                appendBubble(getString(R.string.ai_help_ticket_failed), false, false);
-            }
-        });
+    private void openTicket() {
+        if (chat.ticket.isEmpty()) return;
+        startActivity(new Intent(this, SupportChatActivity.class)
+                .putExtra("TICKET_ID", chat.ticket).putExtra("TICKET_TITLE", getString(R.string.ai_help_title))
+                .putExtra("TICKET_STATUS", "OPEN").putExtra("TICKET_TYPE", "QUESTION"));
     }
 
     private int dp(float value) {

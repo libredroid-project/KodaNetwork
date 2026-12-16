@@ -40,6 +40,8 @@ public class ServerInstance {
     private String    launcherJar = "";
     /** Ultra Performance Mode: exclusive phone access, CPU priority, wake/Wi-Fi locks, max RAM. */
     private boolean   ultraPerformance = false;
+    // Derived on this device. The saved slider choice remains intact across restarts.
+    private transient int ultraHeapMb;
     private String    serverDir;
     private long      lastActive;
     private String    dbUsername = "admin";
@@ -53,7 +55,29 @@ public class ServerInstance {
     private boolean    whitelist  = false;
     private String     motd       = "A KodaNetwork Server";
 
-    public State      state      = State.OFFLINE;
+    public final transient eu.kodanetwork.mchost.util.ServerHealth health = new eu.kodanetwork.mchost.util.ServerHealth();
+    public transient long iconRevision;
+    public volatile boolean localTest;
+    public volatile boolean testCommandBlocks;
+    public volatile boolean testSpawnProtection;
+    public volatile boolean testMonsters = true;
+    public volatile int testMinutes;
+    public volatile long testOnlineSince;
+
+    public boolean testTimeElapsed(long now) {
+        return localTest && state == State.ONLINE && testMinutes > 0 && testOnlineSince > 0
+                && now - testOnlineSince >= testMinutes * 60000L;
+    }
+
+    public void addTestProperties(java.util.Map<String,String> updates) {
+        if (!localTest) return;
+        updates.put("server-ip", "127.0.0.1");
+        updates.put("enable-command-block", String.valueOf(testCommandBlocks));
+        updates.put("spawn-protection", testSpawnProtection ? "16" : "0");
+        updates.put("spawn-monsters", String.valueOf(testMonsters));
+    }
+    public volatile boolean recoverCrashes;
+    public volatile State state      = State.OFFLINE;
     public long       startTime  = 0;
     public int        onlinePlayers = 0;
     /** timestamp of the last console "tps" command, runtime only, throttles the fallback. */
@@ -90,6 +114,7 @@ public class ServerInstance {
     private int       bedrockPort    = 0;
     private boolean   voicechat      = false;
     private int       voicechatPort  = 0;
+    private String    voiceHost = "";
     private boolean   kodadashSupport = false;
     private int       kodadashPort   = 0;
     
@@ -131,7 +156,31 @@ public class ServerInstance {
     private String baseDomain = "kodanetwork.eu";
     
     // runtime state, never saved to json
-    private transient boolean isUpdating = false;
+    private transient volatile boolean isUpdating = false;
+    private transient volatile boolean fileWork;
+    public synchronized boolean canRetryCrash() {
+        return !banned && !fileWork && !isUpdating && (state == State.CRASHED || state == State.OFFLINE);
+    }
+
+    /** Explicit starts and opting out only cancel crash recovery, never a requested restart. */
+    public synchronized void cancelCrashRecovery() {
+        if (state == State.CRASHED) health.restartAt = 0;
+    }
+
+    public synchronized boolean reserveStart() {
+        if (fileWork || isUpdating || state == State.STOPPING || state == State.ONLINE) return false;
+        cancelCrashRecovery();
+        state = State.STARTING;
+        return true;
+    }
+
+    public synchronized boolean beginFileWork() {
+        if (fileWork || isUpdating || (state != State.OFFLINE && state != State.CRASHED)) return false;
+        fileWork = true;
+        return true;
+    }
+    public synchronized void endFileWork() { fileWork = false; }
+    public boolean hasFileWork() { return fileWork; }
 
     public ServerInstance() {}
 
@@ -151,7 +200,7 @@ public class ServerInstance {
     }
 
     public String getJoinAddress() {
-        return subdomain + "." + getBaseDomain();
+        return localTest ? "127.0.0.1:" + port : subdomain + "." + getBaseDomain();
     }
 
     public boolean isRunning() {
@@ -199,6 +248,13 @@ public class ServerInstance {
 
     public JSONObject toJson() throws JSONException {
         JSONObject j = new JSONObject();
+        if (localTest) {
+            j.put("testMinutes",testMinutes);
+            j.put("testCommandBlocks",testCommandBlocks);
+            j.put("testSpawnProtection",testSpawnProtection);
+            j.put("testMonsters",testMonsters);
+        }
+        j.put("localTest",localTest); j.put("recoverCrashes",recoverCrashes);
         j.put("id", id); j.put("name", name); j.put("type", type.name());
         j.put("version", version); j.put("ramMB", ramMB); j.put("port", port);
         j.put("subdomain", subdomain); j.put("maxPlayers", maxPlayers);
@@ -218,6 +274,7 @@ public class ServerInstance {
         j.put("bedrockPort", bedrockPort);
         j.put("voicechat", voicechat);
         j.put("voicechatPort", voicechatPort);
+        j.put("voiceHost", voiceHost);
         j.put("kodadashSupport", kodadashSupport);
         j.put("kodadashPort", kodadashPort);
         j.put("lastActive", lastActive);
@@ -264,6 +321,11 @@ public class ServerInstance {
 
     public static ServerInstance fromJson(JSONObject j) throws JSONException {
         ServerInstance s = new ServerInstance();
+        s.testMinutes = Math.max(0,j.optInt("testMinutes",0));
+        s.testCommandBlocks = j.optBoolean("testCommandBlocks");
+        s.testSpawnProtection = j.optBoolean("testSpawnProtection");
+        s.testMonsters = j.optBoolean("testMonsters",true);
+        s.localTest = j.optBoolean("localTest"); s.recoverCrashes = j.optBoolean("recoverCrashes");
         s.id             = j.getString("id");
         s.name           = j.getString("name");
         s.type           = Type.valueOf(j.getString("type"));
@@ -292,6 +354,8 @@ public class ServerInstance {
         s.bedrockPort    = j.optInt("bedrockPort", 0);
         s.voicechat      = j.optBoolean("voicechat", false);
         s.voicechatPort  = j.optInt("voicechatPort", 0);
+        try { s.setVoiceHost(j.optString("voiceHost", "")); }
+        catch (IllegalArgumentException ignored) { s.voiceHost = ""; }
         s.kodadashSupport = j.optBoolean("kodadashSupport", false);
         s.kodadashPort   = j.optInt("kodadashPort", 0);
         s.lastActive     = j.optLong("lastActive", System.currentTimeMillis());
@@ -377,7 +441,8 @@ public class ServerInstance {
     public void   setVersion(String v)         { version = v; }
     public long   getLastActive()              { return lastActive; }
     public void   setLastActive(long v)        { lastActive = v; }
-    public int    getRamMB()                   { return ramMB; }
+    public int    getRamMB()                   { return ultraPerformance && ultraHeapMb > 0 ? ultraHeapMb : ramMB; }
+    public void   setUltraHeapMb(int mb)       { ultraHeapMb = mb; }
     public void   setRamMB(int ramMB)          { this.ramMB = ramMB; }
     public int    getPort()                    { return port; }
     public String getSubdomain()               { return subdomain == null ? "" : subdomain; }
@@ -448,16 +513,25 @@ public class ServerInstance {
         if (difficulty == null) return isLegacyProperties() ? "2" : "normal";
         return isLegacyProperties() ? String.valueOf(difficulty.ordinal()) : difficulty.name().toLowerCase();
     }
-    public boolean isBedrockSupport()          { return bedrockSupport; }
+    public boolean isBedrockSupport()          { return !localTest && bedrockSupport; }
     public void   setBedrockSupport(boolean v) { bedrockSupport = v; }
     public int    getBedrockPort()             { return bedrockPort; }
     public void   setBedrockPort(int v)        { bedrockPort = v; }
-    public boolean isVoicechat()               { return voicechat; }
+    public String getVoiceHost() { return voiceHost; }
+    public void setVoiceHost(String raw) {
+        String host = raw == null ? "" : raw.trim();
+        if (host.isEmpty()) { voiceHost = ""; return; }
+        String ascii = java.net.IDN.toASCII(host, java.net.IDN.USE_STD3_ASCII_RULES);
+        if (ascii.length() > 253 || !ascii.matches("[a-zA-Z0-9-]+([.][a-zA-Z0-9-]+)*"))
+            throw new IllegalArgumentException("Invalid voice host");
+        voiceHost = ascii.toLowerCase(java.util.Locale.ROOT);
+    }
+    public boolean isVoicechat()               { return !localTest && voicechat; }
     public void   setVoicechat(boolean v)      { voicechat = v; }
     public int    getVoicechatPort()           { return voicechatPort; }
     public void   setVoicechatPort(int v)      { voicechatPort = v; }
     
-    public boolean isKodadashSupport()         { return kodadashSupport; }
+    public boolean isKodadashSupport()         { return !localTest && kodadashSupport; }
     public void   setKodadashSupport(boolean v){ kodadashSupport = v; }
     public int    getKodadashPort()            { return kodadashPort; }
     public void   setKodadashPort(int v)       { kodadashPort = v; }

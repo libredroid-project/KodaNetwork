@@ -260,32 +260,49 @@
                     android:visibility="gone"/>
             </LinearLayout>
 
-            <!-- stats grid, two columns: deaths, blocks, hours, mobs, damage -->
-            <GridLayout
-                android:id="@+id/grid_pm_stats"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:columnCount="2"
-                android:rowCount="3"
-                android:background="@drawable/bg_rounded_card"
-                android:padding="16dp"
-                android:layout_marginBottom="16dp">
-                
-                <TextView android:text="@string/pm_deaths" android:textColor="#888899" android:layout_marginEnd="8dp"/>
-                <TextView android:id="@+id/tv_pm_stat_deaths" android:text="0" android:textColor="#F0F0F0" android:textStyle="bold" android:layout_gravity="fill_horizontal" android:gravity="end"/>
-
-                <TextView android:text="@string/pm_blocks_mined" android:textColor="#888899" android:layout_marginEnd="8dp" android:layout_marginTop="8dp"/>
-                <TextView android:id="@+id/tv_pm_stat_mined" android:text="0" android:textColor="#F0F0F0" android:textStyle="bold" android:layout_gravity="fill_horizontal" android:gravity="end" android:layout_marginTop="8dp"/>
-
-                <TextView android:text="@string/pm_hours_played" android:textColor="#888899" android:layout_marginEnd="8dp" android:layout_marginTop="8dp"/>
-                <TextView android:id="@+id/tv_pm_stat_hours" android:text="0" android:textColor="#F0F0F0" android:textStyle="bold" android:layout_gravity="fill_horizontal" android:gravity="end" android:layout_marginTop="8dp"/>
-                
-                <TextView android:text="@string/pm_mobs_killed" android:textColor="#888899" android:layout_marginEnd="8dp" android:layout_marginTop="8dp"/>
-                <TextView android:id="@+id/tv_pm_stat_mobs" android:text="0" android:textColor="#F0F0F0" android:textStyle="bold" android:layout_gravity="fill_horizontal" android:gravity="end" android:layout_marginTop="8dp"/>
-                
-                <TextView android:text="@string/pm_damage_taken" android:textColor="#888899" android:layout_marginEnd="8dp" android:layout_marginTop="8dp"/>
-                <TextView android:id="@+id/tv_pm_stat_dmg" android:text="0" android:textColor="#F0F0F0" android:textStyle="bold" android:layout_gravity="fill_horizontal" android:gravity="end" android:layout_marginTop="8dp"/>
-            </GridLayout>
+            <TextView android:id="@+id/player_stats_hint" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:textColor="#BCBCC6" android:visibility="gone"
+                android:paddingBottom="10dp" android:text="@string/player_no_stats"/>
+            <LinearLayout android:id="@+id/grid_pm_stats" android:orientation="vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:visibility="gone" android:background="@drawable/bg_rounded_card"
+                android:padding="14dp" android:layout_marginBottom="16dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:paddingVertical="4dp">
+                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:text="@string/player_time" android:textColor="#BCBCC6" android:layout_marginEnd="8dp"/>
+                    <TextView android:id="@+id/tv_pm_stat_hours" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:textColor="#F0F0F0" android:textStyle="bold"/>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:paddingVertical="4dp">
+                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:text="@string/pm_deaths" android:textColor="#BCBCC6" android:layout_marginEnd="8dp"/>
+                    <TextView android:id="@+id/tv_pm_stat_deaths" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:textColor="#F0F0F0" android:textStyle="bold"/>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:paddingVertical="4dp">
+                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:text="@string/pm_blocks_mined" android:textColor="#BCBCC6" android:layout_marginEnd="8dp"/>
+                    <TextView android:id="@+id/tv_pm_stat_mined" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:textColor="#F0F0F0" android:textStyle="bold"/>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:paddingVertical="4dp">
+                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:text="@string/pm_mobs_killed" android:textColor="#BCBCC6" android:layout_marginEnd="8dp"/>
+                    <TextView android:id="@+id/tv_pm_stat_mobs" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:textColor="#F0F0F0" android:textStyle="bold"/>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:paddingVertical="4dp">
+                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:text="@string/pm_damage_taken" android:textColor="#BCBCC6" android:layout_marginEnd="8dp"/>
+                    <TextView android:id="@+id/tv_pm_stat_dmg" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:textColor="#F0F0F0" android:textStyle="bold"/>
+                </LinearLayout>
+            </LinearLayout>
 
             <!-- inventory title and its own spinner, same pattern as the stats header -->
             <LinearLayout
@@ -314,69 +331,10 @@
                     android:visibility="gone"/>
             </LinearLayout>
 
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:scrollbars="none">
+            <LinearLayout android:id="@+id/container_pm_inventory"
+                android:orientation="vertical" android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
 
-                <!-- the inventory itself, grey like the minecraft gui -->
-                <LinearLayout
-                    android:id="@+id/container_pm_inventory"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:background="#C6C6C6"
-                    android:padding="8dp">
-
-                    <!-- left column: armour on top, offhand below -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
-                        android:layout_marginEnd="8dp"
-                        android:gravity="bottom">
-                        
-                        <LinearLayout android:id="@+id/container_armor"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:layout_marginBottom="8dp">
-                            <!-- the 4 armour slots get added in code -->
-                        </LinearLayout>
-
-                        <FrameLayout android:id="@+id/container_offhand"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content">
-                            <!-- the single offhand slot gets added in code -->
-                        </FrameLayout>
-                    </LinearLayout>
-
-                    <!-- right column: main inventory and hotbar -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-                        
-                        <GridLayout android:id="@+id/grid_inventory_main"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:columnCount="9"
-                            android:rowCount="3"
-                            android:layout_marginBottom="8dp">
-                            <!-- the 27 inventory slots get added in code -->
-                        </GridLayout>
-
-                        <GridLayout android:id="@+id/grid_inventory_hotbar"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:columnCount="9"
-                            android:rowCount="1">
-                            <!-- the 9 hotbar slots get added in code -->
-                        </GridLayout>
-                    </LinearLayout>
-
-                </LinearLayout>
-            </HorizontalScrollView>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

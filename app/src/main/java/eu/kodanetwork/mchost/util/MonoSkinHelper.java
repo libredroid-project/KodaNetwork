@@ -277,7 +277,7 @@ public class MonoSkinHelper {
                 // the classic theme's brown boxes (console input, inner rows) turn neutral
                 v.setBackgroundTintList(null);
                 tintShape(ctx, v, p.fill, 0f, 0, 0);
-            } else if (depth == 1) {
+            } else if (depth == 1 && root.getId() != R.id.tool_sheet) {
                 setSolidBackground(v, base);
             }
 
@@ -328,6 +328,10 @@ public class MonoSkinHelper {
 
             if (v instanceof ImageButton) {
                 paintIcon((ImageButton) v, p, id);
+            } else if (v instanceof ImageView && v.getId() == R.id.tool_row_icon) {
+                boolean danger = v.getParent() instanceof View
+                        && ((View) v.getParent()).findViewById(R.id.tool_row_danger) != null;
+                ((ImageView) v).setColorFilter(danger ? p.error : p.text);
             } else if (v instanceof ImageView && id.contains("share")) {
                 ((ImageView) v).setColorFilter(linkColour(p), PorterDuff.Mode.SRC_IN);
             }
@@ -439,6 +443,7 @@ public class MonoSkinHelper {
     // ─── buttons, switches, bars ─────────────────────────────────────
 
     private static void paintIcon(ImageButton button, Palette p, String id) {
+        if (button.getId() == R.id.btn_server_ai || button.getId() == R.id.btn_server_tools) return;
         if (id.contains("trash") || id.contains("delete")) {
             button.setColorFilter(p.error, PorterDuff.Mode.SRC_IN);
             return;

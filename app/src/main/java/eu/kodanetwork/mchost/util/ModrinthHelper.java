@@ -383,7 +383,7 @@ public class ModrinthHelper {
     }
 
     /** newest version of a project that fits the server loader and minecraft version, null when there is none. */
-    private static JSONObject resolveNewestVersion(String projectId, ServerInstance server) throws Exception {
+    public static JSONObject resolveNewestVersion(String projectId, ServerInstance server) throws Exception {
         String mcVer = server.getVersion();
         for (String loader : loaderOrder(server)) {
             String qL = URLEncoder.encode("[\"" + loader + "\"]", "UTF-8");
@@ -395,14 +395,14 @@ public class ModrinthHelper {
             conn.setReadTimeout(15000);
             if (conn.getResponseCode() == 200) {
                 JSONArray versions = new JSONArray(readAll(conn));
-                if (versions.length() > 0) return versions.getJSONObject(0);   // newest first
-            }
+                if (versions.length() > 0) return versions.getJSONObject(0);
+            } else throw new java.io.IOException("HTTP " + conn.getResponseCode());
         }
         return null;
     }
 
     /** downloads the primary file of one version into plugins/ or mods/ and remembers the version. */
-    private static File downloadVersionFile(String projectId, ServerInstance server, JSONObject version,
+    public static File downloadVersionFile(String projectId, ServerInstance server, JSONObject version,
                                             DownloadCallback cb) throws Exception {
         String versionId = version.getString("id");
         JSONArray files = version.getJSONArray("files");
@@ -420,49 +420,51 @@ public class ModrinthHelper {
 
         String folderName = isPluginServer(server) ? "plugins" : "mods";
         File targetDir = new File(server.getServerDir(), folderName);
-        targetDir.mkdirs();
+        String prior;
+        synchronized (server) {
+            if (server.hasFileWork() || java.nio.file.Files.isSymbolicLink(targetDir.toPath()))
+                throw new java.io.IOException("Add-on directory unavailable");
+            prior = server.pluginVersions.get(projectId);
+            targetDir.mkdirs();
+        }
         File targetFile = new File(targetDir, fileName);
 
         HttpURLConnection dlConn = (HttpURLConnection) new URL(downloadUrl).openConnection();
         dlConn.setRequestProperty("User-Agent", "KodaNetwork/3.0");
-        dlConn.setInstanceFollowRedirects(true);
-        if (dlConn.getResponseCode() >= 300) return null;
-
-        deleteOldVersion(server.pluginVersions.get(projectId), targetDir, fileName);
-
-        long total = dlConn.getContentLengthLong();
-        long downloaded = 0, lastCb = 0;
-        try (InputStream in = dlConn.getInputStream();
-             FileOutputStream out = new FileOutputStream(targetFile)) {
-            byte[] buf = new byte[8192];
-            int r;
-            while ((r = in.read(buf)) != -1) {
-                out.write(buf, 0, r);
-                downloaded += r;
-                long now = System.currentTimeMillis();
-                if (cb != null && total > 0 && now - lastCb > 500) {
-                    final int pct = (int) ((downloaded * 100) / total);
-                    mainHandler.post(() -> cb.onProgress(pct));
-                    lastCb = now;
-                }
+        dlConn.setConnectTimeout(15000);
+        dlConn.setReadTimeout(30000);
+        File temp;
+        try {
+            if (dlConn.getResponseCode() != 200) return null;
+            long total = fileObj.optLong("size", dlConn.getContentLengthLong());
+            String sha = fileObj.getJSONObject("hashes").getString("sha512");
+            long[] last = {0};
+            try (InputStream in = dlConn.getInputStream()) {
+                temp = SafeInstall.stageJar(targetDir, fileName, in, total, sha, count -> {
+                    long now = System.currentTimeMillis();
+                    if (cb != null && total > 0 && now - last[0] > 500) {
+                        last[0] = now;
+                        int pct = (int) (count * 100 / total);
+                        mainHandler.post(() -> cb.onProgress(pct));
+                    }
+                });
             }
-        }
-
-        // modrinth publishes sha512 (and sha1) for every file; a file that does not
-        // match never reaches plugins/ or mods/
-        String expectedSha512 = fileObj.optJSONObject("hashes") != null
-                ? fileObj.getJSONObject("hashes").optString("sha512", "") : "";
-        if (expectedSha512.matches("[0-9a-fA-F]{128}")) {
-            String actual = DownloadVerifier.hashHex(targetFile, "SHA-512");
-            if (!DownloadVerifier.matches(expectedSha512, actual)) {
-                //noinspection ResultOfMethodCallIgnored
-                targetFile.delete();
-                throw new IllegalStateException("Checksum mismatch (SHA-512), the file was discarded");
+        } finally { dlConn.disconnect(); }
+        try {
+            // The previous version lookup may block on HTTP. Never hold the server monitor here.
+            File old = findPreviousJar(prior, targetDir, fileName);
+            synchronized (server) {
+                if (server.hasFileWork() || !java.util.Objects.equals(prior, server.pluginVersions.get(projectId))
+                        || java.nio.file.Files.isSymbolicLink(targetDir.toPath()) || !temp.isFile())
+                    throw new java.io.IOException("Add-on directory changed during download");
+                if (!targetFile.equals(old) && targetFile.exists())
+                    throw new java.io.IOException("Conflicting add-on filename");
+                SafeInstall.commitJar(temp, targetFile, old);
+                if (old != null) server.pluginSources.remove(old.getName());
+                server.pluginVersions.put(projectId, versionId);
+                server.pluginSources.put(fileName, "Modrinth · " + projectId);
             }
-        }
-
-        server.pluginVersions.put(projectId, versionId);
-        server.pluginSources.put(fileName, "Modrinth \u00b7 " + projectId);
+        } finally { temp.delete(); }
         return targetFile;
     }
 
@@ -546,28 +548,26 @@ public class ModrinthHelper {
         }
     }
 
-    public static void deleteOldVersion(String oldVersionId, File targetDir, String newFileName) {
-        if (oldVersionId == null || oldVersionId.isEmpty()) return;
+    private static File findPreviousJar(String id, File dir, String next) throws Exception {
+        if (id == null || id.isEmpty()) return null;
+        HttpURLConnection meta = (HttpURLConnection) new URL(API_BASE + "/version/" + id).openConnection();
+        meta.setRequestProperty("User-Agent", "KodaNetwork/3.0");
+        meta.setConnectTimeout(10000);
+        meta.setReadTimeout(15000);
         try {
-            String oldU = API_BASE + "/version/" + oldVersionId;
-            HttpURLConnection oldConn = (HttpURLConnection) new URL(oldU).openConnection();
-            oldConn.setRequestProperty("User-Agent", "KodaNetwork/3.0");
-            if (oldConn.getResponseCode() == 200) {
-                InputStream ois = oldConn.getInputStream();
-                java.util.Scanner os = new java.util.Scanner(ois).useDelimiter("\\A");
-                String oldRes = os.hasNext() ? os.next() : "";
-                ois.close();
-                JSONObject oldObj = new JSONObject(oldRes);
-                JSONArray oldFiles = oldObj.getJSONArray("files");
-                for (int i = 0; i < oldFiles.length(); i++) {
-                    String oldFn = oldFiles.getJSONObject(i).getString("filename");
-                    File oldF = new File(targetDir, oldFn);
-                    if (oldF.exists() && !oldF.getName().equals(newFileName)) {
-                        oldF.delete();
-                    }
-                }
+            if (meta.getResponseCode() != 200) throw new java.io.IOException("Previous version unavailable");
+            JSONArray files = new JSONObject(readAll(meta)).getJSONArray("files");
+            File result = null;
+            for (int i=0; i<files.length(); i++) {
+                String name = files.getJSONObject(i).getString("filename");
+                File candidate = new File(dir, name);
+                if (!name.equals(candidate.getName()) || !name.endsWith(".jar") || !candidate.isFile()) continue;
+                if (name.equals(next)) return candidate;
+                if (result != null) throw new java.io.IOException("Ambiguous installed version");
+                result = candidate;
             }
-        } catch (Exception ignored) {}
+            return result;
+        } finally { meta.disconnect(); }
     }
 
     public static String getLatestVersionIdSync(String projectId, ServerInstance server) {
@@ -629,7 +629,7 @@ public class ModrinthHelper {
             case PURPUR:   return java.util.Arrays.asList("purpur", "paper", "spigot", "bukkit");
             case FOLIA:    return java.util.Arrays.asList("folia", "paper", "spigot", "bukkit");
             case VELOCITY: return java.util.Arrays.asList("velocity", "bungeecord", "waterfall");
-            case NEOFORGE: return java.util.Arrays.asList("neoforge", "forge");
+            case NEOFORGE: return java.util.Collections.singletonList("neoforge");
             default:       return java.util.Arrays.asList(server.getType().name().toLowerCase());
         }
     }
@@ -725,25 +725,8 @@ public class ModrinthHelper {
                 return targetFile; // already up to date
             }
             
-            HttpURLConnection dlConn = (HttpURLConnection) new URL(downloadUrl).openConnection();
-            dlConn.setRequestProperty("User-Agent", "KodaNetwork/3.0");
-            dlConn.setInstanceFollowRedirects(true);
-            
-            if (dlConn.getResponseCode() >= 300) return null;
-            
-            
-            String oldVersionId = server.pluginVersions.get(projectId);
-            deleteOldVersion(oldVersionId, targetDir, fileName);
-            
-            InputStream dlIs = dlConn.getInputStream();
-            FileOutputStream fos = new FileOutputStream(targetFile);
-            byte[] dlBuf = new byte[8192];
-            int dlR;
-            while ((dlR = dlIs.read(dlBuf)) != -1) fos.write(dlBuf, 0, dlR);
-            fos.close();
-            dlIs.close();
-            
-            server.pluginVersions.put(projectId, latestVersionId);
+            targetFile = downloadVersionFile(projectId, server, latest, null);
+            if (targetFile == null) return null;
 
             // required dependencies (fabric api and friends) come along automatically
             try {

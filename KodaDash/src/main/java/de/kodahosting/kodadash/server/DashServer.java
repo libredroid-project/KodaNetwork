@@ -50,9 +50,9 @@ public class DashServer {
      * brings the dashboard up together with all its API routes.
      */
     public void start() {
-        int port = plugin.getConfig().getInt("port", 7867);
+        int port = getPort();
         try {
-            server = HttpServer.create(new InetSocketAddress(port), 0);
+            server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
 
             // every API route, the path is what gets matched first
             server.createContext("/api/auth", new AuthRoute(plugin));
@@ -105,6 +105,6 @@ public class DashServer {
      * @return the port the dashboard listens on.
      */
     public int getPort() {
-        return plugin.getConfig().getInt("port", 7867);
+        return Integer.getInteger("kodadash.port", plugin.getConfig().getInt("port", 7867));
     }
 }

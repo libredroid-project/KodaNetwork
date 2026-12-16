@@ -105,7 +105,7 @@ public class RegisterPageActivity extends AppCompatActivity {
                         btnCreate.setEnabled(true);
                         btnCreate.setText(getString(R.string.register_create_account));
 
-                        android.app.Dialog dialog = new android.app.Dialog(RegisterPageActivity.this, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
+                        android.app.Dialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new android.app.Dialog(RegisterPageActivity.this, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen));
                         dialog.setContentView(R.layout.dialog_praetor_verify);
                         dialog.setCancelable(false);
 

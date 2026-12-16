@@ -69,7 +69,7 @@ public final class ExtensionStoreSheet {
         if (activity == null || ext == null) return;
         final float d = activity.getResources().getDisplayMetrics().density;
 
-        final BottomSheetDialog sheet = new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog);
+        final BottomSheetDialog sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
 
         ScrollView scroll = new ScrollView(activity);
         LinearLayout root = new LinearLayout(activity);

@@ -373,7 +373,7 @@ public class PregenerationActivity extends Activity {
                 || s == ServerInstance.State.INSTALLING || s == ServerInstance.State.SETTING_UP) {
             return;
         }
-        server.state = ServerInstance.State.STARTING;
+        if (!server.reserveStart()) return;
         repo.update(server);
         Intent start = new Intent(this, KodaServerService.class);
         start.setAction(KodaServerService.ACTION_START);

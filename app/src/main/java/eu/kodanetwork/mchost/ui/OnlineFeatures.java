@@ -74,12 +74,12 @@ public final class OnlineFeatures implements Consumer<Boolean> {
                     R.id.vps_status_bar);
         } else if (host instanceof SettingsActivity) {
             add(R.id.card_account, R.id.ll_linked_accounts_container, R.id.btn_generate_code,
-                    R.id.btn_my_tickets, R.id.btn_report_bug, R.id.btn_report_server, R.id.btn_ask_ai_help,
+                    R.id.btn_my_tickets, R.id.btn_report_bug, R.id.btn_report_server,
                     R.id.btn_github, R.id.btn_delete_servers, R.id.btn_revoke_tos,
                     R.id.row_lobby_remote, R.id.layout_gemini_settings,
                     R.id.btn_2fa_toggle, R.id.btn_2fa_set_password, R.id.btn_dev_nick_sync);
         } else if (host instanceof ServerDetailActivity detail) {
-            add(R.id.btn_server_ai, R.id.btn_dl_jar, R.id.btn_settings_update, R.id.btn_dashboard_update,
+            add(R.id.btn_dl_jar, R.id.btn_settings_update, R.id.btn_dashboard_update,
                     R.id.btn_custom_dns_wizard, R.id.btn_verify_domain, R.id.btn_link_domain, R.id.btn_change_dns_hibernated,
                     R.id.btn_create_invite, R.id.layout_invites, R.id.row_bedrock, R.id.row_voicechat,
                     R.id.row_kodadash, R.id.row_mcp, R.id.layout_kodadash, R.id.btn_transfer_device,
@@ -110,7 +110,7 @@ public final class OnlineFeatures implements Consumer<Boolean> {
                 || host instanceof SupportChatActivity || host instanceof SupportTicketListActivity
                 || host instanceof NotificationsActivity || host instanceof PersonalChatActivity
                 || host instanceof DevicesActivity || host instanceof DataRequestActivity
-                || host instanceof AiHelpActivity || host instanceof AttachmentViewerActivity
+                || host instanceof AttachmentViewerActivity
                 || host instanceof eu.kodanetwork.mchost.ui.design.LoginPageActivity
                 || host instanceof eu.kodanetwork.mchost.ui.design.RegisterPageActivity
                 || host instanceof eu.kodanetwork.mchost.ui.design.CompleteSetupPageActivity

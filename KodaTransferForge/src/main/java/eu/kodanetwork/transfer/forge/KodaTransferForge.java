@@ -276,11 +276,14 @@ public class KodaTransferForge {
                         mined += stats.getValue(net.minecraft.stats.Stats.BLOCK_MINED.get(block));
                     }
                     File out = new File(dir, player.getUUID() + "_live.json");
-                    try (java.io.FileWriter w = new java.io.FileWriter(out)) {
-                        w.write("{\"hoursPlayed\":" + hours + ",\"deaths\":" + deaths
+                    // Never expose a partially written live snapshot to the Android reader.
+                    String json = "{\"playTicks\":" + ticks + ",\"hoursPlayed\":" + hours + ",\"deaths\":" + deaths
                                 + ",\"mobsKilled\":" + mobs + ",\"damageTaken\":" + damage
-                                + ",\"blocksMined\":" + mined + "}");
-                    }
+                                + ",\"blocksMined\":" + mined + "}";
+                    java.nio.file.Path temp = out.toPath().resolveSibling(out.getName() + ".tmp");
+                    java.nio.file.Files.write(temp, json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    java.nio.file.Files.move(temp, out.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                            java.nio.file.StandardCopyOption.ATOMIC_MOVE);
                     statsErrorLogged = false;
                 } catch (Throwable t) {
                     if (!statsErrorLogged) {

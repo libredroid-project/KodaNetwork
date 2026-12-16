@@ -1,224 +1,218 @@
-/*
- * Copyright (c) 2026 KodaHosting
- *
- * This file is part of KodaHosting (KodaNetwork).
- * KodaHosting is free software: you can redistribute it and/or modify it under the
- * terms of the GNU General Public License as published by the Free Software
- * Foundation, version 3 of the License.
- *
- * KodaHosting is distributed in the hope that it will be useful, but WITHOUT ANY
- * WARRANTY, without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
- * PARTICULAR PURPOSE. See the GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License along with
- * KodaHosting. If not, see <https://www.gnu.org/licenses/>.
- *
- * SPDX-FileCopyrightText: 2026 KodaHosting
- * SPDX-License-Identifier: GPL-3.0-only
- */
+// SPDX-FileCopyrightText: 2026 KodaHosting
+// SPDX-License-Identifier: GPL-3.0-only
 package eu.kodanetwork.mchost.util;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
-
-import java.io.File;
-import java.io.FileInputStream;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.regex.Pattern;
 
-public class PlayerStatsParser {
-    public static String getWorldName(File serverDir) {
-        File props = new File(serverDir, "server.properties");
-        if (props.exists()) {
-            try {
-                java.util.Scanner sc = new java.util.Scanner(props);
-                while (sc.hasNextLine()) {
-                    String line = sc.nextLine().trim();
-                    if (line.startsWith("level-name=")) {
-                        sc.close();
-                        return line.substring("level-name=".length()).trim();
-                    }
-                }
-                sc.close();
-            } catch (Exception e) {}
-        }
+/** Local player files. Never wait for a profile service when opening a world or reading a snapshot. */
+public final class PlayerStatsParser {
+    private static final Pattern ID = Pattern.compile("[0-9a-fA-F]{8}(?:-?[0-9a-fA-F]{4}){3}-?[0-9a-fA-F]{12}");
+    private static final String[] LIVE = {"plugins/KodaTransfer/playerdata/stats", "koda_transfer/playerdata/stats"};
+    private PlayerStatsParser() {}
+
+    public static String getWorldName(File dir) {
+        try (Reader in = Files.newBufferedReader(new File(dir, "server.properties").toPath())) {
+            Properties props = new Properties();
+            props.load(in);
+            String name = props.getProperty("level-name", "world").trim();
+            if (!name.isEmpty() && new File(dir, name).getCanonicalPath().startsWith(dir.getCanonicalPath() + File.separator))
+                return name;
+        } catch (Exception ignored) {}
         return "world";
     }
 
-    public static java.io.File getPlayerDataFile(java.io.File serverDir, String uuid) {
-        String world = getWorldName(serverDir);
-        java.io.File f1 = new java.io.File(serverDir, world + "/players/data/" + uuid + ".dat");
-        if (f1.exists()) return f1;
-        java.io.File f2 = new java.io.File(serverDir, world + "/playerdata/" + uuid + ".dat");
-        return f2.exists() ? f2 : f1;
+    private static String uuid(String value) {
+        if (value == null || !ID.matcher(value).matches()) return null;
+        String id = value.replace("-", "").toLowerCase(Locale.ROOT);
+        return id.substring(0,8)+"-"+id.substring(8,12)+"-"+id.substring(12,16)+"-"+id.substring(16,20)+"-"+id.substring(20);
     }
 
-    public static java.io.File getStatsFile(java.io.File serverDir, String uuid) {
-        String world = getWorldName(serverDir);
-        java.io.File f1 = new java.io.File(serverDir, world + "/players/stats/" + uuid + ".json");
-        if (f1.exists()) return f1;
-        java.io.File f2 = new java.io.File(serverDir, world + "/stats/" + uuid + ".json");
-        return f2.exists() ? f2 : f1;
+    private static String offline(String name) {
+        return UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8)).toString();
     }
 
-    public static class PlayerStats {
-        public long hoursPlayed = 0;
-        public long deaths = 0;
-        public long mobsKilled = 0;
-        public long damageTaken = 0;
-        public long blocksMined = 0;
+    private static String json(File f) throws IOException {
+        if (!f.isFile() || f.length() > 16 * 1024 * 1024) throw new IOException("Invalid snapshot");
+        return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
     }
 
-    public static String getUuidFromName(File serverDir, String playerName) {
-        java.util.List<String> candidates = new java.util.ArrayList<>();
+    public static final class Index {
+        private final File[] data, saved, live;
+        private final Map<String,String> names = new LinkedHashMap<>();
+        private final Map<String,Set<String>> ids = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
-        // 1. usercache.json, it survives malformed entries
-        File cacheFile = new File(serverDir, "usercache.json");
-        if (cacheFile.exists()) {
-            try {
-                byte[] bytes = new byte[(int) cacheFile.length()];
-                try (FileInputStream fis = new FileInputStream(cacheFile)) {
-                    fis.read(bytes);
-                }
-                JSONArray arr = new JSONArray(new String(bytes, StandardCharsets.UTF_8));
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject obj = arr.optJSONObject(i);
-                    if (obj == null) continue;
-                    String name = obj.optString("name", "").trim();
-                    String uuid = obj.optString("uuid", "").trim();
-                    if (!name.isEmpty() && !uuid.isEmpty() && name.equalsIgnoreCase(playerName)) {
-                        candidates.add(uuid);
+        public Index(File dir) {
+            File world = new File(dir, getWorldName(dir));
+            data = new File[]{new File(world,"players/data"), new File(world,"playerdata")};
+            saved = new File[]{new File(world,"players/stats"), new File(world,"stats")};
+            live = new File[]{new File(dir,LIVE[0]),new File(dir,LIVE[1]),saved[0],saved[1]};
+            for (String file : new String[]{"usercache.json","whitelist.json","ops.json","banned-players.json"}) {
+                try {
+                    JSONArray cache = new JSONArray(json(new File(dir, file)));
+                    for (int i=0;i<cache.length();i++) {
+                        JSONObject entry = cache.optJSONObject(i);
+                        if (entry == null) continue;
+                        String id = uuid(entry.optString("uuid"));
+                        String name = entry.optString("name").trim();
+                        if (id == null || name.isEmpty()) continue;
+                        names.putIfAbsent(id,name);
+                        ids.computeIfAbsent(name,k -> new LinkedHashSet<>()).add(id);
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+
+        private File latest(File[] folders, String value, String suffix) {
+            String id = uuid(value);
+            if (id == null) throw new IllegalArgumentException("Invalid player UUID");
+            File result = new File(folders[0], id + suffix);
+            long newest = 0;
+            for (File folder : folders) {
+                for (String key : new String[]{id,id.replace("-","")}) {
+                    File file = new File(folder,key+suffix);
+                    if (file.isFile() && file.lastModified() >= newest) {
+                        result = file;
+                        newest = file.lastModified();
                     }
                 }
-            } catch (Exception e) {
-                e.printStackTrace();
             }
+            return result;
         }
 
-        // 2. the online UUID from mojang. offline-mode servers store the offline
-        //    one, so this is only a candidate, the file check below decides
+        public File data(String id) {
+            File current=latest(data,id,".dat");
+            if (current.isFile()) return current;
+            File backup=latest(data,id,".dat_old");
+            return backup.isFile() ? new File(backup.getPath().substring(0,backup.getPath().length()-4)) : current;
+        }
+        public File saved(String id) { return latest(saved,id,".json"); }
+        public File live(String id) { return latest(live,id,"_live.json"); }
+
+        public String resolve(String name) {
+            if (uuid(name) != null) return uuid(name);
+            Set<String> candidates = new LinkedHashSet<>(ids.getOrDefault(name,Collections.emptySet()));
+            candidates.add(offline(name));
+            String selected = candidates.iterator().next();
+            long best = -1;
+            for (String id : candidates) {
+                long time = Math.max(Math.max(data(id).lastModified(), saved(id).lastModified()),live(id).lastModified());
+                if (time > best) { best = time; selected = id; }
+            }
+            return selected;
+        }
+
+        /** Include imported worlds even if the app has never seen anyone join. */
+        public Map<String,String> players(Collection<String> known) {
+            for (String name : known) if (name != null && !name.isEmpty()) names.putIfAbsent(offline(name),name);
+            Map<String,String> found = new LinkedHashMap<>();
+            for (File[] dirs : new File[][]{live,data}) for (File dir : dirs) {
+                String[] files = dir.list();
+                if (files == null) continue;
+                for (String file : files) {
+                    String key = file.replaceFirst("(?i)(?:_live\\.json|\\.json|\\.dat|\\.dat_old)$","");
+                    String id = uuid(key);
+                    if (id != null && !key.equals(file)) found.put(id,names.getOrDefault(id,id));
+                }
+            }
+            return found;
+        }
+
+        public PlayerStats stats(String id) {
+            File vanilla = saved(id), transfer = live(id);
+            PlayerStats base = parse(vanilla,false);
+            PlayerStats update = parse(transfer,true);
+            if (!update.available()) return base;
+            if (!base.available()) return update;
+            boolean fresher = transfer.lastModified() >= vanilla.lastModified();
+            PlayerStats result = fresher ? update : base;
+            PlayerStats fallback = fresher ? base : update;
+            if (result.ticks < 0 && fallback.ticks >= 0 &&
+                    (result.hoursPlayed<0 || (fallback.ticks+36000)/72000==result.hoursPlayed))
+                result.ticks = fallback.ticks;
+            if (result.hoursPlayed < 0) result.hoursPlayed = fallback.hoursPlayed;
+            if (result.deaths < 0) result.deaths = fallback.deaths;
+            if (result.mobsKilled < 0) result.mobsKilled = fallback.mobsKilled;
+            if (result.damageTaken < 0) result.damageTaken = fallback.damageTaken;
+            if (result.blocksMined < 0) result.blocksMined = fallback.blocksMined;
+            return result;
+        }
+    }
+
+    public static File getPlayerDataFile(File dir, String id) { return new Index(dir).data(id); }
+    public static File getStatsFile(File dir, String id) { return new Index(dir).saved(id); }
+    public static File getLiveStatsFile(File dir, String id) { return new Index(dir).live(id); }
+    public static PlayerStats getStats(File dir, String id) { return new Index(dir).stats(id); }
+    public static String getUuidFromName(File dir, String name) { return new Index(dir).resolve(name); }
+
+    public static final class PlayerStats {
+        public long ticks = -1, hoursPlayed = -1, deaths = -1, mobsKilled = -1, blocksMined = -1, damageTaken = -1;
+        public boolean available() {
+            return ticks >= 0 || hoursPlayed >= 0 || deaths >= 0 || mobsKilled >= 0 || blocksMined >= 0 || damageTaken >= 0;
+        }
+        public String duration() {
+            if (ticks < 0) return hoursPlayed < 0 ? "—" : hoursPlayed == 0 ? "< 30 min" : "≈ " + hoursPlayed + " h";
+            long seconds = ticks / 20;
+            if (seconds < 60) return seconds + " s";
+            return (seconds < 3600 ? "" : seconds / 3600 + " h ") + seconds / 60 % 60 + " min";
+        }
+        public String damage() {
+            return damageTaken < 0 ? "—" : java.text.NumberFormat.getInstance().format(damageTaken / 10.0);
+        }
+        public String count(long value) { return value < 0 ? "—" : java.text.NumberFormat.getIntegerInstance().format(value); }
+    }
+
+    private static long first(JSONObject obj, String... names) {
+        for (String key : names) {
+            long value = obj.optLong(key,-1);
+            if (value >= 0) return value;
+        }
+        return -1;
+    }
+
+    private static PlayerStats parse(File file, boolean transfer) {
+        PlayerStats s = new PlayerStats();
+        if (!file.isFile()) return s;
         try {
-            java.net.URL url = new java.net.URL("https://api.mojang.com/users/profiles/minecraft/" + playerName);
-            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(2000);
-            conn.setReadTimeout(2000);
-            if (conn.getResponseCode() == 200) {
-                java.io.InputStream in = conn.getInputStream();
-                java.util.Scanner scanner = new java.util.Scanner(in).useDelimiter("\\A");
-                String json = scanner.hasNext() ? scanner.next() : "";
-                in.close();
-                org.json.JSONObject obj = new org.json.JSONObject(json);
-                String id = obj.getString("id");
-                candidates.add(id.replaceFirst("(\\w{8})(\\w{4})(\\w{4})(\\w{4})(\\w{12})", "$1-$2-$3-$4-$5"));
+            JSONObject root = new JSONObject(json(file));
+            JSONObject groups = root.optJSONObject("stats");
+            if (transfer && groups == null) {
+                s.ticks = first(root,"playTicks","playOneMinute","playTimeTicks");
+                s.hoursPlayed = first(root,"hoursPlayed");
+                s.deaths = first(root,"deaths");
+                s.mobsKilled = first(root,"mobsKilled","mobKills");
+                s.damageTaken = first(root,"damageTaken");
+                s.blocksMined = first(root,"blocksMined");
+                return s;
             }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        // 3. the offline UUID, derived from the name
-        candidates.add(java.util.UUID.nameUUIDFromBytes(
-                ("OfflinePlayer:" + playerName).getBytes(StandardCharsets.UTF_8)).toString());
-
-        // whichever candidate really has playerdata or stats files wins
-        for (String uuid : candidates) {
-            if (getPlayerDataFile(serverDir, uuid).exists() || getStatsFile(serverDir, uuid).exists()) {
-                return uuid;
+            JSONObject custom = groups == null ? root : groups.optJSONObject("minecraft:custom");
+            if (custom != null) {
+                s.ticks = first(custom,"minecraft:play_time","minecraft:play_one_minute","stat.playOneMinute","stat.playTime");
+                s.deaths = first(custom,"minecraft:deaths","stat.deaths");
+                s.mobsKilled = first(custom,"minecraft:mob_kills","stat.mobKills");
+                s.damageTaken = first(custom,"minecraft:damage_taken","stat.damageTaken");
+                if (s.ticks >= 0) s.hoursPlayed = s.ticks / 72000;
             }
-        }
-        return candidates.get(candidates.size() - 1);
-    }
-
-
-    public static java.io.File getLiveStatsFile(java.io.File serverDir, String uuid) {
-        String world = getWorldName(serverDir);
-        // the custom plugin folders come first, bukkit and the mod loaders
-        java.io.File pluginFile = new java.io.File(serverDir, "plugins/KodaTransfer/playerdata/stats/" + uuid + "_live.json");
-        if (pluginFile.exists()) return pluginFile;
-        java.io.File modFile = new java.io.File(serverDir, "koda_transfer/playerdata/stats/" + uuid + "_live.json");
-        if (modFile.exists()) return modFile;
-        
-        java.io.File f1 = new java.io.File(serverDir, world + "/players/stats/" + uuid + "_live.json");
-        if (f1.exists()) return f1;
-        java.io.File f2 = new java.io.File(serverDir, world + "/stats/" + uuid + "_live.json");
-        return f2;
-    }
-
-    public static PlayerStats getStats(File serverDir, String uuid) {
-        PlayerStats stats = new PlayerStats();
-        File normalFile = getStatsFile(serverDir, uuid);
-        File liveFile = getLiveStatsFile(serverDir, uuid);
-
-        // KodaTransfer rewrites its live file every 2s while the player is on,
-        // so it is never older than the vanilla stats file and gets preferred
-        // whenever it exists. comparing mtimes loses that race as soon as
-        // vanilla writes its stats between two plugin ticks.
-        File statsFile = normalFile;
-        boolean isLiveFormat = false;
-
-        if (liveFile.exists()) {
-            statsFile = liveFile;
-            isLiveFormat = true;
-        }
-
-        if (!statsFile.exists()) return stats;
-        try {
-            parseStatsInto(stats, statsFile, isLiveFormat);
-        } catch (Exception e) {
-            // the live file is rewritten every 2s, so reading it mid-write fails.
-            // fall back to the vanilla file instead of showing zeros.
-            if (isLiveFormat && normalFile.exists()) {
-                try { parseStatsInto(stats, normalFile, false); } catch (Exception ignored) {}
+            JSONObject mined = groups == null ? root : groups.optJSONObject("minecraft:mined");
+            if (mined != null) for (Iterator<String> it = mined.keys(); it.hasNext();) {
+                String key = it.next();
+                if (groups == null && !key.startsWith("stat.mineBlock.")) continue;
+                long amount = mined.optLong(key,-1);
+                if (amount >= 0) s.blocksMined = Math.max(0,s.blocksMined) + amount;
             }
-        }
-        return stats;
-    }
-
-    private static void parseStatsInto(PlayerStats stats, File file, boolean isLiveFormat) throws Exception {
-        byte[] bytes = new byte[(int) file.length()];
-        try (FileInputStream fis = new FileInputStream(file)) {
-            fis.read(bytes);
-        }
-        String jsonStr = new String(bytes, StandardCharsets.UTF_8);
-        JSONObject root = new JSONObject(jsonStr);
-
-        if (isLiveFormat) {
-            // the custom live format KodaTransfer writes every 2 seconds
-            if (root.has("hoursPlayed")) stats.hoursPlayed = root.getLong("hoursPlayed");
-            else if (root.has("playOneMinute")) stats.hoursPlayed = (root.getLong("playOneMinute") + 36000) / 72000; // play ticks, rounded to the hour
-            if (root.has("deaths")) stats.deaths = root.getLong("deaths");
-            if (root.has("mobsKilled")) stats.mobsKilled = root.getLong("mobsKilled");
-            if (root.has("damageTaken")) stats.damageTaken = root.getLong("damageTaken") / 10;
-            if (root.has("blocksMined")) stats.blocksMined = root.getLong("blocksMined");
-            return;
-        }
-
-        if (!root.has("stats")) return;
-        JSONObject statsObj = root.getJSONObject("stats");
-
-        if (statsObj.has("minecraft:custom")) {
-            JSONObject custom = statsObj.getJSONObject("minecraft:custom");
-            if (custom.has("minecraft:play_time")) {
-                stats.hoursPlayed = (custom.getLong("minecraft:play_time") + 36000) / 72000; // ticks to the nearest hour
+            // Vanilla omits counters whose value is zero. Only infer these from recognized files.
+            if (s.available()) {
+                s.deaths = Math.max(0,s.deaths);
+                s.mobsKilled = Math.max(0,s.mobsKilled);
+                s.damageTaken = Math.max(0,s.damageTaken);
+                s.blocksMined = Math.max(0,s.blocksMined);
             }
-            if (custom.has("minecraft:deaths")) {
-                stats.deaths = custom.getLong("minecraft:deaths");
-            }
-            if (custom.has("minecraft:mob_kills")) {
-                stats.mobsKilled = custom.getLong("minecraft:mob_kills");
-            }
-            if (custom.has("minecraft:damage_taken")) {
-                stats.damageTaken = custom.getLong("minecraft:damage_taken") / 10; // damage is stored in tenths of a heart
-            }
-        }
-
-        if (statsObj.has("minecraft:mined")) {
-            JSONObject mined = statsObj.getJSONObject("minecraft:mined");
-            long totalMined = 0;
-            java.util.Iterator<String> keys = mined.keys();
-            while (keys.hasNext()) {
-                String key = keys.next();
-                totalMined += mined.getLong(key);
-            }
-            stats.blocksMined = totalMined;
-        }
+        } catch (Exception ignored) { return new PlayerStats(); }
+        return s;
     }
 }

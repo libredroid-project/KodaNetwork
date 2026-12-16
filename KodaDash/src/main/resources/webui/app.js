@@ -1001,6 +1001,7 @@ function sendCommand(command) {
     try { localStorage.setItem('kodaDashHistory', JSON.stringify(state.history)); } catch (e) {}
     state.historyPos = state.history.length;
     api('/api/console/command', { method: 'POST', body: { command: cmd } })
+        .then(function (d) { if (d && d.output) appendLocalLine(d.output); })
         .catch(function (e) {
             appendLocalLine('! ' + e.message, 'log-error');
             showToast(e.message, 'err');
@@ -1055,11 +1056,40 @@ function loadPlaytime() {
             return '<div class="player-row">'
                 + '<div class="name">' + (index + 1) + '. ' + escapeHtml(p.name || '?') + '</div>'
                 + '<div class="spacer"></div>'
-                + '<div class="meta">' + formatPlaytime(p.seconds) + ' - ' + (p.sessions || 0) + ' sessions</div>'
+                + '<div class="meta">' + formatPlaytime(p.seconds) + (p.sessions == null ? '' : ' - ' + p.sessions + ' sessions') + '</div>'
                 + '</div>';
         }).join('');
     }).catch(function (e) {
         list.innerHTML = '<div class="empty-state">' + escapeHtml(e.message) + '</div>';
+    });
+}
+
+function renderJoinRequests(items, nativePlugin) {
+    var panel = $('join-requests');
+    panel.replaceChildren();
+    panel.classList.toggle('hidden', !items.length);
+    items.forEach(function (request) {
+        if (!/^[A-Za-z0-9_]{1,16}$/.test(request.name)) return;
+        var row = document.createElement('div');
+        row.className = 'card-title-row';
+        row.textContent = request.name + ' wants to join';
+        ['allow','reject'].forEach(function (action) {
+            var button = document.createElement('button');
+            button.className = 'btn btn-text btn-sm';
+            button.textContent = action === 'allow' ? 'Add to whitelist' : 'Dismiss';
+            button.onclick = function () {
+                button.disabled = true;
+                var path = nativePlugin ? '/api/console/command' : '/api/players/joinrequest';
+                var body = nativePlugin ? {command: 'kodadash joinrequests ' + action + ' ' + request.name}
+                    : {player: request.name, decision: action, at: request.at};
+                api(path,{method:'POST',body:body}).then(function () {
+                    row.remove(); panel.classList.toggle('hidden', !panel.childElementCount);
+                    setTimeout(loadPlayers, 900);
+                }).catch(function (e) { button.disabled = false; showToast(e.message,'err'); });
+            };
+            row.appendChild(button);
+        });
+        panel.appendChild(row);
     });
 }
 
@@ -1069,6 +1099,7 @@ function loadPlayers() {
     loadPlaytime();
     // returns the promise so callers can re-render once the list is fresh
     return api('/api/players').then(function (d) {
+        renderJoinRequests(d.joinRequests || [], !d.moddedRequests);
         state.players = d.players || [];
         var badge = $('player-count-badge');
         badge.textContent = state.players.length;
@@ -1288,7 +1319,8 @@ function openPlayerModal(index) {
         + infoRow('Play time', stats.playTimeHours != null ? stats.playTimeHours + ' h' : '--')
         + '</div>';
 
-    html += '<div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:8px">'
+    if (!state.capabilities || state.capabilities.inventory !== false)
+        html += '<div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:8px">'
         + '<h3 class="card-title" style="margin:0">Inventory</h3>'
         + '<span class="muted small" id="inv-hint">Drag an item onto another slot, or tap two slots to swap them</span>'
         + '</div><div class="inv-wrap" id="player-inventory">' + inventoryHtml(inventory) + '</div>';
@@ -1296,7 +1328,14 @@ function openPlayerModal(index) {
     $('player-modal-body').innerHTML = html;
     bindInventory(p.name);
 
-    $('player-modal-actions').innerHTML = playerActions(p).map(actionButton).join('');
+    var actions = playerActions(p);
+    if (state.capabilities && state.capabilities.inventory === false) {
+        actions = actions.filter(function (item) {
+            return item.action !== 'enderchest' && item.action !== 'wipe'
+                && !(item.action === 'advancements' && state.capabilities.legacyCommands);
+        });
+    }
+    $('player-modal-actions').innerHTML = actions.map(actionButton).join('');
     bindPlayerActions($('player-modal-actions'));
 
     openModal('player-overlay');
@@ -1579,18 +1618,37 @@ function createEntry(isFolder) {
     });
 }
 
-function uploadFile(file) {
-    if (!file) return;
-    if (file.size > 10 * 1024 * 1024) { showToast('File too large (max 10 MB)', 'err'); return; }
-    var reader = new FileReader();
-    reader.onload = function () {
-        var base64 = String(reader.result).split(',')[1] || '';
-        var full = state.currentPath ? state.currentPath + '/' + file.name : file.name;
-        api('/api/files/' + encodePath(full), { method: 'POST', body: { base64: base64 } })
-            .then(function () { showToast('Uploaded ' + file.name, 'ok'); loadFiles(state.currentPath); })
-            .catch(function (e) { showToast(e.message, 'err'); });
-    };
-    reader.readAsDataURL(file);
+function uploadBatch(files) {
+    var root = state.currentPath, status = $('upload-status');
+    if (!files.length || status.dataset.busy) return;
+    var paths = files.map(function (f) { return f.webkitRelativePath || f.name; });
+    if (paths.some(function (path, i) {
+        return files[i].size > 10 * 1024 * 1024 || path.split('/').some(function (p) {
+            return !p || p === '.' || p === '..' || /[\\\x00]/.test(p);
+        });
+    })) { showToast('Check file names and the 10 MB limit per file.', 'err'); return; }
+    var prompt = 'Upload ' + files.length + ' files to /' + root + '? Existing files with the same paths will be replaced.';
+    status.dataset.busy = '1';
+    confirmDialog('Upload files', prompt, false).then(async function (ok) {
+        if (!ok) return;
+        var failed = [];
+        for (var i = 0; i < files.length; i++) {
+            status.textContent = (i + 1) + ' / ' + files.length;
+            try {
+                var body = await new Promise(function (resolve, reject) {
+                    var reader = new FileReader();
+                    reader.onerror = reader.onabort = reject;
+                    reader.onload = function () { resolve(String(reader.result).split(',')[1] || ''); };
+                    reader.readAsDataURL(files[i]);
+                });
+                var full = root ? root + '/' + paths[i] : paths[i];
+                await api('/api/files/' + encodePath(full), { method: 'POST', body: { base64: body } });
+            } catch (e) { failed.push(paths[i]); }
+        }
+        status.textContent = (files.length - failed.length) + ' / ' + files.length;
+        showToast(failed.length ? 'Failed: ' + failed.slice(0, 3).join(', ') : 'Upload complete', failed.length ? 'err' : 'ok');
+        loadFiles(state.currentPath);
+    }).finally(function () { delete status.dataset.busy; });
 }
 
 /* ------------------------------------------------------------- file editor */
@@ -2235,11 +2293,20 @@ function init() {
         withSpinner(this, function () { return loadFiles(state.currentPath); });
     });
     $('upload-btn').addEventListener('click', function () { $('upload-input').click(); });
-    $('upload-input').addEventListener('change', function () {
-        var file = this.files && this.files[0];
-        this.value = '';
-        uploadFile(file);
+    $('folder-button').classList.toggle('hidden', !('webkitdirectory' in $('folder-input')));
+    $('folder-button').onclick = function () { $('folder-input').click(); };
+    ['upload-input', 'folder-input'].forEach(function (id) {
+        $(id).onchange = function () {
+            var files = Array.from(this.files || []);
+            this.value = '';
+            uploadBatch(files);
+        };
     });
+    $('metrics-range').onclick = function () {
+        state.metricRange = state.metricRange === 120 ? 30 : 120;
+        this.textContent = state.metricRange === 120 ? '2 h' : '30 min';
+        loadMetrics(true);
+    };
 
     /* editor */
     $('editor-save-btn').addEventListener('click', saveFile);
@@ -2571,9 +2638,13 @@ function renderTools() {
     initScheduleEditor();
     loadSchedule();
     loadBackupList();
-    loadEfficiency();
+    if (state.capabilities && state.capabilities.efficiency === false) {
+        $('eff-enabled').closest('.card').hidden = true;
+    } else loadEfficiency();
     loadMotd();
-    loadResourcePack();
+    if (state.capabilities && state.capabilities.mods) {
+        $('rp-url').closest('.card').hidden = true;
+    } else loadResourcePack();
 }
 
 /* ------------------------------------------------------------- automation */
@@ -2939,7 +3010,7 @@ function loadMetrics(force) {
     if (!force && state.metricsLoadedAt && now - state.metricsLoadedAt < 20000) return;
     state.metricsLoadedAt = now;
     api('/api/stats/history').then(function (d) {
-        var history = d.history || [];
+        var history = (d.history || []).slice(-Math.ceil((state.metricRange || 30) * 60 / (d.intervalSeconds || 10)));
         var tps = history.map(function (s) { return Number(s.tps) || 0; });
         var ram = history.map(function (s) { return Number(s.ramUsedMb) || 0; });
         var players = history.map(function (s) { return Number(s.players) || 0; });
@@ -2959,6 +3030,35 @@ function loadMetrics(force) {
                 ? (tps.length + ' samples, about ' + Math.max(1, minutes) + ' min')
                 : 'recording…';
         }
+        var graphs = ['chart-tps', 'chart-ram', 'chart-players'].map($);
+        var summary = note.textContent;
+        function inspect(index, active) {
+            if (!history.length) return;
+            var point = history[index];
+            $('metric-tps-now').textContent = tps[index].toFixed(1);
+            $('metric-ram-now').textContent = ram[index] + ' MB';
+            $('metric-players-now').textContent = String(players[index]);
+            note.textContent = active ? new Date(point.t || point.updatedAt).toLocaleTimeString() : summary;
+            graphs.forEach(function (svg) {
+                var old = svg.querySelector('line');
+                if (old) old.remove();
+                if (!active) return;
+                var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                var x = 300 * index / Math.max(1, history.length - 1);
+                line.setAttribute('x1', x); line.setAttribute('x2', x);
+                line.setAttribute('y2', 70); line.setAttribute('stroke', 'currentColor');
+                svg.appendChild(line);
+            });
+        }
+        graphs.forEach(function (svg) {
+            svg.style.touchAction = 'pan-y';
+            svg.onpointermove = svg.onpointerdown = function (event) {
+                var box = svg.getBoundingClientRect();
+                var fraction = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width));
+                inspect(Math.round(fraction * (history.length - 1)), true);
+            };
+            svg.onpointerleave = svg.onpointercancel = function () { inspect(history.length - 1, false); };
+        });
     }).catch(function () {});
 }
 

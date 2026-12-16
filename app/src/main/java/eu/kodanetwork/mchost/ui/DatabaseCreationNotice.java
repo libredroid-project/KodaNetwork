@@ -39,7 +39,7 @@ final class DatabaseCreationNotice {
 
     static void show(Activity activity) {
         boolean light = ThemeHelper.isLightMode(activity);
-        BottomSheetDialog dialog = new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog);
+        BottomSheetDialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
         dialog.setContentView(R.layout.sheet_database_disabled);
         View sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
         int surface = light ? 0xFFFFFFFF : 0xFF241C18;

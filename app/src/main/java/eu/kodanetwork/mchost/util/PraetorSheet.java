@@ -49,7 +49,7 @@ public final class PraetorSheet {
 
     /** inflates the warning layout as the sheet content and dresses the dialog window. */
     public static Shell create(Activity activity, int layoutRes) {
-        BottomSheetDialog sheet = new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog);
+        BottomSheetDialog sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
         View content = activity.getLayoutInflater().inflate(layoutRes, null);
         sheet.setContentView(content);
         sheet.setCancelable(true);

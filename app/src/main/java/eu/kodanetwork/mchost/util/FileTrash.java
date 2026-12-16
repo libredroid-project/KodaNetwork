@@ -19,6 +19,8 @@
 package eu.kodanetwork.mchost.util;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.io.FileWriter;
 import java.io.BufferedReader;
 import java.io.FileReader;
@@ -59,22 +61,26 @@ public final class FileTrash {
     public static File moveToTrash(File serverDir, File target) {
         if (serverDir == null || target == null || !target.exists()) return null;
         String rel = relative(serverDir, target);
-        if (rel == null || rel.isEmpty()) return null;
+        if (rel == null || rel.isEmpty() || rel.contains("\n") || rel.contains("\r") || !inside(serverDir, target)) return null;
 
         purgeOld(serverDir);
         File trash = trashDir(serverDir);
+        if (Files.isSymbolicLink(trash.toPath())) return null;
         if (!trash.mkdirs() && !trash.isDirectory()) return null;
 
         File entryDir = new File(trash, System.currentTimeMillis() + "-" + target.getName());
         if (!entryDir.mkdirs()) return null;
         File payload = new File(entryDir, PAYLOAD);
-        if (!target.renameTo(payload)) {
-            entryDir.delete();
-            return null;
-        }
         try (FileWriter w = new FileWriter(new File(entryDir, META))) {
             w.write(rel);
-        } catch (Exception ignored) {}
+        } catch (Exception failed) {
+            deleteRec(entryDir);
+            return null;
+        }
+        if (!target.renameTo(payload)) {
+            deleteRec(entryDir);
+            return null;
+        }
         entryDir.setLastModified(System.currentTimeMillis());
         return payload;
     }
@@ -83,9 +89,13 @@ public final class FileTrash {
     public static boolean restore(File serverDir, File payload) {
         if (serverDir == null || payload == null || !payload.exists()) return false;
         File entryDir = payload.getParentFile();
-        String rel = entryDir != null ? readMeta(entryDir) : null;
+        if (!PAYLOAD.equals(payload.getName()) || entryDir == null
+                || !trashDir(serverDir).equals(entryDir.getParentFile()) || linked(entryDir)
+                || Files.isSymbolicLink(payload.toPath())) return false;
+        String rel = readMeta(entryDir);
         if (rel == null || rel.isEmpty()) return false;
         File dest = new File(serverDir, rel);
+        if (!inside(serverDir, dest)) return false;
         File parent = dest.getParentFile();
         if (parent != null) parent.mkdirs();
         if (dest.exists()) {
@@ -101,12 +111,13 @@ public final class FileTrash {
     public static List<Entry> list(File serverDir) {
         List<Entry> out = new ArrayList<>();
         File trash = trashDir(serverDir);
-        File[] dirs = trash.listFiles(File::isDirectory);
+        if (Files.isSymbolicLink(trash.toPath())) return out;
+        File[] dirs = trash.listFiles(f -> !Files.isSymbolicLink(f.toPath()) && f.isDirectory());
         if (dirs == null) return out;
         for (File dir : dirs) {
             File payload = new File(dir, PAYLOAD);
             String rel = readMeta(dir);
-            if (!payload.exists() || rel == null || rel.isEmpty()) continue;
+            if (!payload.exists() || Files.isSymbolicLink(payload.toPath()) || rel == null || rel.isEmpty() || !inside(serverDir, new File(serverDir, rel))) continue;
             Entry e = new Entry();
             e.dir = dir;
             e.payload = payload;
@@ -114,7 +125,7 @@ public final class FileTrash {
             e.deletedAt = dir.lastModified();
             e.isDir = payload.isDirectory();
             e.size = sizeOf(payload);
-            e.name = payload.getName();
+            e.name = new File(rel).getName();
             out.add(e);
         }
         Collections.sort(out, (a, b) -> Long.compare(b.deletedAt, a.deletedAt));
@@ -122,7 +133,8 @@ public final class FileTrash {
     }
 
     public static boolean deleteEntry(Entry entry) {
-        if (entry == null || entry.dir == null) return false;
+        if (entry == null || entry.dir == null || entry.dir.getParentFile() == null
+                || !DIR.equals(entry.dir.getParentFile().getName()) || linked(entry.dir)) return false;
         deleteRec(entry.dir);
         return !entry.dir.exists();
     }
@@ -137,6 +149,7 @@ public final class FileTrash {
 
     public static void empty(File serverDir) {
         File trash = trashDir(serverDir);
+        if (Files.isSymbolicLink(trash.toPath())) return;
         File[] children = trash.listFiles();
         if (children == null) return;
         for (File child : children) deleteRec(child);
@@ -145,6 +158,7 @@ public final class FileTrash {
     /** drops everything that has been in the trash for more than a week. */
     public static void purgeOld(File serverDir) {
         File trash = trashDir(serverDir);
+        if (Files.isSymbolicLink(trash.toPath())) return;
         File[] children = trash.listFiles();
         if (children == null) return;
         long now = System.currentTimeMillis();
@@ -162,16 +176,17 @@ public final class FileTrash {
 
     private static String readMeta(File entryDir) {
         File meta = new File(entryDir, META);
-        if (!meta.isFile()) return null;
+        if (Files.isSymbolicLink(meta.toPath()) || !meta.isFile()) return null;
         try (BufferedReader br = new BufferedReader(new FileReader(meta))) {
             String line = br.readLine();
-            return line == null ? null : line.trim();
+            return line == null ? null : line;
         } catch (Exception e) {
             return null;
         }
     }
 
     private static long sizeOf(File f) {
+        if (Files.isSymbolicLink(f.toPath())) return 0;
         if (f.isFile()) return f.length();
         long total = 0;
         File[] children = f.listFiles();
@@ -180,18 +195,25 @@ public final class FileTrash {
     }
 
     private static void deleteRec(File file) {
-        File[] children = file.listFiles();
-        if (children != null) for (File child : children) deleteRec(child);
-        file.delete();
+        SafeInstall.remove(file);
+    }
+
+    private static boolean linked(File entry) {
+        return Files.isSymbolicLink(entry.toPath()) || Files.isSymbolicLink(entry.getParentFile().toPath());
+    }
+
+    private static boolean inside(File root, File target) {
+        Path base = root.toPath().toAbsolutePath().normalize();
+        Path path = target.toPath().toAbsolutePath();
+        if (!path.normalize().equals(path) || !path.startsWith(base) || path.equals(base)
+                || path.startsWith(base.resolve(DIR))) return false;
+        for (Path p = path; !p.equals(base); p = p.getParent())
+            if (Files.isSymbolicLink(p)) return false;
+        return !Files.isSymbolicLink(base);
     }
 
     private static String relative(File root, File target) {
-        if (root == null || target == null) return null;
-        String rootPath = root.getAbsolutePath();
-        String targetPath = target.getAbsolutePath();
-        if (!targetPath.startsWith(rootPath)) return null;
-        String rel = targetPath.substring(rootPath.length());
-        while (rel.startsWith("/")) rel = rel.substring(1);
-        return rel;
+        if (!inside(root, target)) return null;
+        return root.toPath().toAbsolutePath().normalize().relativize(target.toPath().toAbsolutePath()).toString();
     }
 }

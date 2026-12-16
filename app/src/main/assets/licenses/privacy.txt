@@ -1,6 +1,6 @@
 Privacy Policy
 
-Last Updated: November 2026
+Last Updated: December 2026
 
 1. Introduction & Data Controller
 
@@ -8,7 +8,7 @@ Welcome to KodaHosting. We respect your privacy and are committed to protecting 
 
 The Data Controller responsible for your personal information is:
 Karol Brzostowski
-Deutschland Fixberg 17, 33106 Paderborn-Wewer
+Fixberg 17, 33106 Paderborn-Wewer, Germany
 Email: support@kodaserv.eu
 
 Note on Legal Capacity: The developer of KodaHosting is a minor under German law (§ 106 BGB, beschränkte Geschäftsfähigkeit). Legal responsibility for the operation of this service, including data protection matters, is jointly held by the legal guardians. Correspondence regarding data protection, including requests under the GDPR, can be addressed to the email above. The legal guardians can be reached via the same address.
@@ -19,21 +19,25 @@ KodaHosting processes certain data to function correctly:
 
 - Account Information: When you register or log in, we securely process your email address and authentication details to manage your personal KodaHosting account. Authentication is handled securely by our partner, Supabase. We do not process your password directly. Supabase handles password storage and verification using industry-standard hashing algorithms.
 
-- Web Dashboard & Remote Control: When using the Web Dashboard, we process your authentication tokens and proxy server commands securely via our API to allow remote management of your Android-hosted servers. This includes server start, stop, restart, hibernate, wipe, and delete commands, as well as property changes (RAM, MOTD, gamemode, difficulty, max players, PvP, whitelist) and console commands.
+- Web dashboard and remote control. We process account and device identifiers, server settings, status and commands to operate your server remotely. Actions can include start, stop, restart, hibernation, editing, wiping and deletion. When KodaDash is enabled and synchronised, the app sends its public tunnel port and dashboard access token to Supabase so your account can open the dashboard. Treat sign-in links containing a token as passwords.
 
-- Local Data: Your Minecraft server files, worlds, plugins, and configurations are stored purely locally on your device. We never access, transmit, or store this data on our servers. The developer cannot access, view, or recover your server files under any circumstances.
+- KodaDash and KodaMCP. KodaDash runs on the server device. The dashboard and the optional Model Context Protocol (MCP) endpoint share a connection through the proxy. The MCP client authenticates with a separate token. The app does not include that token in the server record update. A client you authorise can read information such as player names and identifiers, playtime, logs, chat, IP addresses, device and server details, file contents and backup or schedule information. Depending on permissions it can also issue commands, change settings, edit files or install software. Even read-only access can disclose personal data or credentials contained in logs or files.
+
+- Your chosen MCP client may forward requests and results to its operator, AI providers or other services, including outside the EEA. Check their retention, training and transfer terms before connecting. Inform affected players and ensure you have permission to share their data. You can restrict access, regenerate the token or disable MCP in KodaDash. Revocation prevents future access with the old token. Copies already held by recipients must be managed with them.
+
+- Server storage. Worlds, plugins, mods and configurations are stored on your device by default. Remote management, file transfers, support, AI features and any integrations you enable can transmit selected contents. Keep your own backups.
 
 - Biometric Data: If you enable Biometric Security in the app settings, your device's fingerprint or face scan is used. This data never leaves your device and is processed securely by Android's local biometric system. We have no access to biometric data and cannot store or transmit it.
 
-- Device Information: We check your device architecture (e.g., ARM64) and Android version locally to download the correct Java runtime environments and binary files. This information is not transmitted to us.
+- Device details. The app checks architecture and Android version to select compatible software. The dashboard can also display device model, operating system, CPU, memory, storage, battery and network information to authorised users and clients.
 
-- IP Privacy: Your personal home IP address is never leaked. All multiplayer traffic is routed through our central VPS infrastructure. Players connecting to your server will only ever see the IP address of our secure proxy. We do not log player IP addresses beyond what is technically necessary for the operation of the proxy tunnel.
+- Network connections. Our proxy forwards player and dashboard connections to your server. It processes network addresses, ports and connection data to route traffic and protect the service. Server logs, third-party extensions or direct connections can reveal addresses.
 
-- AI Server Builder: If you use the AI Server Builder, your text prompts are sent to the Google Gemini API for processing to generate server configurations. Do not submit sensitive personal information in these prompts. Data transferred outside the European Economic Area (EEA) to Google LLC is safeguarded under the EU-U.S. Data Privacy Framework (DPF) and Standard Contractual Clauses. We do not store your prompts or the generated configurations on our servers.
+- AI Server Builder. When you use this feature the app sends your instructions to Google Gemini. If you request plugin configuration, existing configuration file contents can be included. Review files for personal data and secrets first.
 
-- AI Crash Analysis ("Ask AI", opt-in): If you explicitly consent and tap "Ask AI" after a crash, the last portion of your app log (up to approximately 1,000 lines), basic device information (model, RAM, Android version), and the affected server's configuration are transmitted to OpenRouter, a U.S.-based AI gateway, for analysis. OpenRouter routes the request through third-party AI models, which may include models by NVIDIA (Nemotron), MiniMax, Dots Studio, inclusionAI (Ling), and Google (Gemma). The feature is limited to 10 requests per day, requires explicit consent before every first use, and can be revoked at any time in the app settings. Do not use this feature if your logs may contain sensitive personal information. Transfers to the U.S. are safeguarded under the EU-U.S. Data Privacy Framework (DPF) and Standard Contractual Clauses where applicable to the respective model provider.
+- AI assistance and crash analysis. With your consent, the app can send your question, relevant log excerpts, device details and server configuration through our Supabase function to OpenRouter and the selected AI model provider. Logs can contain player names, IP addresses, chat and credentials. Review the data before submitting. You can withdraw consent in settings. See the AI notice for examples of providers.
 
-- Support Tickets: If you contact us through the in-app support ticket system, the developer console, or request a password reset or verification code, we process your email address and your message, including diagnostic information attached to the ticket (device model, app version, memory, network type, and the names and status of your hosted servers). Emails are delivered via Resend, a third-party email delivery service.
+- Support Tickets: If you contact us through the in-app support ticket system, the developer console, or request a password reset or verification code, we process your email address and your message, including diagnostic information attached to the ticket (device model, app version, memory, network type, and the names and status of your hosted servers). Emails are delivered via Resend, a third-party email delivery service. Files attached to support requests are uploaded to storage. Anyone who obtains a public attachment link can view its contents. Remove secrets and personal information before uploading.
 
 - Moderation, Bans and Appeals: If we restrict or ban a device or account, we process the app/device identifier (app UUID and hardware ID), the reason, the time, the appeal messages you send and the decision. This data is used to enforce our terms, prevent abuse and handle appeals. The legal basis is Art. 6(1)(f) GDPR (security and abuse prevention). A rejected appeal starts a 7-day waiting period before another appeal can be opened. For severe abuse we can close ticket creation for an account completely; crisis support remains reachable in that case.
 
@@ -47,7 +51,7 @@ KodaHosting processes certain data to function correctly:
 
 We process your personal data on the following legal bases:
 
-- Article 6(1)(b) GDPR: For the performance of a contract (account creation, server hosting).
+- Article 6(1)(b) GDPR applies where processing is needed to provide your account, hosting or the remote management you request.
 - Article 6(1)(f) GDPR: Legitimate interests in operating and securing the Service, preventing abuse, maintaining infrastructure, and producing aggregated, non-account-linked extension download statistics for developers.
 - Article 6(1)(a) GDPR: Your consent, where applicable (e.g., biometric authentication, AI Server Builder prompts).
 
@@ -58,26 +62,28 @@ You may withdraw consent at any time without affecting the lawfulness of process
 The App utilizes certain third-party services that may collect information used to identify you or provide core functionalities:
 
 - Google Play Services: For app distribution and in-app updates. Crash and diagnostic data may be processed by Google via Google Play's standard developer diagnostics (Android Vitals). We do not integrate any third-party analytics, advertising, or tracking SDKs; the extension download statistics described above are generated by our own API.
-- Supabase: For authentication and real-time database functionality (server management state). Supabase stores your email address and authentication token in encrypted form.
-- OpenRouter: For the optional, consent-based AI crash analysis described in Section 2. OpenRouter is the processor that forwards requests to third-party AI model providers (see Section 2 for the list of possible providers).
+- Supabase provides authentication, database, storage and server functions, including server records, support attachments and the AI proxy.
+- Google Gemini and OpenRouter, including the selected model providers, process the optional AI requests described above.
 - Resend: For delivering transactional emails (verification codes, password resets, support correspondence) to your email address.
 - Modrinth and CurseForge APIs: To search for and download plugins, mods and modpacks. The search term, the selected Minecraft version and server type, and your IP address are sent to the selected provider. CurseForge requests use an app-level API key; no account data or device identifier is sent. Modrinth privacy: https://modrinth.com/legal/privacy. CurseForge/Overwolf privacy: https://legal.overwolf.com/docs/overwolf/platform/platform-privacy-policy/.
 - PaperMC and SpigotMC: To download server software and version metadata.
 - GitHub Releases: Used to download essential server binaries like Java and secure tunnel clients.
-- Bore / FRP (Fast Reverse Proxy): Used exclusively to create the secure network tunnels between your device and our VPS infrastructure.
+- Our proxy infrastructure uses FRP or Bore to route connections between clients and the server device.
 - Ko-fi: Used for voluntary financial support of the developer. Ko-fi is an external service; visiting their site or making a donation is subject to their terms and privacy policy. Donations are voluntary gifts and do not unlock any features.
 
-Where a provider processes data on our behalf (for example Supabase for storage and authentication, or the AI providers for crash analysis), it acts as our processor under Art. 28 GDPR and is bound by a data processing agreement. Where a provider decides on its own about the processing (for example when a payment or donation page is opened), it is a separate controller for that part and its own privacy policy applies. We recommend reviewing their respective privacy policies.
+Where service providers act on our instructions, the data processing requirements of Article 28 GDPR apply. Providers that determine their own purposes, including external donation services and independently chosen MCP services, have their own privacy policies.
 
 5. Data Security
 
-We value your trust in using our App. Since the core functionality is local server hosting, your personal server data remains entirely on your device. Any data transmitted to APIs (like plugin search queries) is sent over secure, encrypted connections (HTTPS).
+Use HTTPS for remote access. The direct HTTP address with a public port does not encrypt traffic between the client and the proxy. Anyone able to intercept that traffic could read credentials and server data. Avoid sending tokens over HTTP. Keep access links, copied client configurations and screenshots private. Rotate exposed credentials immediately.
 
 However, no method of transmission over the Internet or method of electronic storage is 100% secure. While we strive to use commercially acceptable means to protect your personal data, we cannot guarantee absolute security. The Service is a hobby project maintained by a single developer and does not provide the security guarantees of a commercial enterprise-grade service.
 
 6. Data Retention
 
-We retain your account information (email address and authentication data) for as long as your account is active. Server management metadata (server names, configurations, status) is stored in the Supabase database. When you delete a server or your account, the active entry is marked as deleted and removed from public listings; the server record itself is kept as a contract record for the statutory retention period described below. Your server files, worlds and plugins always stay on your device and are never uploaded to us.
+We retain your account information (email address and authentication data) for as long as your account is active. Server management metadata (server names, configurations, status) is stored in the Supabase database. When you delete a server or your account, the active entry is marked as deleted and removed from public listings; the server record itself is kept as a contract record for the statutory retention period described below.
+
+Server files and local access settings remain until you remove them or the server data. The optional local MCP audit records the time, tool and outcome. The plugin may additionally record the remote address, duration, error and filtered arguments. Each implementation rotates the log at approximately 2 MiB and retains one previous file until it is replaced or deleted. Disabling logging does not erase existing logs. Data copied to external clients is subject to their own retention practices.
 
 Upon account deletion, your profile data (email address, Minecraft link, nickname, two-factor data and device tokens) is removed from our systems within 30 days, except where we are legally required to retain it or where it is stored in backups that are deleted on the normal backup cycle. Server records are retained for the contract retention period, and support tickets (including ban appeals) are retained as security and abuse records in anonymized form.
 
@@ -107,7 +113,7 @@ You can also use the account screen in the app: "Request my data" creates a data
 
 8. Children's Privacy
 
-The App is intended for general use. Under Article 8 of the GDPR as implemented in Germany, users under the age of 16 require the consent of their legal guardian to create an account and use services that process personal data.
+Our terms require permission from a parent or guardian for users under 16. Where processing relies on consent for online services offered directly to children in Germany, Article 8 GDPR requires parental consent or authorisation below age 16.
 
 If you are under 16, please ask your legal guardian to review this Privacy Policy and to consent to your use of KodaHosting on your behalf before you create an account.
 
@@ -120,7 +126,7 @@ Your personal data may be transferred to and processed in countries outside the 
 - United States: For services like Supabase, OpenRouter (AI crash analysis), Google, GitHub, and Ko-fi.
 - Other countries: As required by the third-party services listed in Section 4.
 
-Such transfers are made only to recipients that provide an adequate level of protection as required by the GDPR, through Standard Contractual Clauses (SCCs), the EU-U.S. Data Privacy Framework (DPF), or other lawful transfer mechanisms.
+The applicable transfer mechanism depends on the recipient and destination. Mechanisms may include an adequacy decision (for participating US recipients, the EU-US Data Privacy Framework) or standard contractual clauses and any necessary supplementary measures. Contact support@kodaserv.eu for information about the mechanism for a particular recipient and copies of applicable safeguards.
 
 10. Changes to This Privacy Policy
 

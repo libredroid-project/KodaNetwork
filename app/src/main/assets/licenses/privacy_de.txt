@@ -1,6 +1,6 @@
 Datenschutzerklärung
 
-Letzte Aktualisierung: November 2026
+Letzte Aktualisierung: Dezember 2026
 
 1. Einleitung und Verantwortlicher
 
@@ -19,21 +19,25 @@ KodaHosting verarbeitet bestimmte Daten, um korrekt zu funktionieren:
 
 - Kontoinformationen: Wenn du dich registrierst oder anmeldest, verarbeiten wir sicher deine E-Mail-Adresse und Authentifizierungsdaten, um dein persönliches KodaHosting-Konto zu verwalten. Die Authentifizierung erfolgt sicher über unseren Partner Supabase. Wir verarbeiten dein Passwort nicht direkt. Supabase speichert Passwörter und prüft sie mit branchenüblichen Hash-Verfahren.
 
-- Web-Dashboard und Fernsteuerung: Bei Nutzung des Web-Dashboards verarbeiten wir deine Authentifizierungs-Tokens und Proxy-Server-Befehle sicher über unsere API, um die Fernverwaltung deiner auf Android gehosteten Server zu ermöglichen. Dies umfasst Start, Stopp, Neustart, Hibernate, Wipe und Löschung von Servern sowie Eigenschaftsänderungen (RAM, MOTD, Spielmodus, Schwierigkeit, maximale Spieler, PvP, Whitelist) und Konsolenbefehle.
+- Web-Dashboard und Fernsteuerung. Zur Fernverwaltung verarbeiten wir Konto- und Gerätekennungen, Servereinstellungen, Status und Befehle. Dazu zählen Start, Stopp, Neustart, Ruhezustand, Bearbeitung, Zurücksetzen und Löschen. Bei aktiviertem und synchronisiertem KodaDash übermittelt die App den öffentlichen Tunnelport und das Dashboard-Zugriffstoken an Supabase, damit du das Dashboard über dein Konto öffnen kannst. Behandle Anmeldelinks mit Token wie Passwörter.
 
-- Lokale Daten: Deine Minecraft-Serverdateien, Welten, Plugins und Konfigurationen werden ausschließlich lokal auf deinem Gerät gespeichert. Wir greifen niemals auf diese Daten zu, übertragen sie nicht auf unsere Server und speichern sie dort nicht. Der Entwickler kann unter keinen Umständen auf deine Serverdateien zugreifen, sie einsehen oder wiederherstellen.
+- KodaDash und KodaMCP. KodaDash läuft auf dem Servergerät. Dashboard und der optionale Zugang über das Model Context Protocol (MCP) nutzen dieselbe Verbindung über den Proxy. Dein MCP-Client meldet sich mit einem eigenen Token an. Die App übermittelt dieses Token bei der Aktualisierung des Serverdatensatzes nicht. Ein zugelassener Client kann unter anderem Spielernamen und Kennungen, Spielzeiten, Protokolle, Chat, IP-Adressen, Geräte- und Serverdaten, Dateiinhalte sowie Angaben zu Sicherungen und Zeitplänen lesen. Je nach Berechtigung kann er auch Befehle ausführen, Einstellungen ändern, Dateien bearbeiten oder Software installieren. Schon beim Lesen können personenbezogene Daten oder Zugangsdaten aus Dateien und Protokollen sichtbar werden.
+
+- Dein MCP-Client kann Anfragen und Ergebnisse an seinen Betreiber, KI-Anbieter oder weitere Dienste auch außerhalb des EWR weitergeben. Prüfe vorab deren Regeln zu Speicherung, Training und Datenübermittlung. Informiere betroffene Spieler und kläre, ob du ihre Daten weitergeben darfst. Du kannst Zugriffe einschränken, das Token erneuern oder MCP in KodaDash deaktivieren. Ein widerrufenes Token erlaubt keine weiteren Zugriffe. Um bereits übermittelte Kopien zu löschen, wende dich an die jeweiligen Empfänger.
+
+- Serverdaten. Welten, Plugins, Mods und Konfigurationen liegen standardmäßig auf deinem Gerät. Fernverwaltung, Dateiübertragungen, Support, KI und aktivierte Integrationen können ausgewählte Inhalte übertragen. Erstelle eigene Sicherungen.
 
 - Biometrische Daten: Wenn du die biometrische Sicherheit in den App-Einstellungen aktivierst, wird der Fingerabdruck- oder Gesichtsscan deines Geräts verwendet. Diese Daten verlassen dein Gerät niemals und werden sicher vom lokalen Biometrie-System von Android verarbeitet. Wir haben keinen Zugriff auf biometrische Daten und können sie weder speichern noch übertragen.
 
-- Geräteinformationen: Wir prüfen deine Gerätearchitektur (z.B. ARM64) und Android-Version lokal, um die richtigen Java-Laufzeitumgebungen und Binärdateien herunterzuladen. Diese Informationen werden nicht an uns übertragen.
+- Gerätedaten. Die App prüft Architektur und Android-Version zur Auswahl kompatibler Software. Das Dashboard kann berechtigten Nutzern und Clients auch Gerätemodell, Betriebssystem, CPU, Speicher, Akku- und Netzwerkinformationen anzeigen.
 
-- IP-Privatsphäre: Deine private IP-Adresse zu Hause wird niemals offengelegt. Der gesamte Multiplayer-Verkehr läuft über unsere zentrale VPS-Infrastruktur. Spieler, die sich mit deinem Server verbinden, sehen ausschließlich die IP-Adresse unseres sicheren Proxys. Wir protokollieren Spieler-IP-Adressen nicht über das technisch Notwendige für den Betrieb des Proxy-Tunnels hinaus.
+- Netzwerkverbindungen. Unser Proxy leitet Spiel- und Dashboard-Verbindungen an deinen Server weiter. Für die Weiterleitung und den Schutz des Dienstes verarbeitet er Netzwerkadressen, Ports und Verbindungsdaten. Serverprotokolle, Erweiterungen oder direkte Verbindungen können Adressen sichtbar machen.
 
-- KI-Server-Builder: Wenn du den KI-Server-Builder verwendest, werden deine Text-Eingaben zur Erzeugung von Serverkonfigurationen an die Google-Gemini-API gesendet. Übermittele in diesen Eingaben keine sensiblen personenbezogenen Daten. Übermittlungen außerhalb des Europäischen Wirtschaftsraums (EWR) an Google LLC sind über das EU-U.S. Data Privacy Framework (DPF) und Standardvertragsklauseln abgesichert. Wir speichern deine Eingaben oder die erzeugten Konfigurationen nicht auf unseren Servern.
+- KI-Server-Builder. Bei Nutzung dieser Funktion sendet die App deine Anweisungen an Google Gemini. Bei der Einrichtung von Plugins können Inhalte vorhandener Konfigurationsdateien mitgesendet werden. Prüfe diese vorher auf personenbezogene Daten und Zugangsdaten.
 
-- KI-Crash-Analyse („KI fragen", Opt-in): Wenn du ausdrücklich zustimmst und nach einem Absturz auf „KI fragen" tippst, werden der letzte Teil deiner App-Logdatei (bis zu etwa 1.000 Zeilen), grundlegende Geräteinformationen (Modell, RAM, Android-Version) sowie die Konfiguration des betroffenen Servers zur Analyse an OpenRouter übermittelt, ein in den USA ansässiger KI-Gateway. OpenRouter leitet die Anfrage über Drittanbieter-KI-Modelle weiter, wozu Modelle von NVIDIA (Nemotron), MiniMax, Dots Studio, inclusionAI (Ling) und Google (Gemma) gehören können. Die Funktion ist auf 10 Anfragen pro Tag begrenzt, setzt vor der ersten Nutzung eine ausdrückliche Einwilligung voraus und kann jederzeit in den App-Einstellungen widerrufen werden. Nutze diese Funktion nicht, wenn deine Logs sensible personenbezogene Daten enthalten können. Übermittlungen in die USA sind über das EU-U.S. Data Privacy Framework (DPF) und Standardvertragsklauseln abgesichert, soweit diese für den jeweiligen Modellanbieter gelten.
+- KI-Hilfe und Absturzanalyse. Mit deiner Einwilligung kann die App deine Frage, relevante Protokollauszüge, Gerätedaten und Serverkonfiguration über unsere Supabase-Funktion an OpenRouter und den ausgewählten KI-Modellanbieter senden. Protokolle können Spielernamen, IP-Adressen, Chat und Zugangsdaten enthalten. Prüfe die Daten vor dem Absenden. Die Einwilligung kannst du in den Einstellungen widerrufen. Beispiele möglicher Anbieter findest du im KI-Hinweis.
 
-- Support-Tickets: Wenn du uns über das In-App-Support-Ticket-System, die Entwicklerkonsole oder einen Passwort-Reset bzw. einen Verifizierungscode kontaktierst, verarbeiten wir deine E-Mail-Adresse und deine Nachricht einschließlich der dem Ticket beigefügten Diagnoseinformationen (Gerätemodell, App-Version, Arbeitsspeicher, Netzwerktyp sowie Namen und Status deiner gehosteten Server). E-Mails werden über Resend, einen E-Mail-Zustelldienst von Drittanbietern, zugestellt.
+- Support-Tickets: Wenn du uns über das In-App-Support-Ticket-System, die Entwicklerkonsole oder einen Passwort-Reset bzw. einen Verifizierungscode kontaktierst, verarbeiten wir deine E-Mail-Adresse und deine Nachricht einschließlich der dem Ticket beigefügten Diagnoseinformationen (Gerätemodell, App-Version, Arbeitsspeicher, Netzwerktyp sowie Namen und Status deiner gehosteten Server). E-Mails werden über Resend, einen E-Mail-Zustelldienst von Drittanbietern, zugestellt. Angehängte Dateien werden in den Speicher des Supportsystems hochgeladen. Wer einen öffentlichen Anhangslink hat, kann den Inhalt abrufen. Entferne vor dem Hochladen Zugangsdaten und personenbezogene Informationen.
 
 - Moderation, Sperren und Einsprüche: Wenn wir ein Gerät oder Konto einschränken oder sperren, verarbeiten wir die App-/Geräte-Kennung (App-UUID und Hardware-ID), den Grund, den Zeitpunkt, deine Einspruchsnachrichten und die Entscheidung. Diese Daten dienen der Durchsetzung unserer Nutzungsbedingungen, der Missbrauchsverhinderung und der Bearbeitung von Einsprüchen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Sicherheit und Missbrauchsverhinderung). Nach einem abgelehnten Einspruch gilt eine Wartezeit von 7 Tagen, bevor ein neuer Einspruch geöffnet werden kann. Bei schwerem Missbrauch können wir die Ticketerstellung für ein Konto vollständig schließen; die Krisenunterstützung bleibt in diesem Fall erreichbar.
 
@@ -47,7 +51,7 @@ KodaHosting verarbeitet bestimmte Daten, um korrekt zu funktionieren:
 
 Wir verarbeiten deine personenbezogenen Daten auf folgenden Rechtsgrundlagen:
 
-- Art. 6 Abs. 1 lit. b DSGVO: Für die Vertragserfüllung (Kontoerstellung, Server-Hosting).
+- Art. 6 Abs. 1 lit. b DSGVO gilt, soweit die Verarbeitung zur Bereitstellung des Kontos, des Hostings oder der von dir angeforderten Fernverwaltung erforderlich ist.
 - Art. 6 Abs. 1 lit. f DSGVO: Berechtigte Interessen am Betrieb und der Sicherung des Dienstes, der Missbrauchsverhinderung, der Aufrechterhaltung der Infrastruktur sowie an aggregierten, nicht kontobezogenen Erweiterungs-Downloadstatistiken für Entwickler.
 - Art. 6 Abs. 1 lit. a DSGVO: Deine Einwilligung, soweit einschlägig (z.B. biometrische Authentifizierung, Eingaben im KI-Server-Builder, KI-Crash-Analyse).
 
@@ -58,27 +62,29 @@ Du kannst eine Einwilligung jederzeit widerrufen, ohne dass die Rechtmäßigkeit
 Die App nutzt bestimmte Drittanbieter-Dienste, die Informationen erfassen können, die zur Identifizierung genutzt werden oder Kernfunktionen bereitstellen:
 
 - Google Play Services: Für App-Vertrieb und In-App-Updates. Absturz- und Diagnosedaten können von Google über die Standard-Entwicklerdiagnose von Google Play (Android Vitals) verarbeitet werden. Wir binden keine Analyse-, Werbe- oder Tracking-SDKs von Drittanbietern ein; die oben beschriebene Erweiterungs-Downloadstatistik wird von unserer eigenen API erzeugt.
-- Supabase: Für Authentifizierung und Echtzeit-Datenbankfunktionalität (Serververwaltungsstatus). Supabase speichert deine E-Mail-Adresse und dein Authentifizierungs-Token in verschlüsselter Form.
-- OpenRouter: Für die optionale, einwilligungsbasierte KI-Crash-Analyse aus Abschnitt 2. OpenRouter ist der Auftragsverarbeiter, der Anfragen an Drittanbieter-KI-Modelle weiterleitet (siehe Abschnitt 2 für die Liste möglicher Anbieter).
+- Supabase stellt Anmeldung, Datenbank, Speicher und Serverfunktionen bereit. Dazu gehören Serverdatensätze, Support-Anhänge und die Weiterleitung von KI-Anfragen.
+- Google Gemini und OpenRouter einschließlich der ausgewählten Modellanbieter verarbeiten die oben beschriebenen optionalen KI-Anfragen.
 - Resend: Für die Zustellung transaktionaler E-Mails (Verifizierungscodes, Passwort-Resets, Support-Korrespondenz) an deine E-Mail-Adresse.
 - Modrinth- und CurseForge-API: Zum Suchen und Herunterladen von Plugins, Mods und Modpacks. Suchbegriff, gewählte Minecraft-Version, Servertyp und deine IP-Adresse werden an den gewählten Anbieter gesendet. CurseForge-Anfragen nutzen einen App-API-Schlüssel; es werden keine Kontodaten oder Geräte-ID gesendet. Datenschutz Modrinth: https://modrinth.com/legal/privacy. Datenschutz CurseForge/Overwolf: https://legal.overwolf.com/docs/overwolf/platform/platform-privacy-policy/.
 - PaperMC und SpigotMC: Zum Herunterladen von Serversoftware und Versions-Metadaten.
 - GitHub Releases: Zum Herunterladen essentieller Server-Binärdateien wie Java und sicheren Tunnel-Clients.
-- Bore / FRP (Fast Reverse Proxy): Ausschließlich zum Aufbau der sicheren Netzwerktunnel zwischen deinem Gerät und unserer VPS-Infrastruktur.
+- Unsere Proxy-Infrastruktur nutzt FRP oder Bore zur Weiterleitung zwischen Clients und Servergerät.
 - Ko-fi: Für freiwillige finanzielle Unterstützung des Entwicklers. Ko-fi ist ein externer Dienst; der Besuch ihrer Website oder eine Spende unterliegt deren Bedingungen und Datenschutzerklärung. Spenden sind freiwillige Geschenke und schalten keine Funktionen frei.
 
-Jeder Drittanbieter-Dienst ist eigener Verantwortlicher für die von ihm verarbeiteten Daten. Wir empfehlen, die jeweiligen Datenschutzerklärungen zu lesen.
-Soweit ein Anbieter Daten in unserem Auftrag verarbeitet (zum Beispiel Supabase fuer Speicherung und Anmeldung oder die KI-Anbieter fuer die Crash-Analyse), handelt er als unser Auftragsverarbeiter nach Art. 28 DSGVO und ist vertraglich gebunden. Entscheidet ein Anbieter selbst ueber die Verarbeitung (etwa wenn eine Zahlungs- oder Spendenseite geoeffnet wird), ist er fuer diesen Teil eigener Verantwortlicher und es gilt seine eigene Datenschutzerklaerung.
+
+Soweit Anbieter Daten nach unseren Weisungen verarbeiten, gelten die Anforderungen an die Auftragsverarbeitung nach Art. 28 DSGVO. Bestimmen sie ihre Zwecke selbst, etwa bei externen Spendendiensten und eigenständig gewählten MCP-Diensten, gelten ihre eigenen Datenschutzerklärungen.
 
 5. Datensicherheit
 
-Wir wissen dein Vertrauen bei der Nutzung unserer App zu schätzen. Da die Kernfunktion lokale Server-Hosts sind, bleiben deine persönlichen Serverdaten vollständig auf deinem Gerät. An APIs übertragene Daten (z.B. Plugin-Suchanfragen) werden über sichere, verschlüsselte Verbindungen (HTTPS) gesendet.
+Nutze für Fernzugriffe HTTPS. Die direkte HTTP-Adresse mit öffentlichem Port verschlüsselt die Verbindung zwischen Client und Proxy nicht. Wer den Datenverkehr abfangen kann, könnte Zugangsdaten und Serverinhalte mitlesen. Übertrage keine Tokens per HTTP. Halte Zugriffslinks, kopierte Clientkonfigurationen und Screenshots privat. Erneuere offengelegte Zugangsdaten sofort.
 
 Keine Übertragung über das Internet und keine elektronische Speicherung ist jedoch zu 100 % sicher. Obwohl wir uns um kommerziell übliche Schutzmaßnahmen bemühen, können wir absolute Sicherheit nicht garantieren. Der Dienst ist ein Hobbyprojekt eines einzelnen Entwicklers und bietet nicht die Sicherheitsgarantien eines kommerziellen Unternehmensdienstes.
 
 6. Speicherdauer
 
-Wir speichern deine Kontoinformationen (E-Mail-Adresse und Authentifizierungsdaten), solange dein Konto aktiv ist. Serververwaltungs-Metadaten (Servernamen, Konfigurationen, Status) werden in der Supabase-Datenbank gespeichert. Wenn du einen Server oder dein Konto löschst, wird der aktive Eintrag als gelöscht markiert und aus öffentlichen Listen entfernt; der Serverdatensatz selbst bleibt als Vertragsunterlage für die unten genannte gesetzliche Aufbewahrungsfrist erhalten. Deine Serverdateien, Welten und Plugins bleiben immer auf deinem Gerät und werden niemals zu uns hochgeladen.
+Wir speichern deine Kontoinformationen (E-Mail-Adresse und Authentifizierungsdaten), solange dein Konto aktiv ist. Serververwaltungs-Metadaten (Servernamen, Konfigurationen, Status) werden in der Supabase-Datenbank gespeichert. Wenn du einen Server oder dein Konto löschst, wird der aktive Eintrag als gelöscht markiert und aus öffentlichen Listen entfernt; der Serverdatensatz selbst bleibt als Vertragsunterlage für die unten genannte gesetzliche Aufbewahrungsfrist erhalten.
+
+Serverdateien und lokale Zugriffseinstellungen bleiben gespeichert, bis du sie oder die Serverdaten entfernst. Das optionale lokale MCP-Protokoll erfasst Zeitpunkt, Werkzeug und Ergebnis. Das Plugin kann zusätzlich Gegenstelle, Dauer, Fehler und gefilterte Argumente erfassen. Beide Varianten wechseln bei etwa 2 MiB die Protokolldatei und behalten eine vorherige Datei bis zum nächsten Wechsel oder zur Löschung. Das Abschalten der Protokollierung löscht bestehende Dateien nicht. Für Kopien bei externen Clients gelten deren Speicherfristen.
 
 Nach der Kontolöschung werden deine Profildaten (E-Mail-Adresse, Minecraft-Verknüpfung, Nickname, Zwei-Faktor-Daten und Geräte-Tokens) innerhalb von 30 Tagen aus unseren Systemen entfernt, soweit wir nicht gesetzlich zur Aufbewahrung verpflichtet sind oder die Daten in Backups liegen, die im normalen Backup-Zyklus gelöscht werden. Serverdatensätze bleiben für die vertragliche Aufbewahrungsfrist erhalten, Support-Tickets (einschließlich Ban-Einsprüchen) bleiben als Sicherheits- und Missbrauchsnachweise in anonymisierter Form erhalten.
 
@@ -108,7 +114,7 @@ Du kannst auch den Konto-Bildschirm in der App nutzen: „Meine Daten anfordern"
 
 8. Datenschutz von Kindern
 
-Die App ist für die allgemeine Nutzung bestimmt. Nach Art. 8 DSGVO in der deutschen Umsetzung benötigen Nutzer unter 16 Jahren die Einwilligung ihres gesetzlichen Vertreters, um ein Konto zu erstellen und Dienste zu nutzen, die personenbezogene Daten verarbeiten.
+Unsere Nutzungsbedingungen verlangen bei Personen unter 16 Jahren die Zustimmung eines Erziehungsberechtigten. Soweit die Verarbeitung bei direkt an Kinder gerichteten Online-Diensten in Deutschland auf einer Einwilligung beruht, verlangt Art. 8 DSGVO unter 16 Jahren die Einwilligung oder Zustimmung der Eltern.
 
 Wenn du unter 16 bist, bitte deinen gesetzlichen Vertreter, diese Datenschutzerklärung zu prüfen und deiner Nutzung von KodaHosting zuzustimmen, bevor du ein Konto erstellst.
 
@@ -121,7 +127,7 @@ Deine personenbezogenen Daten können in Länder außerhalb des Europäischen Wi
 - USA: Für Dienste wie Supabase, OpenRouter (KI-Crash-Analyse), Google, GitHub und Ko-fi.
 - Andere Länder: Wie für die in Abschnitt 4 genannten Drittanbieter erforderlich.
 
-Solche Übermittlungen erfolgen nur an Empfänger, die ein angemessenes Schutzniveau gemäß DSGVO bieten, und zwar über Standardvertragsklauseln (SCCs), das EU-U.S. Data Privacy Framework (DPF) oder andere rechtmäßige Übermittlungsmechanismen.
+Der Übermittlungsmechanismus hängt vom Empfänger und vom Zielland ab. In Betracht kommen ein Angemessenheitsbeschluss (für teilnehmende US-Empfänger das EU-US Data Privacy Framework) oder Standardvertragsklauseln und gegebenenfalls zusätzliche Maßnahmen. Unter support@kodaserv.eu erhältst du Auskunft zur jeweiligen Übermittlung und Kopien der anwendbaren Garantien.
 
 10. Änderungen dieser Datenschutzerklärung
 

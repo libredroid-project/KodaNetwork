@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-only
+plugins { id 'java' }
+repositories { mavenCentral() }
+dependencies { implementation 'com.google.code.gson:gson:2.10.1' }
+sourceSets {
+    bootstrap { java.srcDir 'bootstrap' }
+    main {
+        java.srcDirs = ['../../KodaDash/src/main/java/de/kodahosting/kodadash/protocol', 'src', '../shared/src/main/java', '../../app/src/main/java']
+        java.include 'McpProtocol.java', 'de/kodahosting/kodadash/core/**', 'eu/kodanetwork/mchost/util/RconClient.java'
+    }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8
+    options.encoding = 'UTF-8'
+}
+tasks.withType(Jar).configureEach {
+    reproducibleFileOrder = true
+    preserveFileTimestamps = false
+    from '../../LICENSE'
+}
+tasks.register('bootstrapJar', Jar) {
+    archiveFileName = 'kodadash-bootstrap.jar'
+    from sourceSets.bootstrap.output
+    manifest { attributes 'Premain-Class': 'de.kodahosting.kodadash.bootstrap.Bootstrap' }
+}
+jar {
+    archiveFileName = 'kodadash-portable.jar'
+    from({ configurations.runtimeClasspath.collect { zipTree(it) } }) { include 'com/google/gson/**' }
+    from('../../KodaDash/src/main/resources/webui') { into 'webui'; exclude '.mimosa/**' }
+    from('../../app/src/main/assets/licenses') { include 'apache_2.txt', 'gson.txt', 'monaco.txt', 'codicons.txt', 'cc_by_4.txt' }
+}
+tasks.register('bundleDashboard', Copy) {
+    from tasks.jar, tasks.bootstrapJar
+    into '../../app/src/main/assets'
+}

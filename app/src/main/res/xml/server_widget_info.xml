@@ -1,0 +1,9 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="eu.kodanetwork.mchost.ui.WidgetServerActivity"
+    android:widgetFeatures="reconfigurable"
+    android:minWidth="@dimen/server_widget_width" android:minHeight="110dp" android:targetCellWidth="4" android:targetCellHeight="2"
+    android:minResizeWidth="160dp" android:minResizeHeight="60dp" android:previewLayout="@layout/server_widget_preview"
+    android:previewImage="@drawable/server_widget_preview"
+    android:initialLayout="@layout/server_widget" android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000" android:description="@string/tool_widget_info"
+    android:widgetCategory="home_screen"/>

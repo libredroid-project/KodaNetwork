@@ -56,7 +56,6 @@ public final class ConsoleCompleter {
         void onResult(Result result);
     }
 
-    private static final String LOCAL_URL = "http://127.0.0.1:7867/api/console/complete";
     private static final String[] COMMON_COMMANDS = {
             "advancement", "ban", "bossbar", "clear", "clone", "damage", "data", "datapack",
             "deop", "difficulty", "effect", "enchant", "execute", "experience", "fill",
@@ -88,13 +87,13 @@ public final class ConsoleCompleter {
      * @param token the dashboard token from plugins/KodaDash/config.yml, empty to skip HTTP
      * @param input the line before the cursor, without a leading slash
      */
-    public void request(String token, final String input, final int cursor, final Callback callback) {
+    public void request(int localPort, String token, final String input, final int cursor, final Callback callback) {
         cancel();
         if (token == null || token.isEmpty()) {
             main.post(() -> callback.onResult(localFallback(input, cursor, null)));
             return;
         }
-        String url = LOCAL_URL
+        String url = "http://127.0.0.1:" + localPort + "/api/console/complete"
                 + "?input=" + android.net.Uri.encode(input)
                 + "&cursor=" + Math.max(0, cursor)
                 + "&limit=40";

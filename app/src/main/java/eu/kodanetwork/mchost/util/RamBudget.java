@@ -76,8 +76,7 @@ public final class RamBudget {
         try {
             for (ServerInstance s : ServerRepo.get(context).all()) {
                 if (excludeId != null && excludeId.equals(s.getId())) continue;
-                if (s.state == ServerInstance.State.ONLINE || s.state == ServerInstance.State.STARTING
-                        || s.state == ServerInstance.State.SETTING_UP) {
+                if (occupiesDevice(s)) {
                     sum += s.getRamMB();
                 }
             }
@@ -91,21 +90,55 @@ public final class RamBudget {
      * it is explicitly meant to own the device.
      */
     public static long reserveMb(long totalMb, boolean ultra) {
-        if (ultra) return Math.max(512L, Math.round(totalMb * 0.06));
+        if (ultra) return Math.max(1024L, Math.round(totalMb * 0.10));
         return Math.max(1024L, Math.round(totalMb * 0.12));
     }
 
     /** the absolute ceiling for one server, ignoring other running servers. */
     public static long absoluteMaxMb(Context context, boolean ultra) {
         long total = totalMb(context);
-        return roundDown(Math.max(256L, total - reserveMb(total, ultra)), 512L);
+        long threshold = 0;
+        if (ultra) {
+            ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am != null) {
+                ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(info);
+                threshold = info.threshold / 1048576L;
+            }
+        }
+        return ceilingMb(total, threshold, ultra);
+    }
+
+    static long ceilingMb(long total, long threshold, boolean ultra) {
+        // Leave Android's low-memory threshold plus room for native JVM, network and thread stacks.
+        long reserve = Math.max(reserveMb(total, ultra), threshold + 512L);
+        return Math.max(256L, roundDown(total - reserve, 512L));
+    }
+
+    public static void refreshHeap(Context context, ServerInstance server) {
+        server.setUltraHeapMb(server.isUltraPerformance() ? (int) absoluteMaxMb(context, true) : 0);
+    }
+
+    public static String heapArgs(ServerInstance server) {
+        int max = server.getRamMB();
+        int initial = server.isUltraPerformance() ? Math.min(2048, max) : max;
+        return "-Xmx" + max + "M -Xms" + initial + "M";
+    }
+
+    public static boolean occupiesDevice(ServerInstance server) {
+        switch (server.state) {
+            case ONLINE: case STARTING: case INSTALLING: case SETTING_UP: case STOPPING: case RESTARTING:
+                return true;
+            default: return false;
+        }
     }
 
     /** the highest value this server can pick right now. */
     public static long maxSelectableMb(Context context, String excludeId, boolean ultra) {
+        if (ultra) return absoluteMaxMb(context, true);
         long total = totalMb(context);
-        long budget = total - reserveMb(total, ultra) - runningMb(context, excludeId);
-        return roundDown(Math.max(256L, budget), 512L);
+        long budget = total - reserveMb(total, false) - runningMb(context, excludeId);
+        return Math.max(256L, roundDown(budget, 512L));
     }
 
     /**

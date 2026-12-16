@@ -68,7 +68,7 @@ public final class HomeIconMotion {
     }
 
     public static boolean animationsEnabled(Activity activity) {
-        return activity != null && AnimHelper.isAnimationsEnabled(activity);
+        return activity != null && android.animation.ValueAnimator.areAnimatorsEnabled() && AnimHelper.isAnimationsEnabled(activity);
     }
 
     /** ring the bell on its top hinge and pulse the unread dot; then open the inbox. */

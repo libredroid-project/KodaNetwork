@@ -81,15 +81,8 @@ public class IsolatedJvmService extends Service {
                 // so the JNI VM gets its own 8MB thread, no more DeadObjectException crashes
                 final int[] exitCode = new int[]{-1};
                 Thread jvmThread = new Thread(null, () -> {
-                    if (ultra) {
-                        // highest priority this process can get + fast cores when the phone
-                        // has little cores; Minecraft's server thread inherits it
-                        try {
-                            eu.kodanetwork.mchost.util.PerformanceBoost.boostCurrentThread();
-                            eu.kodanetwork.mchost.util.PerformanceBoost.pinToFastCores(Process.myPid());
-                        } catch (Throwable ignored) {
-                        }
-                    }
+                    // Leave the scheduler's entire allowed CPU set available to the JVM.
+                    if (ultra) eu.kodanetwork.mchost.util.PerformanceBoost.boostCurrentThread();
                     exitCode[0] = startEmbeddedJvmNative(libJvmPath, jarPath, ramMb, mainClass, workDir);
                 }, "EmbeddedJVM_Main", 8 * 1024 * 1024); // 8mb stack for the JNI VM
                 

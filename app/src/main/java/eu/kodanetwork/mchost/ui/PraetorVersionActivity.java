@@ -80,7 +80,7 @@ public class PraetorVersionActivity extends AppCompatActivity {
         // nothing behind the sheet, the activity only hosts it
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
 
-        versionSheet = new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog);
+        versionSheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
         sheetContent = getLayoutInflater().inflate(R.layout.activity_praetor_version, null);
         versionSheet.setContentView(sheetContent);
         versionSheet.setCancelable(true);

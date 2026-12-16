@@ -51,7 +51,30 @@ import java.util.LinkedList;
   * replaces the old alarm-based crash screen.
  */
 public class CrashAlertActivity extends androidx.appcompat.app.AppCompatActivity {
+    static final String RETRY_ATTEMPT = "manual_crash_restart";
     private ServerInstance srv;
+    private Button retry;
+    private long failedAttempt;
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        recreate();
+    }
+
+    private void refreshRestart() {
+        if (retry == null || isFinishing() || isDestroyed()) return;
+        retry.setVisibility(srv.health.began == failedAttempt && srv.canRetryCrash() ? View.VISIBLE : View.GONE);
+        String label = srv.health.label(this, srv);
+        retry.setText(label.isEmpty() ? getString(R.string.tool_restart_now)
+                : getString(R.string.tool_restart_now) + " · " + label);
+        if (retry.getVisibility() == View.VISIBLE && srv.health.restartAt > 0) {
+            retry.postDelayed(refreshRetry, 500);
+        }
+    }
+
+    private final Runnable refreshRetry = this::refreshRestart;
+
     private String name, crashReason, crashCategory;
     private String crashStack;
     private Typeface kodaFont, kodaBold;
@@ -266,6 +289,30 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
             }
 
             card.addView(causeCard);
+        }
+
+        if (srv != null && (srv.state == ServerInstance.State.CRASHED || crashReason != null || crashCategory != null)) {
+            failedAttempt = srv.health.began;
+            retry = eu.kodanetwork.mchost.util.KodaButtons.primary(this, getString(R.string.tool_restart_now));
+            retry.setId(R.id.btn_crash_restart);
+            retry.setAllCaps(false);
+            retry.setMinHeight(dp(48));
+            retry.setOnClickListener(v -> {
+                if (ServerRepo.get(this).byId(srv.getId()) != srv || srv.health.began != failedAttempt
+                        || !srv.canRetryCrash()) { refreshRestart(); return; }
+                srv.cancelCrashRecovery();
+                retry.setEnabled(false);
+                // Reuse the normal start path, including the EULA, RAM and queue checks.
+                startActivity(new Intent(this, ServerDetailActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        .putExtra("id", srv.getId()).putExtra(RETRY_ATTEMPT, failedAttempt));
+                finish();
+            });
+            LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            layout.topMargin = dp(14);
+            card.addView(retry, layout);
+            refreshRestart();
         }
 
         // ══════════════════════════════════════════════════════════════════════
@@ -511,7 +558,7 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
         }
         if (aiSheet != null && aiSheet.isShowing()) return;
 
-        aiSheet = new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog);
+        aiSheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
         final View sheetView = buildAiSheetContent();
         aiSheet.setContentView(sheetView);
         aiSheet.setCancelable(true);
@@ -886,6 +933,7 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
 
     @Override
     protected void onDestroy() {
+        if (retry != null) retry.removeCallbacks(refreshRetry);
         if (anim != null) anim.cancel();
         super.onDestroy();
     }

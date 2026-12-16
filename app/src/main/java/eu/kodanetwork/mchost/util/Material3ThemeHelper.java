@@ -414,6 +414,15 @@ public class Material3ThemeHelper {
         return r > 150 && g < 110 && b < 110;
     }
 
+    /** Dynamic and extension palettes may provide light foregrounds on light containers. */
+    private static int toolColor(Roles roles, int requested, int alternate, double minimum) {
+        int surface = roles.surfaceContainer | 0xFF000000;
+        if (androidx.core.graphics.ColorUtils.calculateContrast(requested, surface) >= minimum) return requested;
+        if (androidx.core.graphics.ColorUtils.calculateContrast(alternate, surface) >= minimum) return alternate;
+        return androidx.core.graphics.ColorUtils.calculateContrast(Color.BLACK, surface) >= 4.5
+                ? Color.BLACK : Color.WHITE;
+    }
+
     private static void styleView(View v, Roles roles) {
         boolean isButton = (v instanceof Button || v instanceof MaterialButton)
                 && !(v instanceof CompoundButton);
@@ -440,7 +449,11 @@ public class Material3ThemeHelper {
                         ? tv.getResources().getDisplayMetrics().scaledDensity : 1f);
                 boolean header = sp > 22;
                 int cur = tv.getTextColors().getDefaultColor();
-                if (cur == roles.primary || cur == roles.onSurface
+                if (v.getId() == R.id.tool_row_title || v.getId() == R.id.tool_usage) {
+                    tv.setTextColor(toolColor(roles, roles.onSurface, roles.onSurfaceVariant, 4.5));
+                } else if (v.getId() == R.id.tool_row_danger) {
+                    tv.setTextColor(toolColor(roles, roles.error, 0xFFAA231E, 4.5));
+                } else if (cur == roles.primary || cur == roles.onSurface
                         || cur == roles.onSurfaceVariant || cur == roles.error
                         || cur == roles.primaryContainer || cur == roles.onPrimary
                         || cur == roles.onPrimaryContainer || cur == roles.tertiary) {
@@ -554,6 +567,14 @@ public class Material3ThemeHelper {
         }
 
         // ── back arrows and friends ──────────────────────────────────
+        if (v instanceof android.widget.ImageView
+                && (v.getId() == R.id.tool_help || v.getId() == R.id.tool_row_icon)) {
+            boolean danger = v.getParent() instanceof View
+                    && ((View) v.getParent()).findViewById(R.id.tool_row_danger) != null;
+            ((android.widget.ImageView) v).setColorFilter(danger
+                    ? toolColor(roles, roles.error, 0xFFAA231E, 3.0)
+                    : toolColor(roles, roles.primary, 0xFFAB4700, 3.0));
+        }
         if (v instanceof ImageButton && v.getId() == R.id.btn_back) {
             ((ImageButton) v).setColorFilter(roles.onSurfaceVariant);
         }

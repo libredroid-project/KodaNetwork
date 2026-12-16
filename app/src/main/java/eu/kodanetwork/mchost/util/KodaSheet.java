@@ -25,7 +25,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import androidx.core.widget.NestedScrollView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -53,21 +55,27 @@ public final class KodaSheet {
 
     private final Activity activity;
     private final float d;
-    private final ScrollView scroller;
+    private final FrameLayout scroller;
     private final FrameLayout accessoryHolder;
     /** the scroll area grows for sheets with many rows, e.g. the account page. */
     private float maxHeightFactor = 0.52f;
     /** one horizontal row for the bottom actions, like the delete-server sheet. */
     private LinearLayout actionRow;
+    private boolean compactRows;
 
     private KodaSheet(Activity activity, String title, String subtitle) {
+        this(activity, title, subtitle, false);
+    }
+
+    private KodaSheet(Activity activity, String title, String subtitle, boolean menu) {
         this.activity = activity;
         this.d = activity.getResources().getDisplayMetrics().density;
 
-        sheet = new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog);
+        sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
         sheet.setCancelable(true);
 
         root = new LinearLayout(activity);
+        if (menu) root.setId(R.id.tool_sheet);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.bg_koda_sheet);
         root.setPadding((int) (24 * d), (int) (12 * d), (int) (24 * d), (int) (24 * d));
@@ -84,7 +92,9 @@ public final class KodaSheet {
 
         TextView wm = new TextView(activity);
         wm.setText(android.text.Html.fromHtml(
-                "<font color=\"#555555\">P.R.</font><font color=\"#AAAAAA\">A.E.T.</font><font color=\"#FFFFFF\">O.R.</font>",
+                menu && ThemeHelper.isLightMode(activity)
+                        ? "<font color=\"#767676\">P.R.</font><font color=\"#505050\">A.E.T.</font><font color=\"#202020\">O.R.</font>"
+                        : "<font color=\"#555555\">P.R.</font><font color=\"#AAAAAA\">A.E.T.</font><font color=\"#FFFFFF\">O.R.</font>",
                 android.text.Html.FROM_HTML_MODE_LEGACY));
         wm.setTextSize(11f);
         wm.setLetterSpacing(0.18f);
@@ -113,6 +123,9 @@ public final class KodaSheet {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         root.addView(titleRow);
 
+        body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(0, (int) (menu ? 4 * d : 14 * d), 0, 0);
         if (subtitle != null && !subtitle.isEmpty()) {
             TextView s = new TextView(activity);
             s.setText(subtitle);
@@ -121,26 +134,36 @@ public final class KodaSheet {
             s.setLineSpacing((int) (2 * d), 1f);
             s.setPadding(0, (int) (8 * d), 0, 0);
             if (koda != null) s.setTypeface(koda);
-            root.addView(s);
+            if (menu) body.addView(s);
+            else root.addView(s);
         }
 
-        scroller = new ScrollView(activity) {
-            @Override
-            protected void onMeasure(int widthSpec, int heightSpec) {
-                int max = (int) (activity.getResources().getDisplayMetrics().heightPixels * maxHeightFactor);
-                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST));
-            }
-        };
-        scroller.setVerticalScrollBarEnabled(false);
+        if (menu) {
+            // Material coordinates vertical gestures with its nested scrolling child. Let
+            // the header, navigation insets and footer take their space before the list.
+            scroller = new NestedScrollView(activity);
+            scroller.setId(R.id.tool_scroll);
+            scroller.setVerticalScrollBarEnabled(true);
+            scroller.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+            BottomSheetBehavior<?> behavior = sheet.getBehavior();
+            behavior.setMaxHeight(Math.round(activity.getResources().getDisplayMetrics().heightPixels * .87f));
+            behavior.setSkipCollapsed(true);
+            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+        } else {
+            scroller = new ScrollView(activity) {
+                @Override
+                protected void onMeasure(int widthSpec, int heightSpec) {
+                    int max = (int) (activity.getResources().getDisplayMetrics().heightPixels * maxHeightFactor);
+                    super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST));
+                }
+            };
+            scroller.setVerticalScrollBarEnabled(false);
+        }
         scroller.setClipToPadding(false);
-
-        body = new LinearLayout(activity);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(0, (int) (14 * d), 0, 0);
         scroller.addView(body, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroller, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, menu ? 1f : 0f));
     }
 
     public static KodaSheet create(Activity activity, String title) {
@@ -149,6 +172,11 @@ public final class KodaSheet {
 
     public static KodaSheet create(Activity activity, String title, String subtitle) {
         return new KodaSheet(activity, title, subtitle);
+    }
+
+    /** Expand long menus on open. Short lists still wrap their content. */
+    public static KodaSheet menu(Activity activity, String title, String subtitle) {
+        return new KodaSheet(activity, title, subtitle, true);
     }
 
     /** taller scroll area and a visible scrollbar for sheets with many rows. */
@@ -193,22 +221,57 @@ public final class KodaSheet {
         accessoryHolder.addView(view, lp);
     }
 
+    /** Short menu labels need less space, with a 48dp touch target even on small screens. */
+    public KodaSheet compactRows() {
+        compactRows = true;
+        return this;
+    }
+
     /** a full width row with title and description, the danger variant turns the text red. */
     public View row(String title, String description, boolean danger, View.OnClickListener click) {
+        return row(0, title, description, danger, click);
+    }
+
+    public View row(@androidx.annotation.DrawableRes int icon, String title, String description,
+                    boolean danger, View.OnClickListener click) {
+        return row(icon, title, description, null, danger, click);
+    }
+
+    public View row(@androidx.annotation.DrawableRes int icon, String title, String description,
+                    String hint, boolean danger, View.OnClickListener click) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, (int) (14 * d), 0, (int) (14 * d));
+        int vertical = (int) ((compactRows ? 10 : 14) * d);
+        row.setPadding(0, vertical, 0, vertical);
         row.setBackgroundResource(R.drawable.bg_row_press);
         row.setClickable(true);
         row.setFocusable(true);
 
+        if (icon != 0) {
+            row.setMinimumHeight(Math.round((compactRows ? 48 : 52) * d));
+            ImageView image = new ImageView(activity);
+            image.setId(R.id.tool_row_icon);
+            image.setImageResource(icon);
+            boolean light = ThemeHelper.isLightMode(activity);
+            image.setColorFilter(danger ? (light ? 0xFFAE3029 : 0xFFFF8A80)
+                    : (light ? 0xFFAB4700 : 0xFFFFA35C));
+            image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            int size = Math.round(22 * d);
+            LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(size, size);
+            iconParams.setMarginEnd(Math.round((compactRows ? 12 : 16) * d));
+            row.addView(image, iconParams);
+        }
         LinearLayout texts = new LinearLayout(activity);
         texts.setOrientation(LinearLayout.VERTICAL);
         texts.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView tvTitle = new TextView(activity);
+        if (icon != 0) {
+            tvTitle.setId(danger ? R.id.tool_row_danger : R.id.tool_row_title);
+            tvTitle.setLetterSpacing(0f);
+        }
         tvTitle.setText(title);
         tvTitle.setTextColor(danger ? 0xFFFF8A80 : 0xFFF0F0F0);
         tvTitle.setTextSize(14f);
@@ -228,12 +291,25 @@ public final class KodaSheet {
             dlp.topMargin = (int) (2 * d);
             texts.addView(tvDesc, dlp);
         }
+        if (hint != null) {
+            TextView detail = new TextView(activity);
+            detail.setId(R.id.tool_usage);
+            detail.setVisibility(View.GONE);
+            detail.setText(hint);
+            detail.setTextColor(0xFFBCBCC6);
+            detail.setTextSize(13f);
+            detail.setLineSpacing(2 * d, 1f);
+            detail.setPadding(0, Math.round(6 * d), 0, 0);
+            texts.addView(detail);
+        }
         row.addView(texts);
 
         TextView chevron = new TextView(activity);
         chevron.setText("\u203A");
         chevron.setTextColor(danger ? 0xFFFF8A80 : 0xFF6B6B78);
         chevron.setTextSize(18f);
+        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        if (icon != 0) chevron.setPaddingRelative(Math.round(12 * d), 0, 0, 0);
         row.addView(chevron);
 
         if (click != null) {
@@ -358,10 +434,18 @@ public final class KodaSheet {
         com.google.android.material.switchmaterial.SwitchMaterial sw =
                 new com.google.android.material.switchmaterial.SwitchMaterial(activity);
         sw.setChecked(checked);
+        sw.setContentDescription(label);
         sw.setUseMaterialThemeColors(false);
         sw.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFFF6B00));
         sw.setTrackTintList(android.content.res.ColorStateList.valueOf(0xFF3A2E27));
         row.addView(sw);
+        if (root.getId()==R.id.tool_sheet) {
+            row.setOnClickListener(v -> { if (sw.isEnabled()) sw.performClick(); });
+            row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            int[][] states={{android.R.attr.state_checked},{}};
+            sw.setThumbTintList(new android.content.res.ColorStateList(states,new int[]{0xFFFF7B27,0xFF979190}));
+            sw.setTrackTintList(new android.content.res.ColorStateList(states,new int[]{0x88FF7B27,0x55888381}));
+        }
 
         body.addView(row, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -422,6 +506,10 @@ public final class KodaSheet {
 
     private MaterialButton addPrimary(String text) {
         MaterialButton b = KodaButtons.primary(activity, text);
+        if (root.getId() == R.id.tool_sheet) {
+            b.setLetterSpacing(0f);
+            b.setTextColor(0xFF21160E);
+        }
         b.setMinWidth(0);
         b.setPadding((int) (20 * d), 0, (int) (20 * d), 0);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -440,6 +528,13 @@ public final class KodaSheet {
         // grey outline orange, so the tint list has to go
         b.setBackgroundTintList(null);
         b.setTextColor(0xFFF0F0F0);
+        if (root.getId() == R.id.tool_sheet) {
+            b.setLetterSpacing(0f);
+            if (ThemeHelper.isLightMode(activity)) {
+                b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFEAEAEA));
+                b.setTextColor(0xFF202020);
+            }
+        }
         b.setMinWidth(0);
         b.setPadding((int) (14 * d), 0, (int) (14 * d), 0);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -483,8 +578,39 @@ public final class KodaSheet {
         });
     }
 
-    /** shows the sheet, slides up like the other sheets and lets the content fly in. */
+    /** Use the same developer skin as the parent screen, preserving standard sheet motion. */
+    public void showStyled() {
+        show();
+        if (NotionSkinHelper.isNotionEnabled(activity)) NotionSkinHelper.applyToView(activity,root);
+        else if (AppleSkinHelper.isAppleEnabled(activity)) AppleSkinHelper.applyToView(activity,root);
+        else if (SleekThemeHelper.isSleekEnabled(activity)) SleekThemeHelper.styleTree(root);
+        else if (Material3ThemeHelper.isM3Enabled(activity) || MonoSkinHelper.isMonoEnabled(activity)
+                || ThemeHelper.isLightMode(activity)) ThemeHelper.apply(sheet);
+    }
+
+    private void fitMenuActions() {
+        if (actionRow == null || root.getId() != R.id.tool_sheet || actionRow.getChildCount() != 2) return;
+        // Measure the translated labels at the user's font scale before choosing a layout.
+        int wrap = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        actionRow.measure(wrap, wrap);
+        int width = activity.getResources().getDisplayMetrics().widthPixels;
+        if (actionRow.getMeasuredWidth() <= width - root.getPaddingLeft() - root.getPaddingRight()) return;
+        actionRow.setOrientation(LinearLayout.VERTICAL);
+        View primary = actionRow.getChildAt(1);
+        actionRow.removeView(primary);
+        actionRow.addView(primary, 0);
+        for (int i = 0; i < actionRow.getChildCount(); i++) {
+            View button = actionRow.getChildAt(i);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            if (i > 0) lp.topMargin = Math.round(8 * d);
+            button.setMinimumHeight(Math.round(44 * d));
+            button.setLayoutParams(lp);
+        }
+    }
+
     public void show() {
+        fitMenuActions();
         sheet.setContentView(root);
         styleWindow(sheet.getWindow());
         applyInsets(root, 24);

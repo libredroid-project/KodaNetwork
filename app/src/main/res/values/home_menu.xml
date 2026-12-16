@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_new_ticket">Create a ticket</string>
+    <string name="home_ticket_type">Choose a ticket type</string>
+    <string name="home_donate_message">Your donation helps me pay for servers and keep KodaHosting free of ads.\n\nDonations are optional. Everyone has access to the same features.</string>
+    <string name="home_open_kofi">Open Ko-fi</string>
+    <item type="id" name="btn_new_ticket"/>
+    <item type="id" name="btn_open_kofi"/>
+    <item type="id" name="btn_idea"/>
+    <item type="id" name="btn_question"/>
+</resources>

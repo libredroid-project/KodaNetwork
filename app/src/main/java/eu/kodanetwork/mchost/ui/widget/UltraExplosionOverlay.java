@@ -72,7 +72,7 @@ public final class UltraExplosionOverlay {
             if (callback != null) callback.onFinished();
             return;
         }
-        final Dialog dialog = new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
+        final Dialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen));
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         ExplosionView view = new ExplosionView(activity, buttonScreenRect, text, () -> {
             try {

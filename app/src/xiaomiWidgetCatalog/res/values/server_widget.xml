@@ -1,0 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <dimen name="server_widget_width">300dp</dimen>
+    <dimen name="server_widget_radius">12.6667dp</dimen>
+</resources>

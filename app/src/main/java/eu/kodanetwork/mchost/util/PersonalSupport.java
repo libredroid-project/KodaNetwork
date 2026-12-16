@@ -50,36 +50,45 @@ public final class PersonalSupport {
         default void onOpened() {}
     }
 
-    /** is there an open personal conversation. the check runs off the UI thread. */
-    public static void hasOpenTicket(final Context context, final java.util.function.Consumer<Boolean> callback) {
-        if (context == null) {
-            callback.accept(false);
+    public static boolean isOpenPersonal(JSONObject ticket) {
+        return "PERSONAL".equals(ticket.optString("ticket_type"))
+                && "OPEN".equals(ticket.optString("status"))
+                && !ticket.isNull("id") && !ticket.optString("id").isEmpty();
+    }
+
+    private static String findOpenTicket(String uuid, String token) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("p_reporter_uuid", uuid);
+        body.put("p_device_token", token);
+        body.put("p_all", false);
+        String response = SupportApi.makeSupabaseRequest(
+                "rest/v1/rpc/rpc_get_tickets", "POST", body.toString(), null);
+        JSONArray tickets = new JSONArray(response);
+        for (int i = 0; i < tickets.length(); i++) {
+            JSONObject ticket = tickets.getJSONObject(i);
+            if (isOpenPersonal(ticket)) return ticket.getString("id");
+        }
+        return null;
+    }
+
+    /** Device-bound personal chats stay accessible without a login. Never create one here. */
+    public static void findExisting(Context context, java.util.function.Consumer<String> result,
+                                    Runnable onError) {
+        android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(context);
+        String uuid = prefs.getString("app_uuid", "");
+        String token = prefs.getString("device_token", "");
+        if (uuid.isEmpty() || token.isEmpty()) {
+            result.accept(null);
             return;
         }
+        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
         new Thread(() -> {
-            boolean found = false;
             try {
-                String uuid = eu.kodanetwork.mchost.App.getPrefs(context).getString("app_uuid", "");
-                String token = eu.kodanetwork.mchost.App.getPrefs(context).getString("device_token", "");
-                org.json.JSONObject body = new org.json.JSONObject();
-                body.put("p_reporter_uuid", uuid);
-                body.put("p_device_token", token);
-                body.put("p_all", false);
-                String response = SupportApi.makeSupabaseRequest(
-                        "rest/v1/rpc/rpc_get_tickets", "POST", body.toString(), null);
-                org.json.JSONArray tickets = new org.json.JSONArray(response);
-                for (int i = 0; i < tickets.length(); i++) {
-                    org.json.JSONObject ticket = tickets.getJSONObject(i);
-                    if ("PERSONAL".equals(ticket.optString("ticket_type", ""))
-                            && "OPEN".equals(ticket.optString("status", ""))) {
-                        found = true;
-                        break;
-                    }
-                }
-            } catch (Exception ignored) {
+                String id = findOpenTicket(uuid, token);
+                main.post(() -> result.accept(id));
+            } catch (Exception e) {
+                main.post(onError);
             }
-            final boolean result = found;
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> callback.accept(result));
         }, "KodaPersonalCheck").start();
     }
 
@@ -93,21 +102,7 @@ public final class PersonalSupport {
             try {
                 String uuid = eu.kodanetwork.mchost.App.getPrefs(context).getString("app_uuid", "");
                 String token = eu.kodanetwork.mchost.App.getPrefs(context).getString("device_token", "");
-                JSONObject body = new JSONObject();
-                body.put("p_reporter_uuid", uuid);
-                body.put("p_device_token", token);
-                body.put("p_all", false);
-                String response = SupportApi.makeSupabaseRequest(
-                        "rest/v1/rpc/rpc_get_tickets", "POST", body.toString(), null);
-                JSONArray tickets = new JSONArray(response);
-                for (int i = 0; i < tickets.length(); i++) {
-                    JSONObject ticket = tickets.getJSONObject(i);
-                    if ("PERSONAL".equals(ticket.optString("ticket_type", ""))
-                            && "OPEN".equals(ticket.optString("status", ""))) {
-                        existingId = ticket.optString("id", null);
-                        break;
-                    }
-                }
+                existingId = findOpenTicket(uuid, token);
                 if (existingId == null) {
                     JSONObject create = new JSONObject();
                     create.put("p_reporter_uuid", uuid);

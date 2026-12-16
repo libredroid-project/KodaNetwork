@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_update">Checking for updates</string>
+    <string name="tool_update_failed">Update incomplete. Server stays offline.</string>
+    <string name="tool_updated">Update complete</string>
+    <string name="tool_wait">Waiting for server to stop…</string>
+    <string name="tool_ai_menu">Chats</string>
+    <string name="tool_ai_new">New chat</string>
+    <string name="tool_ai_delete">Delete chat</string>
+    <string name="tool_ai_forget">Remove this conversation from this device? Tickets already sent to support are separate.</string>
+    <string name="tool_ai_retry">No answer received. Tap to try again.</string>
+    <string name="tool_ai_ticket">Open sent ticket</string>
+    <string name="tool_ai_share">Send the messages in this chat to support as a new ticket? You can keep chatting with Koda AI here.</string>
+    <string name="tool_ai_send">Send to support</string>
+    <string name="tool_ai_unsaved">Unable to save this chat on the device.</string>
+    <string name="tool_ai_withdraw">Delete unanswered AI ticket</string>
+    <string name="tool_ai_withdraw_confirm">Permanently remove this ticket and its messages from support? Your local AI chat stays on this device.</string>
+    <string name="tool_ai_withdraw_failed">Could not delete the ticket. Tickets with replies are protected.</string>
+    <string name="tool_edit_failed">Could not save your edit. Check the latest message and try again.</string>
+    <string name="tool_hold_delete">Hold to delete</string>
+    <string name="tool_tools">Server tools</string>
+    <string name="tool_active">Active servers · %1$d</string>
+    <string name="tool_retry_in">Restart in %1$d s</string>
+    <string name="tool_stalled">No new startup step</string>
+    <string name="tool_requests">Join requests</string>
+    <string name="tool_request">%1$s wants to join</string>
+    <string name="tool_empty">No pending requests. Whitelist rejections appear here for 10 minutes.</string>
+    <string name="tool_allow">Add to whitelist</string>
+    <string name="tool_reject">Dismiss</string>
+    <string name="tool_recover">Automatically restart after a crash</string>
+    <string name="tool_safety">Waits 30 seconds. At most 5 retries per hour. Skips known setup, memory and world errors.</string>
+    <string name="tool_copy">Create local test server</string>
+    <string name="tool_copy_desc">Copies worlds and game files with fresh settings. No Koda tunnel, tokens or schedules. Third-party mods can still access the network. Stop the source first.</string>
+    <string name="tool_copy_now">Current files</string>
+    <string name="tool_local">Local test</string>
+    <string name="tool_stop_first">Stop the server and wait for file operations to finish.</string>
+    <string name="tool_changes">Since the last successful start</string>
+    <string name="tool_no_start">A comparison will be available after the next successful start.</string>
+    <string name="tool_storage">Storage</string>
+    <string name="tool_cleanup">Remove old logs and crash reports</string>
+    <string name="tool_cleanup_info">Only dated files older than 14 days · %1$s</string>
+    <string name="tool_total">Total</string>
+    <string name="tool_other">Other files</string>
+    <string name="tool_lag">Performance history</string>
+    <string name="tool_lag_desc">TPS, memory, players and events</string>
+    <string name="tool_waiting">Measurements appear every 10 seconds while running.</string>
+    <string name="tool_chunks">Chunk generation</string>
+    <string name="tool_boot">Startup</string>
+    <string name="tool_crash">Crash</string>
+    <string name="tool_file_error">Could not finish the file operation.</string>
+    <string name="tool_working">Working on files…</string>
+    <string name="tool_pin">Add home screen shortcut</string>
+    <string name="tool_widget">Server status</string>
+    <string name="tool_widget_info">See server activity and start or stop it</string>
+    <string name="tool_backups">Backups</string>
+    <string name="tool_online">Online</string>
+    <string name="tool_offline">Offline</string>
+    <string name="tool_spark">Start a 60-second spark profile</string>
+    <string name="tool_spark_desc">Requires spark. Results are uploaded to the spark viewer. The link appears in the console.</string>
+    <string name="tool_next">Next server</string>
+    <string name="tool_milestone">%1$s · %2$d unique players</string>
+    <string name="tool_invite">Share QR code</string>
+    <string name="tool_share">Share image</string>
+    <string name="tool_icon">Draw server icon</string>
+    <string name="tool_paint">Draw on the grid. Saving replaces the current icon.</string>
+    <string name="tool_color">Colour %1$d</string>
+    <string name="tool_undo">Undo</string>
+    <string name="tool_offline_stats">Saved player stats</string>
+    <string name="tool_no_stats">No saved statistics for this world yet.</string>
+    <string name="tool_qs">My servers</string>
+    <string name="tool_ai_brand">Koda AI</string>
+    <string name="tool_retry">Retry</string>
+    <string name="tool_consent">When you send a message, Koda AI sends recent messages, server and device details and any attached crash logs to OpenRouter for processing. Your chat history is saved locally. Sending a copy to support requires confirmation.</string>
+    <string name="tool_ai_local">History is stored on this device. OpenRouter processes messages for AI replies. Support receives a copy only when you confirm.</string>
+    <string name="tool_picker">Choose photos or videos</string>
+    <string name="tool_picker_info">You can select individual files without granting access to the whole gallery.</string>
+    <string name="tool_open_settings">Open app settings</string>
+    <string name="tool_voice_host">Voice chat address</string>
+    <string name="tool_voice_hint">Enter a host pointing to your voice relay. Leave it empty to use the default. The change takes effect at the next start. DNS stays unchanged.</string>
+    <string name="tool_voice_invalid">Use a hostname without a port or URL.</string>
+    <string name="tool_enable_voice">Enable voice chat</string>
+    <string name="tool_disable_voice">Disable voice chat</string>
+    <string name="tool_duplicate">Duplicate as a hosted server</string>
+    <string name="tool_duplicate_info">Choose a new name and address in the creation wizard. The new server receives a copy of the worlds and game software, with fresh settings and a separate port. The source stays unchanged.</string>
+    <string name="tool_duplicate_next">Open creation wizard</string>
+    <string name="tool_copy_progress">Copying worlds and game files…</string>
+    <item type="id" name="btn_crash_restart"/>
+    <string name="tool_restart_now">Restart now</string>
+    <item type="id" name="tool_help"/>
+    <item type="id" name="tool_usage"/>
+    <item type="id" name="tool_scroll"/>
+    <item type="id" name="tool_row_icon"/>
+    <string name="tool_show_help">Show instructions and test tips</string>
+    <string name="tool_hide_help">Hide instructions</string>
+    <string name="help_lag">Run the server for 30 seconds. Drag across the chart to see values at each point. Switch between 30 minutes and two hours.</string>
+    <string name="help_requests">With the whitelist enabled, have a test player outside the list try to join. You have ten minutes to approve or dismiss the request.</string>
+    <string name="help_storage">Compare world, mod and backup sizes. Preview how much space old logs would free and cancel before deleting anything.</string>
+    <string name="help_changes">After a successful start, stop a test server and change its RAM. Open this comparison before starting it again.</string>
+    <string name="help_copy">Stop the source, then choose its files or a backup. Check that the copy has its own local address. Third-party mods can still access the network.</string>
+    <string name="help_duplicate">Choose a new name and address for a hosted copy of the stopped server. To preview, exit the wizard before creating it.</string>
+    <string name="help_offline_stats">Let a test player mine a block and log out. After the world saves, look for their play time and block count here.</string>
+    <string name="help_icon">Pick a colour, draw a line and undo it. Saving replaces the current icon.</string>
+    <string name="help_invite">Scan the preview with a second device. The result should match the Java address shown here. Sharing is optional.</string>
+    <string name="help_bedrock">Scan with a Bedrock device. Check the server name, host and port before adding it in Minecraft.</string>
+    <string name="help_pin">Confirm the shortcut on your home screen. Tap it to open this dashboard without starting the server.</string>
+    <string name="help_spark">Requires spark on Paper. Cancel the preview to avoid uploading. If you start profiling, check the console for a link after 60 seconds.</string>
+    <item type="id" name="tool_sheet"/>
+    <item type="id" name="tool_row_title"/>
+    <item type="id" name="tool_row_danger"/>
+    <string name="widget_setup">Open KodaHosting to finish setup</string>
+</resources>

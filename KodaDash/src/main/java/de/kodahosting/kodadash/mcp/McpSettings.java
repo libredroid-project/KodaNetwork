@@ -48,7 +48,7 @@ public final class McpSettings {
     }
 
     public boolean readOnly() {
-        return plugin.getConfig().getBoolean("mcp.read-only", false);
+        return plugin.getConfig().getBoolean("mcp.read-only", true);
     }
 
     public boolean audit() {
@@ -56,23 +56,23 @@ public final class McpSettings {
     }
 
     public boolean allowConsole() {
-        return !readOnly() && plugin.getConfig().getBoolean("mcp.allow-console", true);
+        return !readOnly() && plugin.getConfig().getBoolean("mcp.allow-console", false);
     }
 
     public boolean allowFileWrite() {
-        return !readOnly() && plugin.getConfig().getBoolean("mcp.allow-file-write", true);
+        return !readOnly() && plugin.getConfig().getBoolean("mcp.allow-file-write", false);
     }
 
     public boolean allowSettings() {
-        return !readOnly() && plugin.getConfig().getBoolean("mcp.allow-settings", true);
+        return !readOnly() && plugin.getConfig().getBoolean("mcp.allow-settings", false);
     }
 
     public boolean allowPlugins() {
-        return !readOnly() && plugin.getConfig().getBoolean("mcp.allow-plugins", true);
+        return !readOnly() && plugin.getConfig().getBoolean("mcp.allow-plugins", false);
     }
 
     public boolean allowModrinth() {
-        return !readOnly() && plugin.getConfig().getBoolean("mcp.allow-modrinth", true);
+        return !readOnly() && plugin.getConfig().getBoolean("mcp.allow-modrinth", false);
     }
 
     /** makes sure a token exists and returns it. */
@@ -99,9 +99,7 @@ public final class McpSettings {
 
     public void setEnabled(boolean enabled) {
         plugin.getConfig().set("mcp.enabled", enabled);
-        if (enabled) {
-            plugin.getConfig().set("mcp.token", ensureToken());
-        }
+        plugin.getConfig().set("mcp.token", enabled ? ensureToken() : "");
         plugin.saveConfig();
     }
 
@@ -153,7 +151,7 @@ public final class McpSettings {
         if (body.has("allowPlugins")) setAllowPlugins(body.get("allowPlugins").getAsBoolean());
         if (body.has("allowModrinth")) setAllowModrinth(body.get("allowModrinth").getAsBoolean());
         if (body.has("audit")) setAudit(body.get("audit").getAsBoolean());
-        if (body.has("regenerate") && body.get("regenerate").getAsBoolean()) regenerateToken();
+        if (enabled() && body.has("regenerate") && body.get("regenerate").getAsBoolean()) regenerateToken();
         // enabling after a patch has to leave a usable token behind
         if (enabled() && token().isEmpty()) ensureToken();
     }
@@ -165,11 +163,11 @@ public final class McpSettings {
         json.addProperty("token", token());
         json.addProperty("readOnly", readOnly());
         // raw switches, so the UI can show what comes back when read-only is turned off
-        json.addProperty("allowConsole", plugin.getConfig().getBoolean("mcp.allow-console", true));
-        json.addProperty("allowFileWrite", plugin.getConfig().getBoolean("mcp.allow-file-write", true));
-        json.addProperty("allowSettings", plugin.getConfig().getBoolean("mcp.allow-settings", true));
-        json.addProperty("allowPlugins", plugin.getConfig().getBoolean("mcp.allow-plugins", true));
-        json.addProperty("allowModrinth", plugin.getConfig().getBoolean("mcp.allow-modrinth", true));
+        json.addProperty("allowConsole", plugin.getConfig().getBoolean("mcp.allow-console", false));
+        json.addProperty("allowFileWrite", plugin.getConfig().getBoolean("mcp.allow-file-write", false));
+        json.addProperty("allowSettings", plugin.getConfig().getBoolean("mcp.allow-settings", false));
+        json.addProperty("allowPlugins", plugin.getConfig().getBoolean("mcp.allow-plugins", false));
+        json.addProperty("allowModrinth", plugin.getConfig().getBoolean("mcp.allow-modrinth", false));
         json.addProperty("audit", audit());
         return json;
     }

@@ -58,17 +58,20 @@ public class ServerRepo {
         if (s.getId() == null) s.setId(UUID.randomUUID().toString());
         list.add(s);
         save(); notify_();
+        eu.kodanetwork.mchost.service.ServerWidgets.update(context,null);
     }
 
     public void update(ServerInstance s) {
         for (int i = 0; i < list.size(); i++)
             if (list.get(i).getId().equals(s.getId())) { list.set(i, s); break; }
         save(); notify_();
+        eu.kodanetwork.mchost.service.ServerWidgets.update(context,s);
     }
 
     public void delete(String id) {
         list.removeIf(s -> s.getId().equals(id));
         save(); notify_();
+        eu.kodanetwork.mchost.service.ServerWidgets.update(context,null);
     }
 
     public void addListener(Runnable r)    { listeners.add(r); }

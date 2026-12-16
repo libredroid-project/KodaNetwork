@@ -261,7 +261,7 @@ public class ThemeHelper {
 
                             // and hand it to the painter
                             boolean isCyberLocal = "cyber".equals(themeName);
-                            styleView(v, themeColor, isCyberLocal, lightMode, isLiquidGlass);
+                            styleView(v, themeColor, isCyberLocal, lightMode, isLiquidGlass, false);
                         }
                     }
 
@@ -440,6 +440,8 @@ public class ThemeHelper {
         if (isLiquidGlass) {
             themeColor = 0xFFB388FF;
         }
+        // Icon menus already set their own proportional title, labels and button fonts.
+        boolean menu = root.findViewById(R.id.tool_sheet) != null;
         Deque<View> stack = new ArrayDeque<>();
         stack.push(root);
 
@@ -458,7 +460,7 @@ public class ThemeHelper {
 
             if (!"STYLED".equals(tag)) {
                 v.setTag(R.id.tag_themed, "STYLED");
-                styleView(v, themeColor, isCyber, lightMode, isLiquidGlass);
+                styleView(v, themeColor, isCyber, lightMode, isLiquidGlass, menu);
             }
 
             if (v instanceof ViewGroup) {
@@ -475,7 +477,7 @@ public class ThemeHelper {
         } catch (Throwable ignored) {}
     }
 
-    private static void styleView(View v, int themeColor, boolean isCyber, boolean lightMode, boolean isLiquidGlass) {
+    private static void styleView(View v, int themeColor, boolean isCyber, boolean lightMode, boolean isLiquidGlass, boolean menu) {
         try {
             boolean isButton = (v instanceof Button || v instanceof MaterialButton || v.getClass().getSimpleName().contains("Button"))
                                && !(v instanceof android.widget.CompoundButton);
@@ -506,7 +508,7 @@ public class ThemeHelper {
                 boolean isServerName = tv.getId() == R.id.tv_title;
                 boolean isHeader = (sizeSp > 26 || tv.getId() == R.id.tv_server_count);
                 
-                if (isHeader || isServerName) {
+                if (!menu && (isHeader || isServerName)) {
                     tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
                     tv.setLetterSpacing(isServerName ? 0.02f : 0.2f);
                     // the server name is user content, so it keeps the casing the user typed
@@ -517,8 +519,10 @@ public class ThemeHelper {
                         tv.setText("[ " + text.toUpperCase() + " ]");
                     }
                 } else {
-                    tv.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
-                    tv.setLetterSpacing(0.06f);
+                    if (!menu) {
+                        tv.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
+                        tv.setLetterSpacing(0.06f);
+                    }
                     
                     int current = tv.getTextColors().getDefaultColor();
 
@@ -592,7 +596,7 @@ public class ThemeHelper {
                 
                 if (v instanceof TextView) {
                     TextView btv = (TextView) v;
-                    btv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+                    if (!menu) btv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
                     btv.setAllCaps(false);
                     btv.setShadowLayer(0, 0, 0, 0);
                     

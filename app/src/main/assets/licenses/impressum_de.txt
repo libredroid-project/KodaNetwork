@@ -12,8 +12,8 @@ Kontakt:
 E-Mail: support@kodaserv.eu
 Website: https://host.kodanetwork.eu
 
-EU-Streitschlichtung:
-Die Europäische Kommission stellt eine Plattform zur Online-Streitschlichtung (OS) bereit: https://ec.europa.eu/consumers/odr/.
+Verbraucherstreitbeilegung
+
 Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
 
 Haftung für Inhalte:
@@ -25,4 +25,4 @@ Die durch die Seitenbetreiber auf diesen Seiten erstellten Inhalte und Werke unt
 Inhalte und Marken Dritter:
 Minecraft ist eine Marke von Mojang Synergies AB / Microsoft. Modrinth ist eine Marke von Rinth, Inc. CurseForge ist eine Marke von Overwolf Ltd. Mods, Plugins und Modpacks sind Eigentum ihrer jeweiligen Autoren und werden unter ihren eigenen Lizenzen bereitgestellt. Die Logos von Modrinth und CurseForge werden nur zur Zuordnung verwendet und stammen aus Simple Icons (CC0).
 
-Stand: November 2026
+Stand: Dezember 2026

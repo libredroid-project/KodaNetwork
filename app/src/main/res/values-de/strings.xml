@@ -1120,7 +1120,7 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
 Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und niemand sieht es ausser mir.</string>
     <string name="personal_chat_hint">Schreib einfach los...</string>
     <string name="personal_chat_send_failed">Konnte nicht gesendet werden, versuche es gleich nochmal</string>
-    <string name="personal_chat_opening">Wird geoeffnet...</string>
+    <string name="personal_chat_opening">Wird geöffnet…</string>
     <string name="personal_chat_open_failed">Das hat nicht geklappt, versuche es bitte nochmal</string>
     <string name="personal_chat_ticket_title">Persoenliche Nachricht</string>
     <string name="mental_support">Seelischer Beistand &lt;3</string>
@@ -2009,10 +2009,10 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="attach_viewer_loading">Lädt…</string>
     <string name="chat_browse_files">Dateien durchsuchen…</string>
     <string name="ultra_performance">Ultra-Leistungsmodus</string>
-    <string name="ultra_performance_desc">Gibt diesem Server das ganze Handy: exklusive Nutzung, höchste CPU-Priorität, Wake- und WLAN-Sperren und das größte RAM-Budget. Es kann immer nur ein Ultra-Server gleichzeitig laufen.</string>
-    <string name="ultra_status_on">Aktiv: exklusiv, CPU-Priorität, Wake-/WLAN-Sperren · RAM bis %1$s</string>
+    <string name="ultra_performance_desc">Ultra lässt nur diesen Server laufen, erhöht die Thread-Priorität im Rahmen der Android-Vorgaben und legt das JVM-Speicherlimit automatisch fest.</string>
+    <string name="ultra_status_on">Ultra aktiv · Heap-Limit %1$s</string>
     <string name="ultra_status_off">Aus: teilt sich das Handy mit Android und anderen Servern.</string>
-    <string name="ultra_status_restart">RAM-Änderungen werden nach einem Neustart wirksam.</string>
+    <string name="ultra_status_restart">Das Speicherlimit ändert sich beim Neustart. Ohne Ultra gilt wieder dein manueller Wert.</string>
     <string name="ultra_battery_title">Hintergrund-Leistung erlauben</string>
     <string name="ultra_battery_message">Der Ultra-Leistungsmodus benötigt eine Ausnahme von der Akku-Optimierung, damit Android den Server im Hintergrund nicht drosselt oder beendet. Wähle im nächsten Bildschirm „Keine Beschränkungen“.</string>
     <string name="ultra_battery_open">Einstellungen öffnen</string>
@@ -2027,7 +2027,7 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="ultra_hold_idle">Zum Aktivieren halten</string>
     <string name="ultra_hold_done">Ultra aktiv</string>
     <string name="ultra_warning_title">Ultra-Leistungsmodus aktivieren?</string>
-    <string name="ultra_warning_message">Dieser Server übernimmt das ganze Handy: exklusive CPU-Priorität und Kernbindung, Wake- und WLAN-Sperren, kein anderer Server darf laufen und Android behält nur eine minimale Reserve. Andere Apps können im Hintergrund geschlossen werden.</string>
+    <string name="ultra_warning_message">Ultra fordert eine höhere CPU-Priorität an und hält das Gerät und WLAN nach Möglichkeit wach. Hohe Last kann dein Handy erhitzen und den Akku schneller leeren. Android kann Apps schließen und die Leistung begrenzen.</string>
     <string name="ultra_warning_confirm">Ultra aktivieren</string>
     <string name="ultra_warning_arming">Exklusivmodus wird eingeschaltet…</string>
     <string name="praetor_ram_reduced">RAM auf %1$s gesenkt</string>

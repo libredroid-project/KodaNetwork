@@ -33,6 +33,12 @@ if (localPropertiesFile.exists()) {
 def curseForgeKey = localProperties.getProperty('CURSEFORGE_API_KEY', '')
 def curseForgeKeyEscaped = curseForgeKey.replace('\\', '\\\\').replace('"', '\\"')
 
+def xiaomiCatalog = providers.gradleProperty("xiaomiWidgetCatalog").map { it.toBoolean() }.getOrElse(false)
+if (xiaomiCatalog) {
+    // Keep the catalog APK out of the regular install and distribution paths.
+    layout.buildDirectory.set(rootProject.layout.buildDirectory.dir('xiaomi-android'))
+}
+
 android {
     namespace 'eu.kodanetwork.mchost'
     compileSdk 36
@@ -41,8 +47,8 @@ android {
         applicationId "eu.kodanetwork.mchost"
         minSdk 26
         targetSdk 36
-        versionCode 8528
-        versionName "v0.148beta"
+        versionCode 8533
+        versionName "v0.153beta"
         buildConfigField "String", "CURSEFORGE_API_KEY", "\"${curseForgeKeyEscaped}\""
         ndkVersion "27.0.12077973"
         ndk {
@@ -67,6 +73,13 @@ android {
         }
     }
 
+    // Xiaomi's curated catalog and the local Android picker are separate channels.
+    // Only opt into the vendor declaration for a Xiaomi submission.
+    if (xiaomiCatalog) {
+        sourceSets.release.manifest.srcFile 'src/xiaomiWidgetCatalog/AndroidManifest.xml'
+        sourceSets.release.res.srcDir 'src/xiaomiWidgetCatalog/res'
+    }
+
     signingConfigs {
         release {
             storeFile file('release.keystore')
@@ -82,6 +95,15 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release
+        }
+    }
+
+    // Only the catalog release uses the next code. The debug and local builds keep theirs.
+    if (xiaomiCatalog) {
+        androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+            variant.outputs.each { output ->
+                output.versionCode.set(8534)
+            }
         }
     }
 
@@ -129,6 +151,7 @@ dependencies {
     implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
     implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
     implementation 'org.json:json:20231013'
+    implementation 'com.google.zxing:core:3.5.3'
     implementation 'org.tukaani:xz:1.9'
     implementation 'org.apache.commons:commons-compress:1.27.1'
     // RAR extraction in the file browser (UnRAR license, see assets/licenses/unrar_license.txt)
@@ -160,5 +183,22 @@ if (providers.gradleProperty("uiChecks").isPresent()) {
         outputs.dir(previews)
         systemProperty 'koda.preview.dir', previews.absolutePath
         doFirst { previews.mkdirs() }
+    }
+}
+
+// Input to tools/check_licenses.py. Local dependency paths stay in the build folder.
+tasks.register('reportLicenseArtifacts') {
+    def artifacts = configurations.releaseRuntimeClasspath
+    def report = layout.buildDirectory.file('reports/license-artifacts.tsv')
+    inputs.files(artifacts)
+    outputs.file(report)
+    doLast {
+        def target = report.get().asFile
+        target.parentFile.mkdirs()
+        target.withWriter('UTF-8') { writer ->
+            artifacts.resolvedConfiguration.resolvedArtifacts.collect {
+                it.moduleVersion.id.toString() + '\t' + it.file.absolutePath
+            }.sort().each { writer.println(it) }
+        }
     }
 }

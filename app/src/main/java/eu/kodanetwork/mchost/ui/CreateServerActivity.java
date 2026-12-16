@@ -143,6 +143,8 @@ public class CreateServerActivity extends AppCompatActivity {
     private com.google.android.material.switchmaterial.SwitchMaterial swUseNative;
     private android.widget.RadioGroup rgSetupType;
     private String selectedColor = "#FF6B00";
+    static final String COPY_SOURCE = "copy_source";
+    private ServerInstance copySource;
     private android.net.Uri sourceUri = null;
     private boolean isZipImport = false;
     // modpack selection (Fabric only)
@@ -656,7 +658,25 @@ public class CreateServerActivity extends AppCompatActivity {
         // the wizard's own step styling runs after onCreate on some paths; paint again once settled
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
                 () -> eu.kodanetwork.mchost.util.MonoSkinHelper.repaint(this), 700);
-        maybeShowFirstServerSheet();
+        if (getIntent().hasExtra(COPY_SOURCE)) {
+            copySource = ServerRepo.get(this).byId(getIntent().getStringExtra(COPY_SOURCE));
+            int idx = copySource == null ? -1 : java.util.Arrays.asList(TYPE_VALS).indexOf(copySource.getType());
+            if (idx < 0 || copySource.banned || copySource.isDatabase()
+                    || copySource.getType()==ServerInstance.Type.VELOCITY || copySource.getType()==ServerInstance.Type.PUMPKIN) {
+                finish();
+                return;
+            }
+            btnImport.setVisibility(View.GONE);
+            btnImportZip.setVisibility(View.GONE);
+            npServerType.setValue(idx);
+            selectType(idx);
+            npServerType.setEnabled(false);
+            rgSetupType.check(R.id.rb_setup_manual);
+            layoutSetupSection.setVisibility(View.GONE);
+            setVersionList(java.util.Collections.singletonList(copySource.getVersion()));
+            createJavaRuntime=copySource.getJavaRuntime();
+            etName.setHint(R.string.tool_duplicate);
+        } else maybeShowFirstServerSheet();
     }
 
     /**
@@ -1441,6 +1461,10 @@ public class CreateServerActivity extends AppCompatActivity {
     }
 
     private void selectType(int idx) {
+        if (copySource != null && TYPE_VALS[idx] != copySource.getType()) {
+            npServerType.setValue(selectedTypeIndex);
+            return;
+        }
         selectedTypeIndex = idx;
         if (tvTypeCaption != null && npServerType != null) {
             tvTypeCaption.setText(npServerType.getDisplayedValue());
@@ -1573,7 +1597,7 @@ public class CreateServerActivity extends AppCompatActivity {
         modpackSheetOpen = true;
 
         com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog);
+                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
         sheet.setContentView(R.layout.dialog_modrinth_search);
 
         android.widget.TextView tvTitle = sheet.findViewById(R.id.tv_modrinth_title);
@@ -1909,6 +1933,7 @@ public class CreateServerActivity extends AppCompatActivity {
     }
 
     private void setVersionList(List<String> versions) {
+        if (copySource != null) versions=java.util.Collections.singletonList(copySource.getVersion());
         currentVersions = versions;
         if (!versions.isEmpty()) {
             selectedVersion = versions.get(0);
@@ -1942,6 +1967,7 @@ public class CreateServerActivity extends AppCompatActivity {
     }
 
     private void showVersionPicker() {
+        if (copySource != null) return;
         if (currentVersions.isEmpty()) {
             Toast.makeText(this, getString(R.string.version_loading), Toast.LENGTH_SHORT).show();
             return;
@@ -2368,7 +2394,7 @@ public class CreateServerActivity extends AppCompatActivity {
     private void setupExtras() {
         setupBackupSlider();
         android.widget.EditText etMotdField = findViewById(R.id.et_motd);
-        eu.kodanetwork.mchost.util.MotdBuilder.attach(this, etMotdField, R.id.ll_motd_codes, R.id.tv_motd_preview);
+        eu.kodanetwork.mchost.util.MotdBuilder.attach(this, etMotdField, () -> eu.kodanetwork.mchost.util.MinecraftColors.supportsHex(selectedVersion));
         android.view.View pickIcon = findViewById(R.id.btn_pick_icon);
         if (pickIcon != null) pickIcon.setOnClickListener(v -> {
             eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 20);
@@ -2763,6 +2789,12 @@ public class CreateServerActivity extends AppCompatActivity {
 
         String name = etName.getText().toString().trim(); if (name.isEmpty()) { etName.setError("Required"); return; }
 
+        if (copySource != null && (copySource.banned || copySource.isUpdating() || copySource.hasFileWork()
+                || (copySource.state != ServerInstance.State.OFFLINE && copySource.state != ServerInstance.State.CRASHED)
+                || ServerRepo.get(this).byId(copySource.getId()) != copySource)) {
+            Toast.makeText(this, R.string.tool_stop_first, Toast.LENGTH_LONG).show();
+            return;
+        }
         // a name that suggests the person is not okay opens the support screen first.
         // like the biometric gate: creation continues after the screen comes back.
         if (!crisisConfirmed && eu.kodanetwork.mchost.util.CrisisTextDetector.matches(name)) {
@@ -2795,22 +2827,7 @@ public class CreateServerActivity extends AppCompatActivity {
 
         ServerInstance s = new ServerInstance(id, name, type, version, ramMB, port, dir);
 
-        // the icon picked at setup lands in the new server dir right away
-        if (pendingIconUri != null) {
-            try {
-                java.io.File iconDir = new java.io.File(dir);
-                iconDir.mkdirs();
-                android.graphics.Bitmap iconBmp = android.graphics.BitmapFactory.decodeStream(
-                        getContentResolver().openInputStream(pendingIconUri));
-                if (iconBmp != null) {
-                    android.graphics.Bitmap iconScaled = android.graphics.Bitmap.createScaledBitmap(iconBmp, 64, 64, true);
-                    java.io.FileOutputStream iconOut = new java.io.FileOutputStream(new java.io.File(iconDir, "server-icon.png"));
-                    iconScaled.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, iconOut);
-                    iconOut.close();
-                }
-            } catch (Exception ignored) {}
-        }
-                    s.setBaseDomain(getSelectedBaseDomain());
+        s.setBaseDomain(getSelectedBaseDomain());
         int checkedId = rgSetupType.getCheckedRadioButtonId();
         s.setUseNative(useNative);
         s.setAutoSetup(checkedId == R.id.rb_setup_koda || checkedId == R.id.rb_setup_ai);
@@ -2856,7 +2873,7 @@ public class CreateServerActivity extends AppCompatActivity {
             s.setGamemode(eu.kodanetwork.mchost.model.ServerInstance.Gamemode.values()[gmIndex]);
         }
         android.widget.EditText etMotdField = findViewById(R.id.et_motd);
-        if (etMotdField != null) s.setMotd(etMotdField.getText().toString().trim());
+        if (etMotdField != null) s.setMotd(etMotdField.getText().toString());
         s.setBackupMode(backupModeIndex == 2 ? "on_stop" : backupModeIndex == 1 ? "daily" : "off");
         android.widget.SeekBar sbBackupKeep = findViewById(R.id.sb_backup_keep);
         if (sbBackupKeep != null) s.setBackupKeep(1 + sbBackupKeep.getProgress());
@@ -2931,6 +2948,12 @@ public class CreateServerActivity extends AppCompatActivity {
                 }
 
 
+                if (copySource != null) {
+                    mainHandler.post(() -> {
+                        if (loadingText != null) loadingText.setText(R.string.tool_copy_progress);
+                    });
+                    eu.kodanetwork.mchost.util.ServerFiles.copyForHosting(copySource, s);
+                }
                 if (sourceUri != null) {
                     // whatever the user picked in the import form is what the launcher uses later
                     s.setLauncherJar(pickedLauncherJar);
@@ -2969,6 +2992,24 @@ public class CreateServerActivity extends AppCompatActivity {
                             }
                         }
                     }
+                }
+
+                // Apply the wizard icon after any copy or import, off the UI thread.
+                if (pendingIconUri != null) {
+                    try {
+                        java.io.File iconDir = new java.io.File(dir);
+                        iconDir.mkdirs();
+                        android.graphics.Bitmap iconBmp;
+                        try (java.io.InputStream input = getContentResolver().openInputStream(pendingIconUri)) {
+                            iconBmp = android.graphics.BitmapFactory.decodeStream(input);
+                        }
+                        if (iconBmp != null) {
+                            android.graphics.Bitmap iconScaled = android.graphics.Bitmap.createScaledBitmap(iconBmp, 64, 64, true);
+                            try (java.io.FileOutputStream iconOut = new java.io.FileOutputStream(new java.io.File(iconDir, "server-icon.png"))) {
+                                iconScaled.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, iconOut);
+                            }
+                        }
+                    } catch (Exception ignored) {}
                 }
 
                 // modpack install: mods + overrides first, before the server row even exists

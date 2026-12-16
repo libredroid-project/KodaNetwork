@@ -51,7 +51,11 @@ public class App extends Application implements Application.ActivityLifecycleCal
      */
     @Override
     protected void attachBaseContext(Context base) {
-        super.attachBaseContext(eu.kodanetwork.mchost.extension.ExtensionLanguagePacks.wrap(base));
+        super.attachBaseContext(widgetProcess() ? base : eu.kodanetwork.mchost.extension.ExtensionLanguagePacks.wrap(base));
+    }
+
+    private static boolean widgetProcess() {
+        return android.os.Build.VERSION.SDK_INT >= 28 && Application.getProcessName().endsWith(":widgetProvider");
     }
 
     public static SharedPreferences getPrefs(Context context) {
@@ -111,6 +115,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
     public void onCreate() {
         super.onCreate();
         instance = this;
+        if (widgetProcess()) return;
         
         SharedPreferences prefs = getPrefs(this);
         applyLanguage(this, prefs.getString("language", "system"));
@@ -164,6 +169,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
         eu.kodanetwork.mchost.util.ButtonMetrics.install(activity);
     }
     @Override public void onActivityStarted(@NonNull Activity activity) {
+        eu.kodanetwork.mchost.ui.ActionMotion.install(activity.getWindow());
         activeActivities++;
         onlineFeatures.put(activity, new eu.kodanetwork.mchost.ui.OnlineFeatures(activity));
         eu.kodanetwork.mchost.service.KodaServerService.appIsForeground = true;

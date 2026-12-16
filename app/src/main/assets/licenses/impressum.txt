@@ -12,8 +12,8 @@ Contact:
 Email: support@kodaserv.eu
 Website: https://host.kodanetwork.eu
 
-EU Dispute Resolution:
-The European Commission provides a platform for online dispute resolution (OS): https://ec.europa.eu/consumers/odr/.
+Consumer dispute resolution
+
 We are not willing or obliged to participate in dispute resolution proceedings before a consumer arbitration board.
 
 Disclaimer:
@@ -25,4 +25,4 @@ The content and works created by the site operators on these pages are subject t
 Third-party content and trademarks:
 Minecraft is a trademark of Mojang Synergies AB / Microsoft. Modrinth is a trademark of Rinth, Inc. CurseForge is a trademark of Overwolf Ltd. Mods, plugins and modpacks are the property of their respective authors and are provided under their own licenses. The Modrinth and CurseForge logos are used for attribution only and come from Simple Icons (CC0).
 
-Status: November 2026
+Status: December 2026

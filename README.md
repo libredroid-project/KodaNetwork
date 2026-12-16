@@ -53,7 +53,7 @@ Think of it as a full server control panel in your pocket: create a server, pres
 - **Network budgets**: rules like "1 GB mobile data per week" with warn, stop and block actions and a live traffic dashboard
 - **Player tools**: live player list, heal/feed/kick/ban, stats and inventory viewer
 - **Multi-language**: English, German, Chinese
-- ...and a lot more, just try it out
+- **Server tools** for performance history, test copies, storage and player requests. Open **… → ?** for test tips or see the [German walkthrough](SERVER-TOOLS.md).
 
 ## Requirements
 

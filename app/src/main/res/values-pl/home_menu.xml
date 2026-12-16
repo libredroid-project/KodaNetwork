@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_new_ticket">Utwórz zgłoszenie</string>
+    <string name="home_ticket_type">Wybierz rodzaj zgłoszenia</string>
+    <string name="home_donate_message">Twoje wsparcie pomaga mi opłacać serwery i utrzymać KodaHosting bez reklam.\n\nWpłaty są dobrowolne. Każdy ma dostęp do tych samych funkcji.</string>
+    <string name="home_open_kofi">Otwórz Ko-fi</string>
+</resources>

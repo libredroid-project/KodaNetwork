@@ -312,7 +312,7 @@ public class ClusterActivity extends AppCompatActivity implements ClusterBus.Lis
         // one ref for the log data (handled in onFrame)
         int ref = System.currentTimeMillis() > 0 ? (int) (System.currentTimeMillis() % 100000) : 1;
         consoleData = null;
-        Dialog d = new Dialog(this);
+        Dialog d = eu.kodanetwork.mchost.ui.ActionMotion.track(new Dialog(this));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF1D1714);

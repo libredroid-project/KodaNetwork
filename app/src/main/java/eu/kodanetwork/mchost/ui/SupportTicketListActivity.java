@@ -39,6 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import eu.kodanetwork.mchost.R;
+import eu.kodanetwork.mchost.util.PersonalSupport;
 import eu.kodanetwork.mchost.network.supabase.SupportApi;
 import eu.kodanetwork.mchost.util.ThemeHelper;
 
@@ -89,6 +90,7 @@ public class SupportTicketListActivity extends AppCompatActivity implements Onli
             try {
                 JSONObject rpcObj = new JSONObject();
                 rpcObj.put("p_reporter_uuid", uuid);
+                rpcObj.put("p_all", false);
                 rpcObj.put("p_device_token", eu.kodanetwork.mchost.App.getPrefs(SupportTicketListActivity.this).getString("device_token", ""));
                 String response = SupportApi.makeSupabaseRequest(
                         "rest/v1/rpc/rpc_get_tickets", "POST", rpcObj.toString(), sessionToken);
@@ -98,6 +100,8 @@ public class SupportTicketListActivity extends AppCompatActivity implements Onli
                 for (int i = 0; i < arr.length(); i++) {
                     newTickets.add(arr.getJSONObject(i));
                 }
+                // Keep the API order within each group. Only an active personal chat is pinned.
+                newTickets.sort(java.util.Comparator.comparing(ticket -> !PersonalSupport.isOpenPersonal(ticket)));
 
                 runOnUiThread(() -> {
                     ticketList.clear();
@@ -120,6 +124,7 @@ public class SupportTicketListActivity extends AppCompatActivity implements Onli
         switch (type) {
             case "BUG":
                 return getString(R.string.chat_type_bug);
+            case "SERVER_REPORT":
             case "SERVER":
                 return getString(R.string.chat_type_server);
             case "PERSONAL":
@@ -135,6 +140,29 @@ public class SupportTicketListActivity extends AppCompatActivity implements Onli
             default:
                 return rawType == null ? "" : rawType;
         }
+    }
+
+    private void withdraw(String id) {
+        eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
+                this, getString(R.string.tool_ai_withdraw),getString(R.string.tool_ai_withdraw_confirm));
+        sheet.primaryWithCountdown(getString(R.string.tool_ai_withdraw), 3, v -> {
+            sheet.sheet.dismiss();
+            new Thread(() -> {
+                try {
+                    android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
+                    JSONObject body = new JSONObject().put("p_reporter_uuid",prefs.getString("app_uuid",""))
+                            .put("p_device_token",prefs.getString("device_token","")).put("p_ticket_id",id);
+                    String result = SupportApi.makeSupabaseRequest("rest/v1/rpc/rpc_withdraw_ai_ticket","POST",body.toString(),null);
+                    if (!"true".equals(result.trim())) throw new IllegalStateException();
+                    prefs.edit().putBoolean("ai_withdrawn_"+id,true).apply();
+                    runOnUiThread(this::loadTickets);
+                } catch (Exception e) {
+                    runOnUiThread(() -> Toast.makeText(this,R.string.tool_ai_withdraw_failed,Toast.LENGTH_LONG).show());
+                }
+            }, "WithdrawTicket").start();
+        });
+        sheet.secondary(getString(R.string.sd_action_cancel),v -> sheet.sheet.dismiss());
+        sheet.showStyled();
     }
 
     private class TicketAdapter extends RecyclerView.Adapter<TicketAdapter.ViewHolder> {
@@ -168,8 +196,13 @@ public class SupportTicketListActivity extends AppCompatActivity implements Onli
                     holder.tvStatus.setTextColor(0xFFFF8C38); // koda orange
                 }
 
+                boolean ai = "QUESTION".equals(ticket.optString("ticket_type"))
+                        && (title.equals("AI help") || title.startsWith("AI help: "));
+                holder.itemView.setOnLongClickListener(ai ? v -> { withdraw(id); return true; } : null);
+                if (ai) holder.tvDate.append(" · " + getString(R.string.tool_hold_delete));
                 holder.itemView.setOnClickListener(v -> {
-                    Intent intent = new Intent(SupportTicketListActivity.this, SupportChatActivity.class);
+                    Intent intent = new Intent(SupportTicketListActivity.this,
+                            PersonalSupport.isOpenPersonal(ticket) ? PersonalChatActivity.class : SupportChatActivity.class);
                     intent.putExtra("TICKET_ID", id);
                     intent.putExtra("TICKET_TITLE", title);
                     intent.putExtra("TICKET_STATUS", status);

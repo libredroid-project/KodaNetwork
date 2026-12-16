@@ -66,7 +66,7 @@ public class PraetorConfirmActivity extends Activity {
         }
 
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF241C18));
-        sheet = new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog);
+        sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
         android.view.Window sheetWindow = sheet.getWindow();
         if (sheetWindow != null) {
             sheetWindow.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);

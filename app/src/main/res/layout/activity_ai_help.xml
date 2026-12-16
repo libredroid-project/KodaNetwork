@@ -76,7 +76,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="KODA AI"
+                android:text="@string/tool_ai_brand"
                 android:textColor="#FF8C38"
                 android:textSize="10sp"
                 android:letterSpacing="0.18"
@@ -98,12 +98,12 @@
         <TextView
             android:id="@+id/btn_ai_help_human"
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
+            android:layout_height="44dp"
             android:gravity="center"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:background="@drawable/cell_bg"
-            android:text="@string/ai_help_human"
+            android:text="@string/tool_ai_menu"
             android:textColor="#FF8C00"
             android:textSize="11sp"
             android:fontFamily="@font/font_koda"/>
@@ -173,6 +173,7 @@
 
             <EditText
                 android:id="@+id/et_ai_help_message"
+                android:maxLength="3000"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"

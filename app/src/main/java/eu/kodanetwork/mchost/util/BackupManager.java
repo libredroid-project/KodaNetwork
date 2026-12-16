@@ -45,14 +45,14 @@ import eu.kodanetwork.mchost.model.ServerInstance;
  * the files sit in {@code filesDir/backups/<serverId>/<timestamp>.zip}, outside the server
  * directory. that keeps exports of the server folder small and stops the server from
  * serving its own backups through the tunnel. after every backup an index is written into
- * {@code plugins/KodaDash/backups.json} so the dashboard can show the list.
+ * {@code backups.json} in the dashboard data directory so the dashboard can show the list.
  *
  * rotation keeps the newest N files (see keepCount) and deletes the rest.
  */
 public final class BackupManager {
 
     private static final String TAG = "KodaBackup";
-    private static final SimpleDateFormat STAMP = new SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.US);
+
     /** names that never belong in a backup. */
     private static final List<String> SKIP_NAMES = Arrays.asList(
             "logs", "backups", "crash-reports", "session.lock", ".frpc.toml", "frpc.pid", "server.pid"
@@ -122,18 +122,29 @@ public final class BackupManager {
             Log.w(TAG, "Server directory missing, skipping backup: " + serverDir);
             return null;
         }
-        String name = STAMP.format(new Date()) + (reason == null || reason.isEmpty() ? "" : "_" + reason) + ".zip";
+        String name = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS", Locale.US).format(new Date()) + (reason == null || reason.isEmpty() ? "" : "_" + reason) + ".zip";
         File target = new File(dirFor(ctx, srv.getId()), name);
+        File staged;
+        try { staged=File.createTempFile(".backup-",".part",target.getParentFile()); }
+        catch(IOException error) { return null; }
         long started = System.currentTimeMillis();
-        try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(target)))) {
-            addDirectory(serverDir, serverDir, zip);
+        try {
+            try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(staged)))) {
+                addDirectory(serverDir, serverDir, zip);
+            }
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(staged)) {
+                if (zip.size()==0) throw new IOException("Empty server folder");
+            }
+            if (target.exists()) target=new File(target.getParentFile(),started+"_"+name);
+            java.nio.file.Files.move(staged.toPath(),target.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE);
         } catch (Exception e) {
             Log.e(TAG, "Backup failed: " + e.getMessage());
-            if (target.exists() && !target.delete()) Log.w(TAG, "Could not remove partial backup");
+            if (staged.exists() && !staged.delete()) Log.w(TAG, "Could not remove partial backup");
             return null;
         }
         Log.i(TAG, "Backup written in " + (System.currentTimeMillis() - started) + " ms: " + target);
         writeDashboardIndex(ctx, srv);
+        srv.health.event(ServerHealth.BACKUP);
         return target;
     }
 
@@ -175,7 +186,7 @@ public final class BackupManager {
         if (children == null) return 0;
         int count = 0;
         for (File child : children) {
-            if (SKIP_NAMES.contains(child.getName())) continue;
+            if (SKIP_NAMES.contains(child.getName()) || java.nio.file.Files.isSymbolicLink(child.toPath())) continue;
             if (child.isDirectory()) count += countFiles(child);
             else if (child.isFile()) count++;
         }
@@ -189,10 +200,10 @@ public final class BackupManager {
     private static void addDirectory(File root, File current, ZipOutputStream zip,
                                      int[] counter, int total, ZipProgress progress) throws IOException {
         File[] children = current.listFiles();
-        if (children == null) return;
+        if (children == null) throw new IOException("Unreadable backup directory");
         byte[] buffer = new byte[16384];
         for (File child : children) {
-            if (SKIP_NAMES.contains(child.getName())) continue;
+            if (SKIP_NAMES.contains(child.getName()) || java.nio.file.Files.isSymbolicLink(child.toPath())) continue;
             String relative = root.toURI().relativize(child.toURI()).getPath();
             if (child.isDirectory()) {
                 addDirectory(root, child, zip, counter, total, progress);
@@ -214,50 +225,15 @@ public final class BackupManager {
         }
     }
 
-    /**
-     * unpacks a backup over the server folder.
-     *
-     * the current folder moves aside first, deleted only after the unpack succeeded, so a
-     * broken archive cannot leave a server without files. the caller stops the server.
-     *
-     * @return true when the backup was unpacked
-     */
     public static boolean restore(Context ctx, ServerInstance srv, File zipFile) {
-        File serverDir = new File(srv.getServerDir());
-        if (!zipFile.isFile()) return false;
-        File parent = serverDir.getParentFile();
-        if (parent == null) return false;
-
-        File safety = new File(parent, serverDir.getName() + "_before_restore_" + System.currentTimeMillis());
-        boolean moved = serverDir.renameTo(safety);
-        if (!moved) {
-            Log.e(TAG, "Could not move the server folder aside for the restore");
-            return false;
-        }
-        if (!serverDir.mkdirs() && !serverDir.isDirectory()) {
-            safety.renameTo(serverDir);
-            return false;
-        }
-
-        boolean ok = true;
+        if (!zipFile.isFile() || !srv.beginFileWork()) return false;
         try {
-            // ZipFile reads the central directory; ZipInputStream threw
-            // "Unexpected end of ZLIB input stream" on valid ZIP64 backups.
-            ZipExtract.extractTolerant(zipFile, serverDir);
-        } catch (Exception e) {
-            Log.e(TAG, "Restore failed: " + e.getMessage());
-            ok = false;
-        }
-
-        if (ok) {
-            deleteRecursively(safety);
-            Log.i(TAG, "Backup restored: " + zipFile.getName());
-        } else {
-            // the archive was unusable, so the original folder goes back
-            deleteRecursively(serverDir);
-            safety.renameTo(serverDir);
-        }
-        return ok;
+            SafeInstall.restore(new File(srv.getServerDir()), zipFile);
+            return true;
+        } catch (Exception failure) {
+            Log.e(TAG, "Backup restore failed", failure);
+            return false;
+        } finally { srv.endFileWork(); }
     }
 
     /** deletes the oldest backups until {@code keep} files are left. */
@@ -290,7 +266,7 @@ public final class BackupManager {
 
     /**
      * writes the backup list to where the dashboard reads it
-     * ({@code plugins/KodaDash/backups.json}). the plugin only reads this file,
+     * ({@code backups.json} in the dashboard data directory). the plugin only reads this file,
      * creating, restoring and deleting stays in the app, which owns the binary.
      */
     public static void writeDashboardIndex(Context ctx, ServerInstance srv) {
@@ -309,7 +285,7 @@ public final class BackupManager {
             root.put("mode", srv.getBackupMode());
             root.put("backups", items);
 
-            File dashDir = new File(srv.getServerDir(), "plugins/KodaDash");
+            File dashDir = KodaDashRuntime.data(srv);
             if (!dashDir.exists() && !dashDir.mkdirs()) return;
             File target = new File(dashDir, "backups.json");
             try (FileOutputStream out = new FileOutputStream(target)) {

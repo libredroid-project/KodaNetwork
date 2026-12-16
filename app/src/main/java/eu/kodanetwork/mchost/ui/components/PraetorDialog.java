@@ -30,7 +30,7 @@ public class PraetorDialog {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
 
         activity.runOnUiThread(() -> {
-            Dialog dialog = new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
+            Dialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen));
             dialog.setContentView(R.layout.dialog_praetor_account);
             dialog.setCancelable(true);
 

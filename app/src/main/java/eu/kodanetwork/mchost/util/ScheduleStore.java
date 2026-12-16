@@ -42,7 +42,7 @@ import eu.kodanetwork.mchost.model.ServerInstance;
  *
  * the app is the only executor. it owns {@code filesDir/schedules/<serverId>.json} and runs
  * due jobs from the hosting service. the same list is mirrored read-only into
- * {@code plugins/KodaDash/schedule.json} so the dashboard can show what is planned. that
+ * {@code schedule.json} in the dashboard data directory so the dashboard can show what is planned. that
  * keeps exactly one scheduler alive and the feature works without the dashboard plugin.
  *
  * jobs are daily at a fixed time or every N minutes. the optional "only when empty" flag
@@ -250,7 +250,7 @@ public final class ScheduleStore {
             root.put("executor", "app");
             root.put("jobs", array);
 
-            File dir = new File(srv.getServerDir(), "plugins/KodaDash");
+            File dir = KodaDashRuntime.data(srv);
             if (!dir.exists() && !dir.mkdirs()) return;
             try (FileOutputStream out = new FileOutputStream(new File(dir, "schedule.json"))) {
                 out.write(root.toString().getBytes(StandardCharsets.UTF_8));

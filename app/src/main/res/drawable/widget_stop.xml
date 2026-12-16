@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetTop="4dp" android:insetBottom="4dp">
+    <shape android:shape="rectangle">
+        <solid android:color="#FF8176"/>
+        <corners android:radius="12dp"/>
+    </shape>
+</inset>

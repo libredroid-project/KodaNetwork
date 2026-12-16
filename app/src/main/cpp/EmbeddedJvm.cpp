@@ -261,10 +261,12 @@ Java_eu_kodanetwork_mchost_service_IsolatedJvmService_startEmbeddedJvmNative(
             jvmArgsFile.close();
         }
 
+        bool portableDashboard = false;
         // Add them to options array
         for (const auto& arg : extraJvmArgs) {
             if (optCount < 190) {
                 options[optCount++].optionString = (char*)arg.c_str();
+                if (arg == "-Xbootclasspath/a:.sys/kodadash-bootstrap.jar") portableDashboard = true;
             }
         }
 
@@ -283,6 +285,21 @@ Java_eu_kodanetwork_mchost_service_IsolatedJvmService_startEmbeddedJvmNative(
             env->ReleaseStringUTFChars(libJvmPath, jvm_path);
             env->ReleaseStringUTFChars(jarPath, jar_path);
             return res;
+        }
+        // The embedded JRE may omit libinstrument. Invoke only the small bootstrap
+        // class here and keep the dashboard dependencies out of the game loader.
+        if (portableDashboard) {
+            jclass bootstrap = vmEnv->FindClass("de/kodahosting/kodadash/bootstrap/Bootstrap");
+            if (bootstrap) {
+                jmethodID start = vmEnv->GetStaticMethodID(bootstrap, "start", "()V");
+                if (start) vmEnv->CallStaticVoidMethod(bootstrap, start);
+                vmEnv->DeleteLocalRef(bootstrap);
+            }
+            if (vmEnv->ExceptionCheck()) {
+                LOGE("Portable KodaDash bootstrap failed");
+                vmEnv->ExceptionDescribe();
+                vmEnv->ExceptionClear();
+            }
         }
     }
 
@@ -417,29 +434,3 @@ Java_eu_kodanetwork_mchost_service_IsolatedJvmService_startEmbeddedJvmNative(
 
     return 0;
 }
-
-/**
- * Ultra Performance Mode: narrows the CPU affinity of a process (all its threads) to
- * the given core bitmask. Works for our own app and child processes, no shell involved.
- */
-extern "C" JNIEXPORT jint JNICALL
-Java_eu_kodanetwork_mchost_util_PerformanceBoost_nativeSetAffinity(
-        JNIEnv* env,
-        jclass clazz,
-        jint pid,
-        jlong mask) {
-    (void) env;
-    (void) clazz;
-    if (pid <= 0 || mask == 0) return -1;
-    cpu_set_t set;
-    CPU_ZERO(&set);
-    for (int i = 0; i < CPU_SETSIZE && i < 64; i++) {
-        if (((mask >> i) & 1LL) != 0) CPU_SET(i, &set);
-    }
-    if (sched_setaffinity((pid_t) pid, sizeof(set), &set) != 0) {
-        LOGI("sched_setaffinity failed for pid %d: %s", (int) pid, strerror(errno));
-        return -1;
-    }
-    return 0;
-}
-

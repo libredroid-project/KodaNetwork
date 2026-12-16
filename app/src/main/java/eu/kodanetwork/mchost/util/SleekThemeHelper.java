@@ -53,7 +53,7 @@ public class SleekThemeHelper {
         if (root != null) styleTree(root);
     }
 
-    private static void styleTree(View v) {
+    static void styleTree(View v) {
         if (v instanceof TextView) {
             TextView tv = (TextView) v;
             // warm text colours, the cold blue gray does not fit here

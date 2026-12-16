@@ -40,8 +40,20 @@ public final class KodaSheetMotion {
         }
         eu.kodanetwork.mchost.util.ButtonMetrics.trim(
                 root, root.getResources().getDisplayMetrics().density);
+        if (!eu.kodanetwork.mchost.ui.ActionMotion.enabled(root)) return;
         ViewGroup group = (ViewGroup) root;
         float density = group.getResources().getDisplayMetrics().density;
+        // Let the first visible actions follow each other without changing disabled opacity.
+        ViewGroup scroll=root.findViewById(eu.kodanetwork.mchost.R.id.tool_scroll);
+        if (scroll!=null && scroll.getChildAt(0) instanceof ViewGroup rows) {
+            for (int i=0,order=0;i<rows.getChildCount() && order<9;i++) {
+                View row=rows.getChildAt(i);
+                if (!row.hasOnClickListeners() || row.getVisibility()!=View.VISIBLE) continue;
+                row.setTranslationX(-9*density);
+                row.animate().translationX(0).setStartDelay(45L+order++*24L)
+                        .setDuration(235).setInterpolator(new DecelerateInterpolator(1.7f)).start();
+            }
+        }
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
             child.setAlpha(0f);
@@ -49,7 +61,7 @@ public final class KodaSheetMotion {
             child.animate()
                     .alpha(1f)
                     .translationY(0f)
-                    .setStartDelay(50L + i * 45L)
+                    .setStartDelay(25L + Math.min(i,5) * 32L)
                     .setDuration(260)
                     .setInterpolator(new DecelerateInterpolator(1.6f))
                     .start();
@@ -59,8 +71,7 @@ public final class KodaSheetMotion {
     /** a small pop when the destructive button becomes usable. */
     public static void pop(View view) {
         if (view == null) return;
-        if (!eu.kodanetwork.mchost.App.getPrefs(view.getContext())
-                .getBoolean("dev_playful_motion", false)) return;
+        if (!eu.kodanetwork.mchost.ui.ActionMotion.enabled(view)) return;
         view.animate().scaleX(1.04f).scaleY(1.04f).setDuration(110)
                 .withEndAction(() -> view.animate().scaleX(1f).scaleY(1f).setDuration(120).start())
                 .start();

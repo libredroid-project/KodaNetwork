@@ -1974,10 +1974,10 @@
     <string name="attach_viewer_loading">加载中…</string>
     <string name="chat_browse_files">浏览文件…</string>
     <string name="ultra_performance">极致性能模式</string>
-    <string name="ultra_performance_desc">把整部手机都交给这个服务器：独占运行、最高 CPU 优先级、唤醒和 Wi-Fi 锁，以及最大的内存预算。同一时间只能运行一个极致模式服务器。</string>
-    <string name="ultra_status_on">已启用：独占、CPU 优先级、唤醒/Wi-Fi 锁 · 内存最高 %1$s</string>
+    <string name="ultra_performance_desc">极致模式仅运行此服务器，自动设置 JVM 内存上限，并在 Android 允许的范围内提高线程优先级。</string>
+    <string name="ultra_status_on">极致模式已启用 · 堆内存上限 %1$s</string>
     <string name="ultra_status_off">已关闭：与 Android 和其他服务器共享手机资源。</string>
-    <string name="ultra_status_restart">内存更改在重启后生效。</string>
+    <string name="ultra_status_restart">重启服务器后内存上限生效。关闭极致模式会恢复手动设置。</string>
     <string name="ultra_battery_title">允许后台高性能</string>
     <string name="ultra_battery_message">极致性能模式需要应用不受电池优化限制，以免 Android 在后台限速或停止服务器。请在下一屏选择“无限制”。</string>
     <string name="ultra_battery_open">打开设置</string>
@@ -1992,7 +1992,7 @@
     <string name="ultra_hold_idle">长按以激活</string>
     <string name="ultra_hold_done">极致已激活</string>
     <string name="ultra_warning_title">要激活极致性能模式吗？</string>
-    <string name="ultra_warning_message">此服务器将独占整部手机：独占 CPU 优先级和核心绑定、唤醒和 Wi-Fi 锁，不能同时运行其他服务器，Android 只保留最低限度的内存。后台的其他应用可能会被关闭。</string>
+    <string name="ultra_warning_message">极致模式会请求提高 CPU 优先级，并尝试保持设备和 Wi-Fi 唤醒。高负载可能导致手机发热、耗电加快。Android 可能关闭其他应用并限制性能。</string>
     <string name="ultra_warning_confirm">激活极致</string>
     <string name="ultra_warning_arming">正在开启独占模式…</string>
     <string name="praetor_ram_reduced">内存已降至 %1$s</string>

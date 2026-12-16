@@ -223,6 +223,7 @@ public class PlayersRoute extends RouteHandler {
             JsonArray players = future.get();
             JsonObject response = new JsonObject();
             response.add("players", players);
+            response.add("joinRequests", plugin.getJoinRequests().list());
             sendJson(exchange, 200, response);
 
         } catch (Exception e) {

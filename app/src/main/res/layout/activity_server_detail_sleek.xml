@@ -54,7 +54,7 @@
             android:layout_marginStart="12dp">
 
             <TextView
-                android:id="@+id/tv_server_name"
+                android:id="@+id/tv_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Server"
@@ -89,6 +89,7 @@
             </LinearLayout>
         </LinearLayout>
 
+        <include layout="@layout/server_header_actions"/>
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/fab_power"
             android:layout_width="48dp"

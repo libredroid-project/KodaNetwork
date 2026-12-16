@@ -44,6 +44,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.6";
 import { unzipSync } from "https://esm.sh/fflate@0.8.2";
 import { sendKodaMail } from "../_shared/resend.ts";
+import { serverStatus } from "../_shared/serverStatus.ts";
 
 const API_NAME = "KodaHosting API";
 const API_VERSION = "1";
@@ -237,7 +238,7 @@ function jsonBody(req: Request): Promise<any> {
 async function buildStatus(admin: Admin) {
   const [settingsRes, serversRes, extCountRes, vpsRes, releaseRes] = await Promise.all([
     admin.from("app_settings").select("key,value").in("key", ["maintenance_mode"]),
-    admin.from("koda_servers").select("server_version,online_players").not("host", "like", "deleted_%"),
+    admin.from("koda_servers").select("server_version,online_players,last_online").not("host", "like", "deleted_%"),
     admin.from("extensions").select("id", { count: "exact", head: true }).eq("status", "APPROVED"),
     admin.from("vps_stats").select("*").order("created_at", { ascending: false }).limit(1).maybeSingle(),
     admin.from("releases").select("version_code,version_name,channel,created_at")
@@ -254,7 +255,7 @@ async function buildStatus(admin: Admin) {
     const state = String((s as any).server_version ?? "");
     if (state === "" || state === "HIBERNATED") continue;
     serversTotal += 1;
-    playersOnline += Number((s as any).online_players ?? 0) || 0;
+    playersOnline += serverStatus(s).players;
   }
 
   const vps = vpsRes.data as any;
@@ -1588,16 +1589,6 @@ async function myExtensions(admin: Admin, user: { id: string }, cors: Record<str
 const SERVER_PUBLIC_COLUMNS =
   "host,base_domain,server_version,online_players,max_players,motd,gamemode,difficulty,pvp,whitelist,last_online,ram_mb,is_banned,owner_app_uuid";
 
-function serverStatus(row: any) {
-  const raw = String(row.server_version ?? "").trim();
-  const online = !!raw && raw !== "HIBERNATED" && raw !== "DELETED"
-    && !raw.startsWith("OFFLINE") && !raw.startsWith("CMD:");
-  return {
-    status: online ? "ONLINE" : raw === "HIBERNATED" ? "HIBERNATED" : "OFFLINE",
-    version: online ? raw.replace(/^OFFLINE\|/, "").split(" | ")[0].trim() : "",
-  };
-}
-
 /** the server owner, but only when that account linked a minecraft username. */
 async function ownerFor(admin: Admin, ownerAppUuid: string | null | undefined) {
   if (!ownerAppUuid) return null;
@@ -1633,7 +1624,7 @@ function mapServerRow(row: any, owner: { mc_username: string; nickname: string |
     domain: row.base_domain || "kodanetwork.eu",
     status: state.status,
     version: state.version,
-    players_online: Number(row.online_players ?? 0) || 0,
+    players_online: state.players,
     players_max: Number(row.max_players ?? 0) || 0,
     motd: row.motd ?? "",
     gamemode: row.gamemode ?? "",
@@ -1856,7 +1847,7 @@ async function inviteInfo(admin: Admin, tokenParam: string, cors: Record<string,
   const host = String(inv.host ?? "");
   const { data: rowData } = await admin
     .from("koda_servers")
-    .select("host,base_domain,server_version,online_players,max_players,motd,is_banned,bedrock_port")
+    .select("host,base_domain,server_version,online_players,max_players,motd,is_banned,bedrock_port,last_online")
     .eq("host", host)
     .maybeSingle();
   const row = rowData as any;
@@ -1887,7 +1878,7 @@ async function inviteInfo(admin: Admin, tokenParam: string, cors: Record<string,
       motd: row.motd ?? "",
       status: state.status,
       version: state.version,
-      players_online: Number(row.online_players ?? 0) || 0,
+      players_online: state.players,
       players_max: Number(row.max_players ?? 0) || 0,
     },
     live,

@@ -149,6 +149,8 @@ public class DeleteServerActivity extends AppCompatActivity {
     }
 
     private void proceedAfterConfirm() {
+        if (server.hasFileWork() || server.isUpdating()) { Toast.makeText(this,R.string.tool_stop_first,Toast.LENGTH_LONG).show(); return; }
+        server.health.restartAt=0;
         if (pendingLocalOnly) {
             permanentlyDelete();
         } else {
@@ -240,6 +242,7 @@ public class DeleteServerActivity extends AppCompatActivity {
                     }
                 }
                 
+                if (server.localTest) { showFinalActions(); return; }
                 String anonKey = eu.kodanetwork.mchost.security.PraetorSecurity.getSupabaseKey();
                 android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
                 // the rpc authorises with the device token in the body (fn_verify_device_token).
@@ -248,7 +251,7 @@ public class DeleteServerActivity extends AppCompatActivity {
                 String authHeader = "Bearer " + anonKey;
                 
                 // 2. delete the DNS link
-                if (server.getSubdomain() != null && !server.getSubdomain().isEmpty()) {
+                if (!server.localTest && server.getSubdomain() != null && !server.getSubdomain().isEmpty()) {
                     setMsg(getString(R.string.delete_server_dns), getString(R.string.delete_server_dns_sub));
                     try {
                         new eu.kodanetwork.mchost.network.supabase.SupabaseFunctionsClient(this)
@@ -404,6 +407,7 @@ public class DeleteServerActivity extends AppCompatActivity {
      * database. failures are only logged, the server is already gone from the phone.
      */
     private void cleanupOnline() {
+        if (server.localTest) return;
         try {
             if (server.getSubdomain() != null && !server.getSubdomain().isEmpty()
                     && !addressIsGone(server.getSubdomain(), server.getBaseDomain())) {

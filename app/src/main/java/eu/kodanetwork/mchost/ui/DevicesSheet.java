@@ -73,7 +73,7 @@ public final class DevicesSheet {
 
     public static void show(Activity activity, Runnable onClose) {
         if (!OnlineFeatures.available(activity)) return;
-        BottomSheetDialog sheet = new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog);
+        BottomSheetDialog sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
         View content = activity.getLayoutInflater().inflate(R.layout.sheet_devices, null);
         sheet.setContentView(content);
         KodaSheet.styleWindow(sheet.getWindow());

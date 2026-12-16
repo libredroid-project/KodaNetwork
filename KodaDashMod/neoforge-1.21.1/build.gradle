@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.78'
 }
 
-version = '1.3.0-neoforge1.21.1'
+version = '1.4.0-neoforge1.21.1'
 group = 'de.kodahosting.kodadash'
 base {
     archivesName = 'kodadash-neoforge-1.21.1'
@@ -28,11 +28,14 @@ sourceSets {
     main {
         java {
             srcDir '../shared/src/main/java'
+            srcDir '../../KodaDash/src/main/java/de/kodahosting/kodadash/protocol'
         }
     }
 }
 
 processResources {
+    from '../../LICENSE'
+    from('../../app/src/main/assets/licenses') { include 'monaco.txt', 'codicons.txt', 'cc_by_4.txt' }
     inputs.property 'version', project.version
     filesMatching('META-INF/neoforge.mods.toml') {
         expand 'version': project.version

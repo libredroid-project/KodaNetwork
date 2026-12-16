@@ -69,37 +69,56 @@ public final class MinecraftColors {
      */
     public static String toServerMotd(String input, boolean supportsHex) {
         if (input == null) return "";
+        return toPropertiesEscaped(serverText(input,supportsHex));
+    }
+
+    public static boolean supportsHex(String version) {
+        if (version == null || version.matches("^[2-9][0-9]+[.].*")) return true;
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^|[^0-9])1\\.(\\d+)").matcher(version);
+        return !m.find() || m.group(1).length()>2 || Integer.parseInt(m.group(1))>=16;
+    }
+
+    public static String serverText(String raw, boolean supportsHex) {
+        String input = raw.replace('§','&').replace("\r\n","\n").replace('\r','\n');
         StringBuilder out = new StringBuilder(input.length());
-        for (int i = 0; i < input.length(); i++) {
-            char c = input.charAt(i);
-
-            if (c == '&' && i + 1 < input.length()) {
-                char next = input.charAt(i + 1);
-
-                // hex colour, both spellings people use
-                if (next == '#' && i + 8 <= input.length() && isHex(input.substring(i + 2, i + 8))) {
-                    out.append(hexToServer(input.substring(i + 2, i + 8), supportsHex));
-                    i += 7;
+        for (int i=0; i<input.length(); i++) {
+            char c=input.charAt(i);
+            if (c=='&' || c=='<') {
+                HexMatch match=parseHex(input,i);
+                if (match!=null) {
+                    out.append(hexToServer(String.format(java.util.Locale.ROOT,"%06x",match.color&0xffffff),supportsHex));
+                    i+=match.len-1;
                     continue;
                 }
-                if (next == '<' && i + 9 < input.length() && input.charAt(i + 8) == '>'
-                        && isHex(input.substring(i + 2, i + 8))) {
-                    out.append(hexToServer(input.substring(i + 2, i + 8), supportsHex));
-                    i += 8;
-                    continue;
-                }
-                if (CODES.indexOf(Character.toLowerCase(next)) >= 0
-                        || "klmnor".indexOf(Character.toLowerCase(next)) >= 0) {
-                    out.append('\u00A7').append(Character.toLowerCase(next));
-                    i++;
-                    continue;
+                if (c=='&' && i+1<input.length()) {
+                    char next=Character.toLowerCase(input.charAt(i+1));
+                    if ((CODES+"klmnor").indexOf(next)>=0) {
+                        out.append('§').append(next);
+                        i++;
+                        continue;
+                    }
                 }
             }
-
-            // an existing section sign stays, that value is already in server form
             out.append(c);
         }
-        return toPropertiesEscaped(out.toString());
+        return out.toString();
+    }
+
+    public static String gradient(String input,int start,int end) {
+        String plain = toSpannable(input).toString();
+        int length = plain.codePointCount(0,plain.length());
+        StringBuilder result = new StringBuilder();
+        for (int i=0,n=0;i<plain.length();n++) {
+            int cp=plain.codePointAt(i);
+            i+=Character.charCount(cp);
+            if (!Character.isWhitespace(cp)) {
+                float t=(float)n/Math.max(1,length-1);
+                int rgb=androidx.core.graphics.ColorUtils.blendARGB(start,end,t);
+                result.append(String.format(java.util.Locale.ROOT,"&#%06X",rgb&0xffffff));
+            }
+            result.appendCodePoint(cp);
+        }
+        return result.length()==0 ? "" : result.append("&r").toString();
     }
 
     /**
@@ -115,7 +134,8 @@ public final class MinecraftColors {
         StringBuilder out = new StringBuilder(value.length() + 16);
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
-            if (c == '\\') out.append("\\\\");
+            if (i==0 && c==' ') out.append("\\u0020");
+            else if (c == '\\') out.append("\\\\");
             else if (c < 0x20 || c > 0x7E) out.append(String.format("\\u%04X", (int) c));
             else out.append(c);
         }
@@ -298,7 +318,7 @@ public final class MinecraftColors {
             if (s.charAt(i) == '&' && i + 1 < s.length()) {
                 char code = Character.toLowerCase(s.charAt(i + 1));
                 int color = colorFor(code);
-                if (color != -1) {
+                if (CODES.indexOf(code) >= 0) {
                     flush(out, runFrom, st);
                     st = new Style();
                     st.color = color;

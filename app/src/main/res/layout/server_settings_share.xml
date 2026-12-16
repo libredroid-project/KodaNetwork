@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+                android:id="@+id/card_settings_share"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="#241C18"
+                app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="16dp">
+
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="@string/share_card_title" android:textColor="#FF6B00"
+                        android:textSize="11sp" android:fontFamily="@font/font_koda"
+                        android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_create_invite" style="@style/KodaButton"
+                        android:layout_width="match_parent" android:layout_height="48dp"
+                        android:text="@string/share_create_link"
+                        android:fontFamily="@font/font_koda"
+                        android:textSize="13sp"
+                        app:cornerRadius="@dimen/koda_control_radius"
+                        android:layout_marginBottom="4dp"/>
+
+                    <LinearLayout android:id="@+id/layout_invites"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="vertical"/>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>

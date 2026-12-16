@@ -88,8 +88,9 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                     .append(s.getRamMB()).append('|')
                     .append(s.getType()).append('|')
                     .append(s.getVersion()).append('|')
-                    .append(s.isUpdating()).append('|')
+                    .append(s.isUpdating() || s.hasFileWork()).append('|')
                     .append(s.banned).append('|')
+                    .append(s.iconRevision).append('|')
                     .append(s.getName()).append('|')
                     .append(s.getJoinAddress()).append('|')
                     .append(s.isDatabase()).append('\n');
@@ -97,10 +98,10 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
         return sb.toString();
     }
 
-    private static String liveSignature(List<ServerInstance> list) {
+    private String liveSignature(List<ServerInstance> list) {
         StringBuilder sb = new StringBuilder();
         for (ServerInstance s : list) {
-            sb.append(s.onlinePlayers).append('|')
+            sb.append(s.health.label(ctx,s)).append(s.onlinePlayers).append('|')
                     .append(s.onlinePlayerNames == null ? 0 : s.onlinePlayerNames.size()).append('|')
                     .append(s.ramMeasured).append('|')
                     .append(s.ramUsageMB).append('|')
@@ -217,6 +218,23 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             cardFace = v.findViewById(R.id.container_main);
         }
 
+        private String measuredRam(ServerInstance s) {
+            if (s.state == ServerInstance.State.ONLINE && !s.ramMeasured)
+                return String.format(java.util.Locale.US, "— / %.1fGB", s.getRamMB() / 1024f);
+            int used = s.state == ServerInstance.State.ONLINE ? s.ramUsageMB : 0;
+            return String.format(java.util.Locale.US, "%.1fGB / %.1fGB", used / 1024f, s.getRamMB() / 1024f);
+        }
+
+        private void bindBattery() {
+            if (tvBattery == null || tvBattery.getVisibility() != View.VISIBLE) return;
+            android.os.BatteryManager battery = ctx.getSystemService(android.os.BatteryManager.class);
+            int level = battery == null ? -1 : battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+            boolean valid = level >= 0 && level <= 100;
+            tvBattery.setText(valid ? level + "%" : "—");
+            android.widget.ProgressBar bar = itemView.findViewById(R.id.pb_battery);
+            if (bar != null) bar.setProgress(valid ? level : 0);
+        }
+
         /** colored avatar circle with a letter (v2 card footer). */
         private android.view.View makeAvatar(String label, int bgColor, boolean wide, boolean isLight) {
             float d = ctx.getResources().getDisplayMetrics().density;
@@ -274,7 +292,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 if (!eu.kodanetwork.mchost.security.PraetorSystem.checkRamForStart(ctx, s)) return;
                 pulse(v);
                 showPendingPill(s, "Starting", 0xFFFBBF24, startAction, startSpin);
-                s.state = ServerInstance.State.STARTING;
+                if (!s.reserveStart()) return;
                 eu.kodanetwork.mchost.model.ServerRepo.get(ctx).update(s);
                 Intent intent = new Intent(ctx, KodaServerService.class);
                 intent.setAction(KodaServerService.ACTION_START);
@@ -476,7 +494,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                         busy = false;
                         break;
                 }
-                if (s.isUpdating()) busy = true;
+                if (s.isUpdating() || s.hasFileWork()) busy = true;
             }
             statusFrame.setContentDescription(label);
             statusFrame.setState(color, busy);
@@ -485,6 +503,11 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
 
         /** cheap live-number refresh used by the one-second payload bind. */
         void bindLive(ServerInstance s) {
+            String progress=s.health.label(ctx,s);
+            if (!progress.isEmpty()) {
+                if (ver!=null) ver.setText(progress);
+                else if (addr!=null) addr.setText(progress);
+            }
             boolean isLight = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(ctx);
             if (tvUptime != null) {
                 bindUptime(s, isLight);
@@ -517,18 +540,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             }
             int ramTotal = s.getRamMB();
             int ramUsed = s.ramUsageMB;
-            if (ram != null) {
-                if (s.isDatabase()) {
-                    ram.setText(String.format(java.util.Locale.US, "%.1fGB / %.1fGB", 0f, ramTotal / 1024f));
-                } else {
-                    String ramText = String.format(java.util.Locale.US, "%.1fGB / %.1fGB", 0f, ramTotal / 1024f);
-                    if (s.state == ServerInstance.State.ONLINE && ramUsed > 0) {
-                        ramText = String.format(java.util.Locale.US, "%.1fGB / %.1fGB",
-                                ramUsed / 1024f, ramTotal / 1024f);
-                    }
-                    ram.setText(ramText);
-                }
-            }
+            if (ram != null) ram.setText(measuredRam(s));
             if (pbRam != null) {
                 pbRam.setMax(ramTotal);
                 pbRam.setProgress((ramUsed > 0 && s.state == ServerInstance.State.ONLINE) ? ramUsed : 0);
@@ -612,29 +624,14 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 // RAM still says something for a database
                 int ramTotal = s.getRamMB();
                 int ramUsed = s.ramUsageMB;
-                String ramText = String.format(java.util.Locale.US, "%.1fGB / %.1fGB", 0f, ramTotal / 1024f);
-                if (s.state == ServerInstance.State.ONLINE && ramUsed > 0) {
-                    ramText = String.format(java.util.Locale.US, "%.1fGB / %.1fGB", ramUsed / 1024f, ramTotal / 1024f);
-                }
-                ram.setText(ramText);
+                ram.setText(measuredRam(s));
 
                 if (pbRam != null) {
                     pbRam.setMax(ramTotal);
                     pbRam.setProgress((ramUsed > 0 && s.state == ServerInstance.State.ONLINE) ? ramUsed : 0);
                 }
 
-                // and so does the battery/CPU meter
-                android.widget.ProgressBar pbBattery = itemView.findViewById(R.id.pb_battery);
-                if (tvBattery != null) {
-                    if (s.state == ServerInstance.State.ONLINE && ramTotal > 0) {
-                        int fakeCpu = Math.min(100, Math.max(5, (ramUsed * 100) / ramTotal));
-                        tvBattery.setText(fakeCpu + "%");
-                        if (pbBattery != null) pbBattery.setProgress(fakeCpu);
-                    } else {
-                        tvBattery.setText("0%");
-                        if (pbBattery != null) pbBattery.setProgress(0);
-                    }
-                }
+                bindBattery();
 
                 // status badge
                 ServerInstance.State st = s.state;
@@ -690,7 +687,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                             if (android.os.Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent);
                             else ctx.startService(intent);
                         } else {
-                            s.state = ServerInstance.State.STARTING;
+                            if (!s.reserveStart()) return;
                             eu.kodanetwork.mchost.model.ServerRepo.get(ctx).update(s);
                             android.content.Intent intent = new android.content.Intent(ctx, KodaServerService.class);
                             intent.setAction(KodaServerService.ACTION_START);
@@ -731,30 +728,14 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             // real RAM numbers
             int ramTotal = s.getRamMB();
             int ramUsed = s.ramUsageMB;
-            String ramText = String.format(java.util.Locale.US, "%.1fGB / %.1fGB", 0f, ramTotal / 1024f);
-            if (s.state == ServerInstance.State.ONLINE && ramUsed > 0) {
-                ramText = String.format(java.util.Locale.US, "%.1fGB / %.1fGB", ramUsed / 1024f, ramTotal / 1024f);
-            }
-            ram.setText(ramText);
+            ram.setText(measuredRam(s));
             
             if (pbRam != null) {
                 pbRam.setMax(ramTotal);
                 pbRam.setProgress((ramUsed > 0 && s.state == ServerInstance.State.ONLINE) ? ramUsed : 0);
             }
 
-            // battery/resource meter
-            android.widget.ProgressBar pbBattery = itemView.findViewById(R.id.pb_battery);
-            if (tvBattery != null) {
-                if (s.state == ServerInstance.State.ONLINE && ramTotal > 0) {
-                    // fake CPU, RAM load plus a bit of noise
-                    int fakeCpu = Math.min(100, Math.max(5, (ramUsed * 100) / ramTotal));
-                    tvBattery.setText(fakeCpu + "%");
-                    if (pbBattery != null) pbBattery.setProgress(fakeCpu);
-                } else {
-                    tvBattery.setText("0%");
-                    if (pbBattery != null) pbBattery.setProgress(0);
-                }
-            }
+            bindBattery();
 
             TextView tvTps = itemView.findViewById(R.id.tv_tps);
             if (tvTps != null) {
@@ -874,7 +855,15 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                     verText += s.getVersion();
                 }
             }
-            if (ver != null) ver.setText(verText);
+            String progress=s.health.label(ctx,s);
+            if (ver != null) ver.setText(progress.isEmpty()?verText:progress);
+            else if (!progress.isEmpty() && addr!=null) addr.setText(progress);
+            if (ctx instanceof android.app.Activity && !s.isDatabase()) {
+                View.OnClickListener history=v -> ServerTools.timeline((android.app.Activity)ctx,s,30);
+                if (ram!=null) ram.setOnClickListener(history);
+                View metric=itemView.findViewById(R.id.tv_tps);
+                if (metric!=null) metric.setOnClickListener(history);
+            }
 
             if (btnAction != null) {
                 btnAction.setTag(R.id.tag_themed, "BLOCKED");
@@ -900,7 +889,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                         else ctx.startService(i);
                     } else {
                         if (eu.kodanetwork.mchost.security.PraetorSystem.checkRamForStart(ctx, s)) {
-                            s.state = ServerInstance.State.STARTING;
+                            if (!s.reserveStart()) return;
                             eu.kodanetwork.mchost.model.ServerRepo.get(ctx).update(s);
                             
                             android.content.Intent i = new android.content.Intent(ctx, KodaServerService.class);

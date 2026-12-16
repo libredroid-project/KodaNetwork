@@ -22,6 +22,6 @@ Secure remote dashboard and console for KodaHosting servers.
 [[dependencies.kodadash]]
     modId="minecraft"
     mandatory=true
-    versionRange="[1.20,1.21)"
+    versionRange="[1.20.1]"
     ordering="NONE"
     side="SERVER"

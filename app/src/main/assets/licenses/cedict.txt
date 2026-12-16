@@ -1,0 +1,14 @@
+CC-CEDICT • Chinese-English dictionary
+
+The offline lookup data in chinese_dict.json includes an adaptation of
+CC-CEDICT by the CC-CEDICT community, published by MDBG.
+https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+https://cc-cedict.org/wiki/
+
+The dictionary references CEDICT, copyright (C) 1997, 1998 Paul Andrew Denisowski.
+The app uses simplified lookup keys and a compact JSON representation with
+pinyin and English definitions. Entries and alternative readings have been selected
+and reformatted. This adapted dictionary is available under Creative Commons
+Attribution-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+The complete terms are included in cc_by_sa_4.txt.

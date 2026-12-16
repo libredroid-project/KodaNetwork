@@ -71,7 +71,7 @@ final class BlockPreviews {
     private static void screen(KodaSheet menu, int title, int layout) {
         Activity host = (Activity) menu.root.getContext();
         menu.row(host.getString(title), null, false, v -> {
-            Dialog preview = new Dialog(host, R.style.Theme_KodaNetwork);
+            Dialog preview = eu.kodanetwork.mchost.ui.ActionMotion.track(new Dialog(host, R.style.Theme_KodaNetwork));
             preview.setContentView(R.layout.dialog_block_preview);
             ViewGroup content = preview.findViewById(R.id.preview_content);
             host.getLayoutInflater().inflate(layout, content);

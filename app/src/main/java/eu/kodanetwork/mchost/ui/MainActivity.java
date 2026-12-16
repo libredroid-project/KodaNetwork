@@ -316,6 +316,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
 
         try {
             repo = ServerRepo.get(this);
+            eu.kodanetwork.mchost.service.ServerWidgets.update(this,null);
             rv = findViewById(R.id.rv);
             tvEmpty = findViewById(R.id.tv_empty);
             classicHome = !websiteDesignActive && findViewById(R.id.main_root_layout) != null;
@@ -385,104 +386,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             if (websiteDesignActive) {
                 // the website home keeps its own animated overflow panel instead of the
                 // standard More bottom sheet
-                View btnDonateMain = findViewById(R.id.btn_donate_main);
-                if (btnDonateMain != null) {
-                    OnlineFeatures.onlyOnline(btnDonateMain);
-                    btnDonateMain.setOnClickListener(v -> {
-                        hideWebsiteMoreMenu();
-                        if (!OnlineFeatures.available(this)) return;
-                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
-                        try {
-                            startActivity(new Intent(Intent.ACTION_VIEW,
-                                    android.net.Uri.parse("https://ko-fi.com/kodahosting")));
-                        } catch (Exception e) {
-                            android.widget.Toast.makeText(this, "https://ko-fi.com/kodahosting", android.widget.Toast.LENGTH_LONG).show();
-                        }
-                    });
-                }
-                View btnDiscordMain = findViewById(R.id.btn_discord_main);
-                if (btnDiscordMain != null) {
-                    OnlineFeatures.onlyOnline(btnDiscordMain);
-                    btnDiscordMain.setOnClickListener(v -> {
-                        hideWebsiteMoreMenu();
-                        if (!OnlineFeatures.available(this)) return;
-                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 20);
-                        try {
-                            startActivity(new Intent(Intent.ACTION_VIEW,
-                                    android.net.Uri.parse("https://discord.gg/e5axQpq3xp")));
-                        } catch (Exception e) {
-                            android.widget.Toast.makeText(this, "https://discord.gg/e5axQpq3xp", android.widget.Toast.LENGTH_LONG).show();
-                        }
-                    });
-                }
-                View btnGithubMain = findViewById(R.id.btn_github_main);
-                if (btnGithubMain != null) {
-                    OnlineFeatures.onlyOnline(btnGithubMain);
-                    btnGithubMain.setOnClickListener(v -> {
-                        hideWebsiteMoreMenu();
-                        if (!OnlineFeatures.available(this)) return;
-                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 20);
-                        try {
-                            startActivity(new Intent(Intent.ACTION_VIEW,
-                                    android.net.Uri.parse("https://github.com/libredroid-project/KodaNetwork")));
-                        } catch (Exception e) {
-                            android.widget.Toast.makeText(this, "github.com/libredroid-project/KodaNetwork", android.widget.Toast.LENGTH_LONG).show();
-                        }
-                    });
-                }
-                View btnSupportMain = findViewById(R.id.btn_support_main);
-                if (btnSupportMain != null) {
-                    OnlineFeatures.onlyOnline(btnSupportMain);
-                    btnSupportMain.setOnClickListener(v -> {
-                        hideWebsiteMoreMenu();
-                        if (!OnlineFeatures.available(this)) return;
-                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
-                        SupportSelectionDialog dialog = new SupportSelectionDialog(this, new SupportSelectionDialog.SupportDialogListener() {
-                            @Override
-                            public void onReportBugClicked() {
-                                Intent intent = new Intent(MainActivity.this, CreateSupportTicketActivity.class);
-                                intent.putExtra("TICKET_TYPE", "BUG");
-                                startActivity(intent);
-                            }
-
-                            @Override
-                            public void onReportServerClicked() {
-                                Intent intent = new Intent(MainActivity.this, CreateSupportTicketActivity.class);
-                                intent.putExtra("TICKET_TYPE", "SERVER_REPORT");
-                                startActivity(intent);
-                            }
-
-                            @Override
-                            public void onQuestionClicked() {
-                                Intent intent = new Intent(MainActivity.this, CreateSupportTicketActivity.class);
-                                intent.putExtra("TICKET_TYPE", "QUESTION");
-                                startActivity(intent);
-                            }
-
-                            @Override
-                            public void onIdeaClicked() {
-                                Intent intent = new Intent(MainActivity.this, CreateSupportTicketActivity.class);
-                                intent.putExtra("TICKET_TYPE", "IDEA");
-                                startActivity(intent);
-                            }
-
-                            @Override
-                            public void onMyTicketsClicked() {
-                                startActivity(new Intent(MainActivity.this, SupportTicketListActivity.class));
-                            }
-                        });
-                        OnlineFeatures.dismissOffline(dialog);
-                        dialog.show();
-                    });
-                }
-                View btnDebug = findViewById(R.id.btn_debug_log);
-                if (btnDebug != null) {
-                    btnDebug.setOnClickListener(v -> {
-                        hideWebsiteMoreMenu();
-                        eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
-                        startActivity(new Intent(this, DebugLogActivity.class));
-                    });
-                }
+                HomeActions.bindWebsite(this, this::hideWebsiteMoreMenu);
                 setupWebsiteMoreMenu();
                 setupWebsiteCollapsingHeader();
             } else {
@@ -495,8 +399,9 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
                     if (!OnlineFeatures.available(this)) return;
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
                     Intent intent = new Intent(this, NotificationsActivity.class);
-                    if (classicHome) {
-                        HomeIconMotion.ringBell(this, v, findViewById(R.id.iv_notif_bell),
+                    if (v instanceof android.widget.ImageView || v instanceof android.view.ViewGroup) {
+                        View bell=findViewById(R.id.iv_notif_bell);
+                        HomeIconMotion.ringBell(this, v, bell!=null ? bell : v,
                                 findViewById(R.id.view_notif_badge),
                                 () -> HomeIconMotion.launchFromView(this, intent, v));
                     } else {
@@ -510,7 +415,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
                 btnSettings.setOnClickListener(v -> {
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 80);
                     Intent intent = new Intent(this, SettingsActivity.class);
-                    if (classicHome) {
+                    if (v instanceof android.widget.ImageView) {
                         HomeIconMotion.turnGear(this, v,
                                 () -> HomeIconMotion.launchFromView(this, intent, v));
                     } else {
@@ -565,7 +470,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         if (tutorialRunning && !eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("tutorial_completed_v2", false)) return;
         android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
         if (!prefs.getBoolean("tos_accepted_v3", false) || (newTs > 0 && newTs > prefs.getLong("accepted_tos_version_ts", 0))) {
-            android.app.Dialog dialog = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+            android.app.Dialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen));
             dialog.setContentView(R.layout.dialog_tos);
         eu.kodanetwork.mchost.util.DialogLandFix.apply(dialog);
             dialog.setCancelable(false);
@@ -649,7 +554,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
     private ServerInstance pendingServerOpen;
     private View pendingServerOrigin;
 
-    private void openServer(ServerInstance s, View origin) {
+    void openServer(ServerInstance s, View origin) {
         if (eu.kodanetwork.mchost.util.BiometricHelper.isBioEnabledFor(this, "bio_on_server_click")) {
             pendingServerOpen = s;
             pendingServerOrigin = origin;
@@ -707,6 +612,13 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
     }
 
     private void runAutoStart() {
+        String id = getIntent().getStringExtra(eu.kodanetwork.mchost.service.ServerWidgets.OPEN);
+        if (id!=null) {
+            getIntent().removeExtra(eu.kodanetwork.mchost.service.ServerWidgets.OPEN);
+            ServerInstance selected = repo.byId(id);
+            if (selected!=null) openServer(selected,null);
+            return;
+        }
         String autoStartId = getIntent().getStringExtra("auto_start_server");
         if (autoStartId != null && !autoStartId.isEmpty()) {
             Intent startSvc = new Intent(this, KodaServerService.class);
@@ -1395,7 +1307,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
 
     private void showUpdateRequiredDialog() {
         if (isFinishing() || isDestroyed()) return;
-        com.google.android.material.bottomsheet.BottomSheetDialog dialog = new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog);
+        com.google.android.material.bottomsheet.BottomSheetDialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
         dialog.setCancelable(false);
         dialog.setCanceledOnTouchOutside(false);
 
@@ -1491,7 +1403,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             try {
                 List<ServerInstance> list = repo.all();
                 for (ServerInstance srv : list) {
-                    if (srv.state == ServerInstance.State.OFFLINE && srv.getSubdomain() != null && !srv.getSubdomain().isEmpty()) {
+                    if (!srv.localTest && srv.state == ServerInstance.State.OFFLINE && srv.getSubdomain() != null && !srv.getSubdomain().isEmpty()) {
                         okhttp3.Request request = new okhttp3.Request.Builder()
                             .url(eu.kodanetwork.mchost.security.PraetorSecurity.getSupabaseUrl() + "/rest/v1/v_servers_public?host=eq." + srv.getSubdomain() + "&select=server_version")
                             .get()
@@ -1610,37 +1522,6 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         super.onDestroy();
     }
 
-    private void showSupportDialog() {
-        android.app.Dialog dialog = new android.app.Dialog(this);
-        dialog.setContentView(R.layout.dialog_praetor_support);
-        eu.kodanetwork.mchost.util.DialogLandFix.apply(dialog);
-        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-        dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-
-        String praetorHtml = "<font color=\"#4CAF50\">DONATE</font>";
-        ((android.widget.TextView) dialog.findViewById(R.id.tv_dialog_title)).setText(android.text.Html.fromHtml(praetorHtml, android.text.Html.FROM_HTML_MODE_LEGACY));
-        android.widget.TextView subtitle = dialog.findViewById(R.id.tv_dialog_subtitle);
-        subtitle.setVisibility(android.view.View.GONE);
-        ((android.widget.TextView) dialog.findViewById(R.id.tv_dialog_message)).setText(android.text.Html.fromHtml("KodaHosting is built and maintained by a <font color=\"#FF8C00\">single developer</font>.<br><br>By supporting me on Ko-fi, you directly help me pay for the <font color=\"#FFFFFF\">expensive server costs</font> and keep this project <font color=\"#AAAAAA\">completely ad-free</font>.<br><br>Every coffee means the world to me and keeps KodaHosting alive!", android.text.Html.FROM_HTML_MODE_LEGACY));
-
-        android.widget.Button btnKofi = dialog.findViewById(R.id.btn_open_kofi);
-        if (btnKofi != null) {
-            btnKofi.setOnClickListener(v -> {
-                dialog.dismiss();
-                startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://ko-fi.com/kodahosting")));
-            });
-        }
-        
-        android.widget.Button btnCancel = dialog.findViewById(R.id.btn_dialog_cancel);
-        if (btnCancel != null) {
-            btnCancel.setOnClickListener(v -> dialog.dismiss());
-        }
-
-        OnlineFeatures.dismissOffline(dialog);
-        dialog.show();
-    }
-
-
     /**
      * sleek nav "Files": bottom sheet listing all servers; picking one opens the
      * server detail straight on its Files tab.
@@ -1653,7 +1534,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         }
 
         com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this));
         android.widget.LinearLayout content = new android.widget.LinearLayout(this);
         content.setOrientation(android.widget.LinearLayout.VERTICAL);
         float d = getResources().getDisplayMetrics().density;
@@ -1945,8 +1826,12 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         if (more == null || panel == null || scrim == null) return;
         more.setOnClickListener(v -> {
             eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 30);
-            if (panel.getVisibility() == View.VISIBLE) hideWebsiteMoreMenu();
-            else showWebsiteMoreMenu(panel, scrim);
+            Runnable toggle = () -> {
+                if (panel.getVisibility() == View.VISIBLE) hideWebsiteMoreMenu();
+                else showWebsiteMoreMenu(panel, scrim);
+            };
+            if (v instanceof android.widget.ImageView icon) HomeIconMotion.waveMore(icon,toggle);
+            else toggle.run();
         });
         scrim.setOnClickListener(v -> hideWebsiteMoreMenu());
     }
@@ -2161,7 +2046,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
     }
 
     private void showNicknameDialog(String appUuid, String deviceToken, String baseUrl, android.content.SharedPreferences prefs) {
-        android.app.Dialog dialog = new android.app.Dialog(this);
+        android.app.Dialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new android.app.Dialog(this));
         dialog.setContentView(R.layout.dialog_praetor_input);
         eu.kodanetwork.mchost.util.DialogLandFix.apply(dialog);
         dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
@@ -2318,7 +2203,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
                     for (ServerInstance s : repo.all()) {
                         for (int h = 0; h < hosts.length(); h++) {
                             String host = hosts.optString(h, "");
-                            if (host.equals(s.getSubdomain()) || host.equals(s.getName())) {
+                            if (!s.localTest && (host.equals(s.getSubdomain()) || host.equals(s.getName()))) {
                                 leftovers.add(s);
                                 break;
                             }

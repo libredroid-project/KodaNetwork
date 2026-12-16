@@ -1,15 +1,23 @@
 Terms of Service
-Last Updated: November 2026
+Last Updated: December 2026
 
 By downloading, installing, or using the KodaHosting mobile application, the Web Dashboard, and related services, you agree to comply with and be bound by these Terms of Service. If you do not agree to these Terms, you must uninstall the app and cease using our services immediately.
 
 Eligibility & Age Requirements
 
-You must be at least 16 years old to use this Service (the age of digital consent under Article 8 GDPR as implemented in Germany). Users under 16 require the consent of their legal guardian to use the Service. By agreeing to these Terms, you represent and warrant that you meet these age requirements, or that you have obtained the necessary consent from your legal guardian.
+If you are under 16, obtain permission from a parent or legal guardian before using the Service. Additional legal requirements for minors may apply.
 
 1. Service Overview
 
 KodaHosting provides a mobile environment and networking infrastructure that allows you to host Minecraft servers directly from your Android device. We provide the networking tunnels to proxy incoming player connections securely to your device. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Users are required to comply with the official Minecraft EULA when operating servers.
+
+Remote access and automation
+
+Only connect trusted clients to KodaDash and KodaMCP. Protect access links and credentials. Grant only the permissions needed and revoke access when you stop using a client. Make backups before enabling changes. An automated client can read private data and, if authorised, issue commands, change files or install software. Review the proposed actions and check that you have the right to share player data and third-party content with the chosen providers.
+
+Ultra mode dedicates the app to one server and automatically increases its memory limit. Android may limit performance or terminate processes. Intensive use may increase temperature and battery consumption. Monitor the device and save your work before enabling Ultra mode.
+
+The GPL v3 licence for KodaHosting and the respective licences of third-party components govern the use, modification and distribution of that software. These service terms do not limit rights granted under those licences or mandatory consumer rights.
 
 KodaHosting is provided completely free of charge. There are no purchases, no subscriptions, and no premium features. The full functionality of the app is available to all users at no cost.
 
@@ -55,7 +63,7 @@ Because the servers run on your own hardware, uptime depends directly on your de
 
 5. Account Termination
 
-We reserve the right to suspend or terminate your account and access to the KodaHosting proxy infrastructure at any time, for any reason, particularly if you violate the Acceptable Use Policy. A suspension applies to the device and account that caused it and can be appealed through the in-app ban appeal. If an appeal is rejected, another one can only be opened after 7 days. For severe abuse we may close ticket creation for an account completely. If a suspension lasts 14 days or more, the local servers of that device are hibernated; while suspended a server can only be downloaded (exported), and it can be started again after the suspension is lifted. Your server files remain on your device and are never uploaded to us; server records are kept as contract records for the statutory retention period described in the Privacy Policy. We may also delete accounts that have been inactive for an extended period.
+We reserve the right to suspend or terminate your account and access to the KodaHosting proxy infrastructure at any time, for any reason, particularly if you violate the Acceptable Use Policy. A suspension applies to the device and account that caused it and can be appealed through the in-app ban appeal. If an appeal is rejected, another one can only be opened after 7 days. For severe abuse we may close ticket creation for an account completely. If a suspension lasts 14 days or more, the local servers of that device are hibernated; while suspended a server can only be downloaded (exported), and it can be started again after the suspension is lifted. Server records are kept as contract records for the statutory retention period described in the Privacy Policy. We may also delete accounts that have been inactive for an extended period.
 
 6. Disclaimer of Warranties
 
@@ -116,7 +124,7 @@ We reserve the right to modify these Terms of Service at any time. Continued use
 Information in accordance with § 5 DDG (Digitale-Dienste-Gesetz):
 Responsible for the content of this application and website:
 Karol Brzostowski
-Deutschland Fixberg 17, 33106 Paderborn-Wewer
+Fixberg 17, 33106 Paderborn-Wewer, Germany
 Email: support@kodaserv.eu
 
 For legal matters concerning the developer's status as a minor, the legal guardians can be contacted via the same email address.

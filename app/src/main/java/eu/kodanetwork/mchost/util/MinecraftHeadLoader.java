@@ -35,9 +35,9 @@ public final class MinecraftHeadLoader {
     private static final java.util.HashMap<String, android.graphics.Bitmap> cache = new java.util.HashMap<>();
     private static final android.os.Handler mainHandler =
             new android.os.Handler(android.os.Looper.getMainLooper());
-    // one worker for everything: the mojang name endpoint does not like bursts
+    // Bound concurrency so one slow skin host cannot stall the entire player list.
     private static final java.util.concurrent.ExecutorService worker =
-            java.util.concurrent.Executors.newSingleThreadExecutor();
+            java.util.concurrent.Executors.newFixedThreadPool(3);
     private static final String USER_AGENT = "KodaHosting/1.0";
     private static final int CACHE_PX = 64;
 
@@ -61,7 +61,19 @@ public final class MinecraftHeadLoader {
         }
         android.content.Context app = context.getApplicationContext();
         worker.execute(() -> {
-            android.graphics.Bitmap head = NetworkMonitorManager.isInternetAvailable(app) ? fetch(name) : null;
+            java.io.File file = new java.io.File(app.getCacheDir(), "face-" +
+                    java.util.UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8)) + ".png");
+            android.graphics.Bitmap head = file.isFile() ? android.graphics.BitmapFactory.decodeFile(file.getPath()) : null;
+            if ((head == null || System.currentTimeMillis() - file.lastModified() > 86400000L)
+                    && NetworkMonitorManager.isInternetAvailable(app) && name.matches("[a-zA-Z0-9_]{1,16}|[a-fA-F0-9-]{36}")) {
+                android.graphics.Bitmap fresh = fetch(name);
+                if (fresh != null) {
+                    head = fresh;
+                    try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
+                        head.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+                    } catch (java.io.IOException ignored) {}
+                }
+            }
             if (head != null) {
                 synchronized (cache) {
                     if (cache.size() > 128) cache.clear();
@@ -73,8 +85,22 @@ public final class MinecraftHeadLoader {
         });
     }
 
+    /** Local identicon, visible immediately and usable without a skin service. */
+    public static android.graphics.Bitmap placeholder(String key) {
+        android.graphics.Bitmap face = android.graphics.Bitmap.createBitmap(8,8,android.graphics.Bitmap.Config.ARGB_8888);
+        int color = android.graphics.Color.HSVToColor(new float[]{Math.floorMod(key.hashCode(),360), .48f, .84f});
+        face.eraseColor(color);
+        for (int x=0;x<8;x++) for (int y=0;y<8;y++) {
+            if (y<2 || (y==2 && (key.hashCode() & (1<<x)) != 0) || (y==6 && x>=3 && x<=4))
+                face.setPixel(x,y,0xFF493535);
+            if (y==4 && (x==1 || x==6)) face.setPixel(x,y,0xFFFFFFFF);
+            if (y==4 && (x==2 || x==5)) face.setPixel(x,y,0xFF272330);
+        }
+        return scale(face,CACHE_PX);
+    }
+
     private static android.graphics.Bitmap fetch(String name) {
-        String uuid = mojangUuid(name);
+        String uuid = name.length() == 36 ? name.replace("-", "") : mojangUuid(name);
         if (uuid != null) {
             android.graphics.Bitmap fromSkin = mojangSkin(uuid);
             if (fromSkin != null) return fromSkin;
@@ -191,8 +217,8 @@ public final class MinecraftHeadLoader {
         java.io.InputStream in = null;
         try {
             java.net.HttpURLConnection conn = (java.net.HttpURLConnection) new java.net.URL(urlStr).openConnection();
-            conn.setConnectTimeout(8000);
-            conn.setReadTimeout(8000);
+            conn.setConnectTimeout(2600);
+            conn.setReadTimeout(3400);
             conn.setRequestProperty("User-Agent", USER_AGENT);
             if (conn.getResponseCode() != 200) return null;
             in = conn.getInputStream();

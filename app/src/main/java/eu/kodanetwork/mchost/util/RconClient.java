@@ -65,11 +65,11 @@ public final class RconClient {
 
             send(out, 1, TYPE_AUTH, password == null ? "" : password);
             Packet auth = read(in);
-            if (auth == null || auth.id == -1) return null;
+            if (auth == null || auth.id != 1 || auth.type != 2) return null;
 
             send(out, 2, TYPE_COMMAND, command == null ? "" : command);
             Packet response = read(in);
-            return response == null ? "" : response.body;
+            return response == null || response.id != 2 || response.type != 0 ? null : response.body;
         } catch (Exception e) {
             return null;
         }

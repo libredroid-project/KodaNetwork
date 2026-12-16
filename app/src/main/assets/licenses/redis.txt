@@ -1,12 +1,13 @@
-Redis
+Redis Open Source
+Copyright (c) Salvatore Sanfilippo and Redis contributors
 
-Redis is licensed under the GNU Affero General Public License v3 (AGPL-3.0).
+Redis Open Source 8 and later offers a choice of AGPLv3, RSALv2 and SSPLv1.
+KodaHosting uses the AGPLv3 option for its Redis 8 distribution. See agpl_v3.txt.
+https://redis.io/legal/licenses/
 
-Redis changed its licence in 7.4 from BSD-3-Clause to RSALv2/SSPL and switched to
-AGPL-3.0 with Redis 8.0. The build bundled with this app is covered by the AGPL-3.0.
+Upstream sources and Android packaging
+https://github.com/redis/redis
+https://github.com/termux/termux-packages/tree/master/packages/redis
 
-The full licence text is included as agpl_v3.txt. AGPL-3.0 section 13 requires that users
-who interact with the software over a network are offered the corresponding source code;
-the sources are available from https://github.com/redis/redis.
-
-Copyright (c) 2006-2024, Salvatore Sanfilippo and Redis contributors.
+For the source and build information corresponding to a particular KodaHosting
+release, contact support@kodaserv.eu with the app version.

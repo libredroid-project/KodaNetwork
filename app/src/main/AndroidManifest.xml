@@ -27,6 +27,8 @@
         <package android:name="com.cloudflare.onedotonedotonedotone"/>
     </queries>
 
+    <!-- Xiaomi exposes the launcher switch under Other permissions. Pinning still uses the system APIs. -->
+    <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- kodacluster: the master phone is the USB host here (AOAv2) -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
@@ -374,6 +376,22 @@
             </intent-filter>
         </receiver>
 
+        <service android:name=".service.ServersTile" android:label="@string/tool_qs"
+            android:icon="@drawable/ic_website_more" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+        </service>
+        <activity android:name=".ui.WidgetServerActivity" android:exported="true"
+            android:excludeFromRecents="true" android:theme="@style/Theme.KodaNetwork.Translucent">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
+        </activity>
+        <receiver android:name=".service.ServerWidgets" android:label="@string/tool_widget"
+            android:process=":widgetProvider" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/server_widget_info"/>
+        </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="eu.kodanetwork.mchost.fileprovider"

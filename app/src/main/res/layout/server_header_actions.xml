@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageButton
+        android:id="@+id/btn_server_tools"
+        android:layout_width="48dp" android:layout_height="48dp"
+        android:background="@null" android:scaleType="fitCenter" android:padding="11dp"
+        android:src="@drawable/ic_server_more"
+        android:contentDescription="@string/tool_tools"/>
+</merge>
