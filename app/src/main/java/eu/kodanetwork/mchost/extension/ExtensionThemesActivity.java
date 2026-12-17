@@ -96,7 +96,7 @@ public class ExtensionThemesActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         dlp.rightMargin = (int) (10 * d);
         dots.setLayoutParams(dlp);
-        for (int color : new int[]{0xFFFF6B00, 0xFF12121A, 0xFF241C18}) {
+        for (int color : new int[]{0xFFFF6B00, 0xFF12121A, getColor(R.color.card_surface)}) {
             View dot = new View(this);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams((int) (14 * d), (int) (14 * d));
             slp.rightMargin = (int) (3 * d);

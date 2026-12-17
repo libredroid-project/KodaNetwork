@@ -49,15 +49,7 @@ import java.util.ArrayList;
 import eu.kodanetwork.mchost.R;
 import eu.kodanetwork.mchost.util.VibrationRamp;
 
-/**
- * Full-screen explosion when the React Bits hold button in the Ultra card fills up.
- *
- * A circular portal (white/black Light Tunnel, centred on the hold button) plops open
- * out of the button and grows until it owns the screen. The text runs the React Bits
- * Shuffle animation, then a small diagonal slash-shaped rainbow sheen sweeps from left
- * to right over the letters (no scaling, part by part) and the text stays normal.
- * Haptics run with extremely fast heavy pulses during the whole sequence.
- */
+/** Reveals the tunnel from the held button, then sweeps a rainbow over the title. */
 public final class UltraExplosionOverlay {
 
     public interface Callback {

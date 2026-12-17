@@ -55,7 +55,7 @@
             android:fontFamily="@font/font_koda" />
     </LinearLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="2dp" android:background="?attr/colorPrimary"/>
+    <View android:layout_width="match_parent" android:layout_height="2dp" android:background="?attr/colorOutlineVariant"/>
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -92,7 +92,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="@string/tickets_empty_title"
-                android:textColor="#F2EFE9"
+                android:textColor="@color/txt_primary"
                 android:textSize="15sp"
                 android:fontFamily="@font/font_koda"
                 android:textStyle="bold"/>
@@ -102,7 +102,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="@string/tickets_empty_hint"
-                android:textColor="#B7AE9F"
+                android:textColor="@color/card_icon"
                 android:textSize="12sp"
                 android:fontFamily="@font/font_koda"
                 android:gravity="center"/>

@@ -118,8 +118,6 @@
     <string name="unverified">Unverified</string>
     <string name="bedrock_support">Bedrock Support</string>
     <string name="geyser_floodgate">Geyser &amp; Floodgate (Auto-Install)</string>
-    <string name="voicechat_support">Voicechat Support</string>
-    <string name="simple_voice_chat">Simple Voice Chat (Auto-Install)</string>
     <string name="gameplay_settings">GAMEPLAY SETTINGS</string>
     <string name="max_players">Max Players</string>
     <string name="difficulty">Difficulty</string>

@@ -86,6 +86,8 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
     private static boolean coldStartComplete;
     private StartupGate startup;
     private boolean resumed;
+    private PlayUpdateFlow playUpdates;
+    private android.app.Dialog updateOffer;
     private boolean pendingHome;
     private boolean startedOffline;
     private eu.kodanetwork.mchost.util.KodaSheet offlineNotice;
@@ -129,6 +131,8 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         }
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null && savedInstanceState.containsKey("pendingImports"))
+            pendingZipImports.addAll(savedInstanceState.getStringArrayList("pendingImports"));
 
         // mainland China is not a supported region, stop before any identity or server work
         if (eu.kodanetwork.mchost.util.RegionGuard.isBlocked(this)) {
@@ -446,9 +450,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
 
             if (!coldStart) runAutoStart();
 
-            // the website design brings its own typography and palette. ThemeHelper
-            // forces monospace, caps and the orange accent on every TextView, which
-            // would flatten the whole redesign.
+            // The website design brings its own typography and palette.
             if (!websiteDesignActive) ThemeHelper.apply(this);
             if (!websiteDesignActive) eu.kodanetwork.mchost.util.MonoSkinHelper.apply(this);
             eu.kodanetwork.mchost.util.HapticUtil.applyHaptics(this);
@@ -584,9 +586,6 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             }
             pendingServerOpen = null;
             pendingServerOrigin = null;
-        }
-        if (requestCode == REQ_RECOVERY_ZIP) {
-            handleRecoveryZipResult(resultCode, data);
         }
         if (requestCode == REQ_IMPORT_SETTINGS) {
             refresh();
@@ -788,14 +787,6 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             recreate();
             return;
         }
-        // re-theme dynamically created views (server cards) so light mode
-        // works here like it does in Settings
-        if (!websiteDesignActive) eu.kodanetwork.mchost.util.ThemeHelper.reapply(this);
-        if (classicHome) {
-            HomeIconMotion.reset(this);
-            runPendingReturn();
-        }
-        updateSleekStats();
         android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
         String currentTheme = prefs.getString("app_theme", "modern");
         String currentMode = prefs.getString("theme_mode", "dark");
@@ -818,11 +809,28 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             recreate();
             return;
         }
+        // re-theme dynamically created views (server cards) so light mode
+        // works here like it does in Settings
+        if (!websiteDesignActive) eu.kodanetwork.mchost.util.ThemeHelper.reapply(this);
+        if (classicHome) {
+            HomeIconMotion.reset(this);
+            runPendingReturn();
+        }
+        updateSleekStats();
         refresh();
         if (justStarted) {
             runAutoStart();
             requestPerms();
         }
+        if (playUpdates == null) {
+            playUpdates = new PlayUpdateFlow(this,
+                    com.google.android.play.core.appupdate.AppUpdateManagerFactory.create(this),
+                    () -> repo == null ? null : repo.all(), () -> {
+                        updateDialogShown = true;
+                        if (updateOffer != null) updateOffer.dismiss();
+                    });
+        }
+        playUpdates.resume();
         updateOnlineFeatures(OnlineFeatures.available(this), justStarted && !startedOffline);
     }
 
@@ -1258,11 +1266,11 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
                     if (rows.length() == 0) return;
 
                     org.json.JSONObject release = rows.getJSONObject(0);
-                    String title = release.optString("title", "");
+                    String title = release.isNull("title") ? "" : release.optString("title", "");
                     // the update dialog only shows the keyword list so it stays small.
                     // the full text sits in the same row (changelog) for the website
                     // and the archive; old rows without the short list fall back to it
-                    String changelog = release.optString("changelog_short", "");
+                    String changelog = release.isNull("changelog_short") ? "" : release.optString("changelog_short", "");
                     if (changelog.isEmpty()) changelog = release.optString("changelog", "");
                     String version = release.optString("version_name", "");
                     if (changelog.isEmpty()) return;
@@ -1307,7 +1315,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
 
     private void showUpdateRequiredDialog() {
         if (isFinishing() || isDestroyed()) return;
-        com.google.android.material.bottomsheet.BottomSheetDialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+        com.google.android.material.bottomsheet.BottomSheetDialog dialog = eu.kodanetwork.mchost.util.SheetFix.create(this);
         dialog.setCancelable(false);
         dialog.setCanceledOnTouchOutside(false);
 
@@ -1325,29 +1333,12 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         com.google.android.material.button.MaterialButton btnSkip = view.findViewById(R.id.btnUpdateSkip);
 
         btnUpdate.setOnClickListener(v -> {
-            try {
-                com.google.android.play.core.appupdate.AppUpdateManager appUpdateManager = com.google.android.play.core.appupdate.AppUpdateManagerFactory.create(this);
-                com.google.android.gms.tasks.Task<com.google.android.play.core.appupdate.AppUpdateInfo> appUpdateInfoTask = appUpdateManager.getAppUpdateInfo();
-                appUpdateInfoTask.addOnSuccessListener(appUpdateInfo -> {
-                    if (appUpdateInfo.updateAvailability() == com.google.android.play.core.install.model.UpdateAvailability.UPDATE_AVAILABLE
-                          && appUpdateInfo.isUpdateTypeAllowed(com.google.android.play.core.install.model.AppUpdateType.FLEXIBLE)) {
-                          try {
-                              appUpdateManager.startUpdateFlowForResult(appUpdateInfo, com.google.android.play.core.install.model.AppUpdateType.FLEXIBLE, this, 123);
-                          } catch (Exception e) {
-                              fallbackUpdate();
-                          }
-                    } else {
-                          fallbackUpdate();
-                    }
-                }).addOnFailureListener(e -> {
-                    fallbackUpdate();
-                });
-            } catch (Exception e) {
-                fallbackUpdate();
-            }
+            if (playUpdates == null) return;
+            dialog.dismiss();
+            playUpdates.request(this::fallbackUpdate);
         });
 
-        new android.os.CountDownTimer(10000, 1000) {
+        android.os.CountDownTimer skipTimer = new android.os.CountDownTimer(10000, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
                 btnSkip.setText(String.format(getString(R.string.praetor_update_skip_timer), millisUntilFinished / 1000));
@@ -1359,6 +1350,11 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             }
         }.start();
 
+        updateOffer = dialog;
+        dialog.setOnDismissListener(ignored -> {
+            skipTimer.cancel();
+            if (updateOffer == dialog) updateOffer = null;
+        });
         btnSkip.setOnClickListener(v -> dialog.dismiss());
         
         dialog.setOnShowListener(d -> {
@@ -1394,7 +1390,11 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             intent.setPackage("com.android.vending");
             startActivity(intent);
         } catch (Exception e) {
-            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=" + getPackageName())));
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=" + getPackageName())));
+            } catch (android.content.ActivityNotFoundException missingBrowser) {
+                android.widget.Toast.makeText(this, R.string.update_store_missing, android.widget.Toast.LENGTH_LONG).show();
+            }
         }
     }
 
@@ -1436,6 +1436,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
     @Override
     protected void onPause() {
         resumed = false;
+        if (playUpdates != null) playUpdates.pause();
         if (startup != null) startup.pause();
         super.onPause();
         // no polling while the screen is in the background
@@ -1534,7 +1535,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         }
 
         com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         android.widget.LinearLayout content = new android.widget.LinearLayout(this);
         content.setOrientation(android.widget.LinearLayout.VERTICAL);
         float d = getResources().getDisplayMetrics().density;
@@ -1543,7 +1544,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
 
         TextView title = new TextView(this);
         title.setText("Files");
-        title.setTextColor(0xFFF2EFE9);
+        title.setTextColor(getColor(R.color.sleek_on_dark));
         title.setTextSize(20);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setPadding(0, 0, 0, (int)(14 * d));
@@ -1556,7 +1557,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             row.setPadding((int)(12 * d), (int)(12 * d), (int)(12 * d), (int)(12 * d));
             android.graphics.drawable.GradientDrawable rowBg = new android.graphics.drawable.GradientDrawable();
             rowBg.setCornerRadius(16 * d);
-            rowBg.setColor(0xFF2E2A26);
+            rowBg.setColor(getColor(R.color.card_control));
             row.setBackground(rowBg);
 
             View dotView = new View(this);
@@ -1565,7 +1566,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
                 case ONLINE: dotCol = 0xFF69781D; break;
                 case STARTING: case RESTARTING: dotCol = 0xFFF5A623; break;
                 case CRASHED: dotCol = 0xFFE8442E; break;
-                default: dotCol = 0xFF5C5852; break;
+                default: dotCol = getColor(R.color.sleek_on_dark_faint); break;
             }
             android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
             dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
@@ -1576,7 +1577,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
 
             TextView name = new TextView(this);
             name.setText(s.getName());
-            name.setTextColor(0xFFF2EFE9);
+            name.setTextColor(getColor(R.color.sleek_on_dark));
             name.setTextSize(16);
             android.widget.LinearLayout.LayoutParams nameLp = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             nameLp.leftMargin = (int)(12 * d);
@@ -1584,7 +1585,7 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
 
             TextView addr = new TextView(this);
             addr.setText(OnlineFeatures.address(this, s));
-            addr.setTextColor(0xFFF0762B);
+            addr.setTextColor(getColor(R.color.sleek_on_dark));
             addr.setTextSize(12);
             row.addView(addr);
 
@@ -2103,10 +2104,13 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
     // ─────────────────────────────────────────────────────────────────
     // HWID continuity + P.R.A.E.T.O.R. recovery (2026-09-18)
 
-    private static final int REQ_RECOVERY_ZIP = 9104;
     private static final int REQ_IMPORT_SETTINGS = 9105;
-    private final java.util.ArrayDeque<String[]> pendingZipImports = new java.util.ArrayDeque<>();
-    private String zipImportTargetId = null;
+    private final java.util.ArrayDeque<String> pendingZipImports = new java.util.ArrayDeque<>();
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putStringArrayList("pendingImports", new java.util.ArrayList<>(pendingZipImports));
+    }
 
     /** identity backup + auth resync + recovery check (called from checkAppStatus). */
     private void runRecoveryExtras(String baseUrl, String apiKey) {
@@ -2415,45 +2419,19 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         eu.kodanetwork.mchost.util.PraetorSheet.show(this, sheetShell);
     }
 
-    /** IMPORT: adopt, create placeholders WITH a serverDir, offer a zip picker per server. */
+    /** Only offer local recovery after ownership has been acknowledged. */
     private void executeRecoveryImport(java.util.List<org.json.JSONObject> servers, String baseUrl, String apiKey) {
         new Thread(() -> {
-            adoptHosts(servers, baseUrl, apiKey);
+            if (!adoptHosts(servers, baseUrl, apiKey)) {
+                runOnUiThread(() -> android.widget.Toast.makeText(this, R.string.iw_adopt_error,
+                        android.widget.Toast.LENGTH_LONG).show());
+                return;
+            }
             runOnUiThread(() -> {
                 pendingZipImports.clear();
                 for (org.json.JSONObject row : servers) {
-                    String host = row.optString("host", "");
-                    String id = row.optString("id", "");
-                    if (host.isEmpty() || id.isEmpty()) continue;
-
-                    ServerInstance s = new ServerInstance();
-                    s.setId(id);
-                    s.setName(host.startsWith("db_") ? host.substring(3) : host);
-                    s.setSubdomain(host);
-                    s.setType(host.startsWith("db_")
-                            ? ServerInstance.Type.MARIADB
-                            : ServerInstance.Type.VANILLA);
-                    String ver = row.optString("server_version", "");
-                    if (ver.startsWith("OFFLINE|")) ver = ver.substring(8);
-                    int sp = ver.indexOf(" | ");
-                    if (sp > 0) ver = ver.substring(0, sp);
-                    if (ver.isEmpty() || "HIBERNATED".equals(ver)) ver = "1.21.11";
-                    s.setVersion(ver);
-                    s.setRamMB(row.optInt("ram_mb", 1024));
-                    String rowBaseDomain = row.optString("base_domain", "");
-                    if (!rowBaseDomain.isEmpty()) s.setBaseDomain(rowBaseDomain);
-                    java.io.File dir = new java.io.File(new java.io.File(getFilesDir(), "servers"), id);
-                    dir.mkdirs();
-                    s.setServerDir(dir.getAbsolutePath());
-                    s.state = ServerInstance.State.HIBERNATED;
-
-                    // only create it when it is not here yet
-                    boolean exists = false;
-                    for (ServerInstance other : repo.all()) {
-                        if (id.equals(other.getId()) || host.equals(other.getSubdomain())) { exists = true; break; }
-                    }
-                    if (!exists) repo.add(s);
-                    pendingZipImports.add(new String[]{id, host});
+                    ServerInstance placeholder = ServerCreation.recoveryTarget(this, row);
+                    if (placeholder != null) pendingZipImports.add(placeholder.getId());
                 }
                 eu.kodanetwork.mchost.App.getPrefs(MainActivity.this)
                         .edit().putBoolean("recovery_flow_done_v1", true).apply();
@@ -2463,124 +2441,14 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
         }).start();
     }
 
-    /** asks per server: pick a backup ZIP or skip. */
+    /** Each recovery has its own source picker and confirmation. */
     private void promptNextZipImport() {
-        final String[] next = pendingZipImports.pollFirst();
+        final String next = pendingZipImports.pollFirst();
         if (next == null) {
             android.widget.Toast.makeText(this, R.string.praetor_recovery_imported_hint, android.widget.Toast.LENGTH_LONG).show();
             return;
         }
-        eu.kodanetwork.mchost.util.PraetorSheet.Shell sheetShell =
-                eu.kodanetwork.mchost.util.PraetorSheet.create(this, R.layout.activity_praetor_warning);
-        android.app.Dialog dialog = sheetShell.sheet;
-        dialog.setCancelable(true);
-
-        TextView tvTitle = dialog.findViewById(R.id.tv_praetor_title);
-        String praetorHtml = "<font color=\"#555555\">P.R.</font><font color=\"#AAAAAA\">A</font><font color=\"#555555\">.</font><font color=\"#AAAAAA\">E</font><font color=\"#555555\">.</font><font color=\"#FFFFFF\">T</font><font color=\"#555555\">.</font><font color=\"#FFFFFF\">O</font><font color=\"#555555\">.</font><font color=\"#FFFFFF\">R.</font>";
-        tvTitle.setText(android.text.Html.fromHtml(praetorHtml, android.text.Html.FROM_HTML_MODE_LEGACY));
-
-        TextView tvIcon = dialog.findViewById(R.id.tv_warning_icon);
-        tvIcon.setText("\uD83D\uDCE6"); // package
-        TextView tvReason = dialog.findViewById(R.id.tv_praetor_reason);
-        tvReason.setText(getString(R.string.praetor_recovery_pick_zip, next[1]));
-
-        dialog.findViewById(R.id.et_math_answer).setVisibility(View.GONE);
-        dialog.findViewById(R.id.tv_praetor_countdown).setVisibility(View.GONE);
-        dialog.findViewById(R.id.layout_ram_buttons).setVisibility(View.GONE);
-        android.widget.Button btnAction = dialog.findViewById(R.id.btn_praetor_action);
-        btnAction.setVisibility(View.VISIBLE);
-        btnAction.setText(getString(R.string.praetor_recovery_pick_zip_btn));
-
-        btnAction.setOnClickListener(v -> {
-            dialog.dismiss();
-            zipImportTargetId = next[0];
-            android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
-            intent.setType("application/zip");
-            startActivityForResult(intent, REQ_RECOVERY_ZIP);
-        });
-        dialog.setOnCancelListener(v -> promptNextZipImport());
-        eu.kodanetwork.mchost.util.PraetorSheet.show(this, sheetShell);
-    }
-
-    private void handleRecoveryZipResult(int resultCode, android.content.Intent data) {
-        String targetId = zipImportTargetId;
-        if (resultCode != RESULT_OK || data == null || data.getData() == null || targetId == null) {
-            promptNextZipImport(); // skipped
-            return;
-        }
-        zipImportTargetId = null;
-        final android.net.Uri uri = data.getData();
-        final java.io.File targetDir = new java.io.File(new java.io.File(getFilesDir(), "servers"), targetId);
-
-        // importing on top of an existing folder is worth one question
-        int existing = countEntries(targetDir);
-        if (existing > 0) {
-            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.import_pick_overwrite_title)
-                    .setMessage(getString(R.string.import_pick_overwrite_body, existing))
-                    .setPositiveButton(R.string.import_pick_overwrite_yes, (dd, w) -> startRecoveryExtract(uri, targetDir))
-                    .setNegativeButton(R.string.import_pick_cancel, (dd, w) -> promptNextZipImport())
-                    .show();
-            return;
-        }
-        startRecoveryExtract(uri, targetDir);
-    }
-
-    /** unpacks the ZIP and only calls it a success when files really landed on the disk. */
-    private void startRecoveryExtract(android.net.Uri uri, java.io.File targetDir) {
-        new Thread(() -> {
-            boolean ok = extractRecoveryZip(uri, targetDir);
-            int files = countFilesRecursive(targetDir);
-            runOnUiThread(() -> {
-                if (!ok || files == 0) {
-                    android.widget.Toast.makeText(this, R.string.import_pick_empty_zip,
-                            android.widget.Toast.LENGTH_LONG).show();
-                    promptNextZipImport();
-                    return;
-                }
-                android.widget.Toast.makeText(this,
-                        getString(R.string.praetor_recovery_imported_one, targetDir.getName()),
-                        android.widget.Toast.LENGTH_SHORT).show();
-                // everything about this server is set on its own screen, not later in the settings
-                android.content.Intent intent = new android.content.Intent(this,
-                        eu.kodanetwork.mchost.ui.ImportServerActivity.class);
-                intent.putExtra(eu.kodanetwork.mchost.ui.ImportServerActivity.EXTRA_SERVER_ID, targetDir.getName());
-                eu.kodanetwork.mchost.model.ServerInstance imported = repo.byId(targetDir.getName());
-                if (imported != null) intent.putExtra(eu.kodanetwork.mchost.ui.ImportServerActivity.EXTRA_LABEL, imported.getName());
-                startActivityForResult(intent, REQ_IMPORT_SETTINGS);
-            });
-        }).start();
-    }
-
-    private int countEntries(java.io.File dir) {
-        java.io.File[] files = dir.listFiles();
-        return files == null ? 0 : files.length;
-    }
-
-    private int countFilesRecursive(java.io.File dir) {
-        int count = 0;
-        java.io.File[] files = dir.listFiles();
-        if (files == null) return 0;
-        for (java.io.File f : files) {
-            count += f.isDirectory() ? countFilesRecursive(f) : 1;
-        }
-        return count;
-    }
-
-    /** unpacks a ZIP through the central-directory reader. */
-    private boolean extractRecoveryZip(android.net.Uri uri, java.io.File targetDir) {
-        java.io.File temp = null;
-        try {
-            temp = eu.kodanetwork.mchost.util.ZipExtract.copyToCache(this, uri, "recovery");
-            eu.kodanetwork.mchost.util.ZipExtract.extractTolerant(temp, targetDir);
-            return true;
-        } catch (Exception e) {
-            android.util.Log.e("Recovery", "zip extract failed", e);
-            return false;
-        } finally {
-            if (temp != null) temp.delete();
-        }
+        startActivityForResult(ImportServerActivity.recovery(this, next, false), REQ_IMPORT_SETTINGS);
     }
 
     /** DELETE: adopt, DNS + DB tombstone per server, drop the local placeholders. */
@@ -2630,17 +2498,17 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
     }
 
     /** moves only the shown hosts to this device, never the whole account family. */
-    private void adoptHosts(java.util.List<org.json.JSONObject> servers, String baseUrl, String apiKey) {
+    private boolean adoptHosts(java.util.List<org.json.JSONObject> servers, String baseUrl, String apiKey) {
         try {
             String appUuid = eu.kodanetwork.mchost.App.getPrefs(this).getString("app_uuid", "");
             String deviceToken = eu.kodanetwork.mchost.App.getPrefs(this).getString("device_token", "");
-            if (appUuid.isEmpty() || deviceToken.isEmpty()) return;
+            if (appUuid.isEmpty() || deviceToken.isEmpty()) return false;
             org.json.JSONArray hosts = new org.json.JSONArray();
             for (org.json.JSONObject row : servers) {
                 String host = row.optString("host", "");
                 if (!host.isEmpty()) hosts.put(host);
             }
-            if (hosts.length() == 0) return;
+            if (hosts.length() == 0) return false;
             org.json.JSONObject body = new org.json.JSONObject()
                     .put("p_app_uuid", appUuid)
                     .put("p_device_token", deviceToken)
@@ -2651,11 +2519,21 @@ public class MainActivity extends AppCompatActivity implements OnlineFeatures.Li
             c.setRequestProperty("Content-Type", "application/json");
             c.setRequestProperty("apikey", apiKey);
             c.setRequestProperty("Authorization", "Bearer " + apiKey);
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(15000);
             c.setDoOutput(true);
-            c.getOutputStream().write(body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            c.getResponseCode();
-            c.disconnect();
-        } catch (Exception ignored) {}
+            try {
+                try (java.io.OutputStream out = c.getOutputStream()) {
+                    out.write(body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                int status = c.getResponseCode();
+                return status >= 200 && status < 300;
+            } finally {
+                c.disconnect();
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     // ─── MC link approval (Lobby /link waits for the app) ────

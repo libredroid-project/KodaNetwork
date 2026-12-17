@@ -18,6 +18,7 @@
  */
 package eu.kodanetwork.mchost.ui;
 
+import eu.kodanetwork.mchost.ui.widget.SegmentedSlider;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -38,7 +39,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
-import androidx.documentfile.provider.DocumentFile;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.LinearSnapHelper;
 import androidx.recyclerview.widget.RecyclerView;
@@ -119,34 +119,20 @@ public class CreateServerActivity extends AppCompatActivity {
     private TextView tvTypeCaption;
     private View layoutNameSection, layoutTypeSection, layoutVersionSection, layoutSetupSection;
     private eu.kodanetwork.mchost.ui.widget.WizardActionButton btnCreate;
-    private MaterialButton btnImport, btnImportZip;
+    private MaterialButton btnImport;
 
-    // import scanning: what the picked ZIP or folder holds, and which file should start
-    // the imported server. the app guesses, the user confirms right here in this form.
-    private String pickedLauncherJar = "";
-    private final java.util.List<String> importJars = new java.util.ArrayList<>();
-    private final java.util.List<String> importWarnings = new java.util.ArrayList<>();
-    private boolean importHasWorld = false;
-    /** true once the import PRAETOR check has been answered. */
-    private boolean importConfirmed = false;
-    private static final int REQ_IMPORT_CONFIRM = 9110;
     /** the inline radius block under the pre-generation switch. */
     private android.view.View pregenOptions;
     private android.widget.SeekBar pregenSlider;
     private android.widget.TextView pregenRadiusText, pregenEstimateText;
     private static final int PREGEN_STEP = 250;
     private static final int PREGEN_STEPS = 20;      // 250 .. 5000 blocks
-    private int importModCount = 0;
-    private int importPluginCount = 0;
-    private android.widget.TextView tvImportWarn;
     private android.widget.ImageButton btnBack;
     private com.google.android.material.switchmaterial.SwitchMaterial swUseNative;
     private android.widget.RadioGroup rgSetupType;
     private String selectedColor = "#FF6B00";
     static final String COPY_SOURCE = "copy_source";
     private ServerInstance copySource;
-    private android.net.Uri sourceUri = null;
-    private boolean isZipImport = false;
     // modpack selection (Fabric only)
     private eu.kodanetwork.mchost.util.ModrinthHelper.MrpackInfo selectedModpack;
     private String selectedModpackTitle = null;
@@ -170,25 +156,10 @@ public class CreateServerActivity extends AppCompatActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
-    private final ActivityResultLauncher<android.net.Uri> importLauncher = registerForActivityResult(
-            new ActivityResultContracts.OpenDocumentTree(),
-            uri -> {
-                if (uri != null) {
-                    isZipImport = false;
-                    handleImportUri(uri);
-                }
-            }
-    );
-
-    private final ActivityResultLauncher<String[]> zipLauncher = registerForActivityResult(
-            new ActivityResultContracts.OpenDocument(),
-            uri -> {
-                if (uri != null) {
-                    isZipImport = true;
-                    handleImportZipUri(uri);
-                }
-            }
-    );
+    private final ActivityResultLauncher<Intent> importWizard = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) finish();
+            });
 
     private String lastTheme = "modern";
     private String lastThemeMode = "dark";
@@ -263,11 +234,11 @@ public class CreateServerActivity extends AppCompatActivity {
     }
 
     private int pageBg() {
-        return isLight() ? 0xFFF5F5F5 : 0xFF0A0807;
+        return isLight() ? 0xFFF5F5F5 : getColor(R.color.bg_void);
     }
 
     private int headerBg() {
-        return isLight() ? pageBg() : 0xFF1B1613;
+        return pageBg();
     }
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -287,6 +258,7 @@ public class CreateServerActivity extends AppCompatActivity {
         android.widget.CompoundButton bedrockSwitch = findViewById(R.id.sw_bedrock);
         if (bedrockSwitch != null) {
             bedrockSwitch.setChecked(false);
+            updateBedrockOption(TYPE_VALS[selectedTypeIndex]);
         }
         if (isCyber) {
             findViewById(android.R.id.content).getRootView().setBackgroundResource(R.drawable.bg_cyber_grid);
@@ -423,7 +395,6 @@ public class CreateServerActivity extends AppCompatActivity {
         rbSetupAi = findViewById(R.id.rb_setup_ai);
         btnCreate       = findViewById(R.id.btn_create);
         btnImport       = findViewById(R.id.btn_import);
-        btnImportZip    = findViewById(R.id.btn_import_zip);
         btnBack         = findViewById(R.id.btn_back);
 
         // the wizard: step labels, segments and the bottom bar
@@ -488,12 +459,8 @@ public class CreateServerActivity extends AppCompatActivity {
         layoutSetupSection   = findViewById(R.id.layout_setup_section);
 
         btnBack.setOnClickListener(v -> finish());
-        btnImport.setOnClickListener(v -> importLauncher.launch(null));
-        btnImportZip.setOnClickListener(v -> zipLauncher.launch(new String[]{"application/zip"}));
+        btnImport.setOnClickListener(v -> importWizard.launch(new Intent(this, ImportServerActivity.class)));
 
-        // the import card and the file picker are gone on purpose: the PRAETOR check before
-        // the import reports what was found, and the launcher picks the jar itself
-        
         boolean devTermux = eu.kodanetwork.mchost.App.getPrefs(this).getBoolean("dev_termux_fallback", false);
         if (!devTermux) {
             swUseNative.setVisibility(View.GONE);
@@ -525,22 +492,7 @@ public class CreateServerActivity extends AppCompatActivity {
             wrapperKodaNetwork.setOnClickListener(listener);
             wrapperKodaServ.setOnClickListener(listener);
             
-            // initial state
-            btnKodaNetwork.setTextColor(android.graphics.Color.parseColor("#888899"));
-            btnKodaServ.setTextColor(android.graphics.Color.parseColor("#888899"));
-            android.widget.TextView activeText = "kodanetwork.eu".equals(selectedBaseDomain) ? btnKodaNetwork : btnKodaServ;
-            android.view.View activeWrapper = "kodanetwork.eu".equals(selectedBaseDomain) ? wrapperKodaNetwork : wrapperKodaServ;
-            
-            activeText.setTextColor(android.graphics.Color.parseColor("#FFFFFF"));
-            android.view.View pill = findViewById(R.id.pill_domain);
-            if (pill != null) {
-                activeWrapper.post(() -> {
-                    pill.setTranslationX(activeWrapper.getX());
-                    android.view.ViewGroup.LayoutParams params = pill.getLayoutParams();
-                    params.width = activeWrapper.getWidth();
-                    pill.requestLayout();
-                });
-            }
+            updateDomainUI();
         }
 
         setupThemeColors();
@@ -667,7 +619,6 @@ public class CreateServerActivity extends AppCompatActivity {
                 return;
             }
             btnImport.setVisibility(View.GONE);
-            btnImportZip.setVisibility(View.GONE);
             npServerType.setValue(idx);
             selectType(idx);
             npServerType.setEnabled(false);
@@ -779,9 +730,7 @@ public class CreateServerActivity extends AppCompatActivity {
         String on = getString(R.string.first_server_on);
         String off = getString(R.string.first_server_off);
         String ram = ramMB >= 1024 ? (ramMB / 1024) + " GB" : ramMB + " MB";
-        boolean paperLike = TYPE_VALS[selectedTypeIndex] == ServerInstance.Type.PAPER
-                || TYPE_VALS[selectedTypeIndex] == ServerInstance.Type.PURPUR
-                || TYPE_VALS[selectedTypeIndex] == ServerInstance.Type.FOLIA;
+        boolean paperLike = ServerInstance.supportsGeyser(TYPE_VALS[selectedTypeIndex]);
 
         StringBuilder text = new StringBuilder(getString(R.string.auto_status_title));
         text.append('\n').append(getString(R.string.auto_status_type, TYPE_NAMES[selectedTypeIndex]));
@@ -837,9 +786,7 @@ public class CreateServerActivity extends AppCompatActivity {
     }
 
     private void showBedrockOrName() {
-        boolean paperLike = TYPE_VALS[selectedTypeIndex] == ServerInstance.Type.PAPER
-                || TYPE_VALS[selectedTypeIndex] == ServerInstance.Type.PURPUR
-                || TYPE_VALS[selectedTypeIndex] == ServerInstance.Type.FOLIA;
+        boolean paperLike = ServerInstance.supportsGeyser(TYPE_VALS[selectedTypeIndex]);
         if (paperLike) showBedrockQuestion();
         else showNameQuestion();
     }
@@ -948,21 +895,6 @@ public class CreateServerActivity extends AppCompatActivity {
         updateAutoStatus();
     }
 
-    private void enterImportMode() {
-        layoutTypeSection.setVisibility(View.VISIBLE);
-        layoutSetupSection.setVisibility(View.GONE);
-        layoutThemeColor.setVisibility(View.GONE);
-        findViewById(R.id.tv_address_preview_label).setVisibility(View.GONE);
-        findViewById(R.id.tv_address_preview).setVisibility(View.GONE);
-        findViewById(R.id.tv_velocity_label).setVisibility(View.GONE);
-        btnCreate.setText("[  FINISH IMPORT  ]");
-
-        if (layoutTypeSection instanceof LinearLayout) {
-            View label = ((LinearLayout)layoutTypeSection).getChildAt(0);
-            if (label instanceof TextView) ((TextView)label).setText("DETECTED TYPE (CONFIRM OR CHANGE)");
-        }
-    }
-
     @Override
     protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -973,13 +905,6 @@ public class CreateServerActivity extends AppCompatActivity {
         } else if (requestCode == eu.kodanetwork.mchost.ui.CrisisSupportActivity.REQ_CRISIS) {
             if (resultCode == RESULT_OK) {
                 createServer();
-            }
-        } else if (requestCode == REQ_IMPORT_CONFIRM) {
-            // only the PRAETOR "yes" continues the import, backing out leaves the form as is
-            if (resultCode == RESULT_OK) {
-                createServer();
-            } else {
-                importConfirmed = false;
             }
         }
     }
@@ -1059,282 +984,6 @@ public class CreateServerActivity extends AppCompatActivity {
         return sw != null && sw.isChecked();
     }
 
-    /** true when the import brought a jar the app could start. */
-    private boolean importHasServerFile() {
-        for (String jar : importJars) {
-            if (!jar.contains("installer")) return true;
-        }
-        return false;
-    }
-
-    /**
-     * the text of the PRAETOR check before an import runs: what was recognized, and when
-     * nothing launchable came along, that the software gets downloaded on the first start.
-     */
-    private String buildImportConfirmText() {
-        String software = getSelectedTypeName() + (selectedVersion.isEmpty() ? "" : " " + selectedVersion);
-        java.util.List<String> lines = new java.util.ArrayList<>();
-        lines.add(software);
-        if (importHasServerFile()) {
-            for (String jar : importJars) {
-                if (!jar.contains("installer")) { lines.add(jar); break; }
-            }
-            if (importHasWorld) lines.add(getString(R.string.import_warn_world_present));
-            if (importModCount > 0) lines.add(importModCount + " mods");
-            if (importPluginCount > 0) lines.add(importPluginCount + " plugins");
-            // whatever the scan noticed missing belongs in front of the user too
-            updateImportScanUi();
-            for (String warning : importWarnings) lines.add("\u26a0 " + warning);
-            return android.text.TextUtils.join("\n", lines) + "\n\n" + getString(R.string.import_confirm_body);
-        }
-        return getString(R.string.import_confirm_body_missing, software);
-    }
-
-    /** clears everything the previous pick left behind. */
-    private void resetImportScan() {
-        importConfirmed = false;
-        importJars.clear();
-        importWarnings.clear();
-        importHasWorld = false;
-        importModCount = 0;
-        importPluginCount = 0;
-        pickedLauncherJar = "";
-    }
-
-    /**
-     * reads one name out of the imported ZIP or folder. entry names are all we have
-     * before the files are copied, so this only believes the names.
-     */
-    private void noteImportName(String name, boolean directory) {
-        if (name == null || name.isEmpty()) return;
-        String n = name.toLowerCase();
-        if (directory) {
-            if (n.endsWith("mods")) importModCount++;
-            if (n.endsWith("plugins")) importPluginCount++;
-            return;
-        }
-        if (n.endsWith("level.dat")) importHasWorld = true;
-        if (!n.endsWith(".jar")) return;
-        String base = n.substring(n.lastIndexOf('/') + 1);
-        if (base.contains("installer")) {
-            importJars.add(base);
-            return;
-        }
-        if (eu.kodanetwork.mchost.util.ServerImportInspector.typeForJarName(base) == null) return;
-        if (!importJars.contains(base)) importJars.add(base);
-    }
-
-    /** keeps the warnings of the scan, the summary lives in the PRAETOR check now. */
-    private void updateImportScanUi() {
-        importWarnings.clear();
-        boolean onlyInstaller = !importJars.isEmpty() && importJars.stream().allMatch(j -> j.contains("installer"));
-        if (importJars.isEmpty()) importWarnings.add(getString(R.string.import_warn_no_file));
-        else if (onlyInstaller) importWarnings.add(getString(R.string.import_warn_installer_only));
-        if (!importHasWorld) importWarnings.add(getString(R.string.import_warn_no_world));
-    }
-
-    /** the software name of the current pick, for the summary line. */
-    private String getSelectedTypeName() {
-        try {
-            int idx = npServerType.getValue();
-            if (idx >= 0 && idx < TYPE_VALS.length) return TYPE_VALS[idx].name();
-        } catch (Exception ignored) {}
-        return "";
-    }
-
-    private void handleImportZipUri(android.net.Uri uri) {
-        sourceUri = uri;
-        getContentResolver().takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        isZipImport = true;
-        resetImportScan();
-        
-        executor.submit(() -> {
-            String detectedName = "ImportedServer";
-            try (android.database.Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
-                if (cursor != null && cursor.moveToFirst()) {
-                    int nameIdx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
-                    if (nameIdx != -1) {
-                        detectedName = cursor.getString(nameIdx).replace(".zip", "");
-                    }
-                }
-            } catch (Exception ignored) {}
-
-            String finalDetectedName = detectedName;
-            mainHandler.post(() -> {
-                etName.setText(finalDetectedName);
-                rgSetupType.check(R.id.rb_setup_manual);
-                enterImportMode();
-                Toast.makeText(this, "Zip selected: " + finalDetectedName, Toast.LENGTH_SHORT).show();
-            });
-            
-            java.io.File temp = null;
-            try {
-                temp = eu.kodanetwork.mchost.util.ZipExtract.copyToCache(this, uri, "zip_inspect");
-                java.util.List<String> names = eu.kodanetwork.mchost.util.ZipExtract.listNames(temp);
-                String detectedVersion = null;
-                ServerInstance.Type detectedType = null;
-                String detectedJar = "";
-                int bestPriority = -1;
-
-                for (String entryName : names) {
-                    String n = entryName.toLowerCase();
-                    noteImportName(entryName, entryName.endsWith("/"));
-                    if (n.contains("purpur.yml") && bestPriority < 2) {
-                        detectedType = ServerInstance.Type.PURPUR;
-                        bestPriority = 2;
-                    }
-                    if (!n.endsWith(".jar")) continue;
-                    String jarName = n.substring(n.lastIndexOf('/') + 1);
-                    if (jarName.contains("installer")) continue;
-                    ServerInstance.Type jarType =
-                            eu.kodanetwork.mchost.util.ServerImportInspector.typeForJarName(jarName);
-                    if (jarType == null) continue;
-                    int priority = typePriority(jarType);
-                    if (priority > bestPriority) {
-                        bestPriority = priority;
-                        detectedType = jarType;
-                        detectedJar = jarName;
-                        String v = eu.kodanetwork.mchost.util.ServerImportInspector.versionForJarName(jarName);
-                        if (!v.isEmpty()) detectedVersion = v;
-                    }
-                }
-                if (detectedType == null) detectedType = ServerInstance.Type.PAPER;
-                pickedLauncherJar = detectedJar;
-
-                final String fVersion = detectedVersion;
-                final ServerInstance.Type fType = detectedType;
-                mainHandler.post(() -> {
-                    int typeIdx = 0;
-                    for(int i=0; i<TYPE_VALS.length; i++) if (TYPE_VALS[i] == fType) { typeIdx = i; break; }
-                    npServerType.setValue(typeIdx);
-                    selectType(typeIdx);
-                    if (fVersion != null) {
-                        mainHandler.postDelayed(() -> {
-                            for (String ver : currentVersions) {
-                                if (ver.contains(fVersion)) {
-                                    selectedVersion = ver;
-                                    if (tvVersionSelected != null) tvVersionSelected.setText(ver);
-                                    if (updateDevJava != null) updateDevJava.run();
-                                    break;
-                                }
-                            }
-                        }, 500);
-                    }
-                });
-            } catch (Exception ignored) {
-            } finally {
-                if (temp != null) temp.delete();
-            }
-        });
-    }
-
-    private void handleImportUri(android.net.Uri uri) {
-        sourceUri = uri;
-        getContentResolver().takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        isZipImport = false;
-        resetImportScan();
-        DocumentFile root = DocumentFile.fromTreeUri(this, uri);
-        if (root == null || !root.isDirectory()) return;
-
-        executor.submit(() -> {
-            String detectedName = root.getName();
-            String detectedVersion = null;
-            ServerInstance.Type detectedType = null;
-            int bestPriority = -1;
-            int detectedPort = 25565;
-
-            DocumentFile propFile = root.findFile("server.properties");
-            if (propFile != null) {
-                try (InputStream is = getContentResolver().openInputStream(propFile.getUri());
-                     BufferedReader r = new BufferedReader(new InputStreamReader(is))) {
-                    String line;
-                    while ((line = r.readLine()) != null) {
-                        if (line.startsWith("server-port=")) {
-                            try { detectedPort = Integer.parseInt(line.substring(12).trim()); } catch (Exception ignored) {}
-                        }
-                    }
-                } catch (Exception ignored) {}
-            }
-
-            DocumentFile[] files = root.listFiles();
-            for (DocumentFile f : files) {
-                if (f.getName() == null) continue;
-                String n = f.getName().toLowerCase();
-                noteImportName(f.getName(), f.isDirectory());
-                // the world lives one level below the server root; the old name-only
-                // scan never saw world/level.dat and warned about a missing world.
-                if (f.isDirectory() && f.findFile("level.dat") != null) importHasWorld = true;
-                if (n.contains("purpur.yml") && bestPriority < 2) {
-                    detectedType = ServerInstance.Type.PURPUR;
-                    bestPriority = 2;
-                }
-
-                if (n.endsWith(".jar") && !n.contains("installer")) {
-                    // a forge folder also holds minecraft_server.jar; the loader jar
-                    // has to win no matter which file the folder lists first
-                    ServerInstance.Type jarType =
-                            eu.kodanetwork.mchost.util.ServerImportInspector.typeForJarName(f.getName());
-                    if (jarType != null) {
-                        int priority = typePriority(jarType);
-                        if (priority > bestPriority) {
-                            bestPriority = priority;
-                            detectedType = jarType;
-                            String v = eu.kodanetwork.mchost.util.ServerImportInspector.versionForJarName(f.getName());
-                            if (!v.isEmpty()) detectedVersion = v;
-                        }
-                    }
-                }
-            }
-
-            // 1.12.2 backups can keep the forge jar under libraries/ or maven/ while the
-            // root only has the vanilla jar, so look there too
-            if (detectedType == null || detectedType == ServerInstance.Type.VANILLA) {
-                String forgeMc = findForgeVersionFromDocs(root);
-                if (forgeMc != null) {
-                    detectedType = ServerInstance.Type.FORGE;
-                    if (detectedVersion == null && !forgeMc.isEmpty()) detectedVersion = forgeMc;
-                }
-            }
-            if (detectedType == null) detectedType = ServerInstance.Type.PAPER;
-
-            final String fName = detectedName;
-            final String fVersion = detectedVersion;
-            final ServerInstance.Type fType = detectedType;
-            final int fPort = detectedPort;
-
-            mainHandler.post(() -> {
-                if (fName != null) etName.setText(fName);
-                // the port is always auto-assigned, no UI input for it
-                
-                int typeIdx = 0;
-                for(int i=0; i<TYPE_VALS.length; i++) {
-                    if (TYPE_VALS[i] == fType) { typeIdx = i; break; }
-                }
-                npServerType.setValue(typeIdx);
-                selectType(typeIdx);
-                
-                if (fVersion != null) {
-                    mainHandler.postDelayed(() -> {
-                        for (String ver : currentVersions) {
-                            if (ver.contains(fVersion)) {
-                                selectedVersion = ver;
-                                if (tvVersionSelected != null) tvVersionSelected.setText(ver);
-                                if (updateDevJava != null) updateDevJava.run();
-                                break;
-                            }
-                        }
-                    }, 500);
-                }
-                
-                rgSetupType.check(R.id.rb_setup_manual);
-                enterImportMode();
-                // the type and version land in the form with a delay, so the summary follows after
-                mainHandler.postDelayed(this::updateImportScanUi, 900);
-                Toast.makeText(this, "Detected: " + fType + " " + (fVersion!=null?fVersion:"?"), Toast.LENGTH_LONG).show();
-            });
-        });
-    }
-
     /** greys a domain out once the admins paused it for new servers. */
     private void applyDomainAvailability(android.widget.TextView button, android.view.View wrapper, boolean available) {
         button.setEnabled(available);
@@ -1366,6 +1015,7 @@ public class CreateServerActivity extends AppCompatActivity {
             layout.addView(preview);
 
             final android.widget.EditText hexInput = new android.widget.EditText(this);
+            eu.kodanetwork.mchost.util.ThemeHelper.styleField(hexInput);
             hexInput.setText(selectedColor);
             hexInput.setTypeface(android.graphics.Typeface.MONOSPACE);
             hexInput.setGravity(android.view.Gravity.CENTER);
@@ -1382,7 +1032,7 @@ public class CreateServerActivity extends AppCompatActivity {
             for (int i = 0; i < labels.length; i++) {
                 TextView tv = new TextView(this); tv.setText(labels[i]);
                 layout.addView(tv);
-                bars[i] = new android.widget.SeekBar(this);
+                bars[i] = new eu.kodanetwork.mchost.ui.widget.KodaSeekBar(this);
                 bars[i].setMax(255);
                 bars[i].setProgress(currentRgb[i]);
                 final int idx = i;
@@ -1398,7 +1048,8 @@ public class CreateServerActivity extends AppCompatActivity {
                     @Override public void onStartTrackingTouch(android.widget.SeekBar sb) {}
                     @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {}
                 });
-                layout.addView(bars[i]);
+                layout.addView(bars[i], LinearLayout.LayoutParams.MATCH_PARENT,
+                        getResources().getDimensionPixelSize(R.dimen.koda_slider_height));
             }
 
             hexInput.addTextChangedListener(new android.text.TextWatcher() {
@@ -1460,12 +1111,21 @@ public class CreateServerActivity extends AppCompatActivity {
         }
     }
 
+    private void updateBedrockOption(ServerInstance.Type type) {
+        android.widget.CompoundButton option = findViewById(R.id.sw_bedrock);
+        if (option == null) return;
+        boolean supported = ServerInstance.supportsGeyser(type) || type == ServerInstance.Type.PUMPKIN;
+        if (!supported) option.setChecked(false);
+        ((View) option.getParent()).setVisibility(supported ? View.VISIBLE : View.GONE);
+    }
+
     private void selectType(int idx) {
         if (copySource != null && TYPE_VALS[idx] != copySource.getType()) {
             npServerType.setValue(selectedTypeIndex);
             return;
         }
         selectedTypeIndex = idx;
+        updateBedrockOption(TYPE_VALS[idx]);
         if (tvTypeCaption != null && npServerType != null) {
             tvTypeCaption.setText(npServerType.getDisplayedValue());
         }
@@ -1474,13 +1134,8 @@ public class CreateServerActivity extends AppCompatActivity {
         boolean supportsAutoDesign = AUTO_DESIGN_TYPES.contains(type);
         boolean isModpackSupported = type == ServerInstance.Type.FABRIC || type == ServerInstance.Type.FORGE || type == ServerInstance.Type.NEOFORGE;
         if (layoutSetupSection != null) {
-            if (sourceUri != null) {
-                layoutSetupSection.setVisibility(View.GONE);
-                if (rgSetupType != null) rgSetupType.check(R.id.rb_setup_manual);
-            } else {
-                layoutSetupSection.setVisibility(supportsAutoDesign || isModpackSupported ? View.VISIBLE : View.GONE);
-                if (!supportsAutoDesign && !isModpackSupported && rgSetupType != null) rgSetupType.check(R.id.rb_setup_manual);
-            }
+            layoutSetupSection.setVisibility(supportsAutoDesign || isModpackSupported ? View.VISIBLE : View.GONE);
+            if (!supportsAutoDesign && !isModpackSupported && rgSetupType != null) rgSetupType.check(R.id.rb_setup_manual);
         }
         // modpack servers get Standard + Modpack instead of the design radios
         if (rbSetupKoda != null) rbSetupKoda.setVisibility(isModpackSupported ? View.GONE : View.VISIBLE);
@@ -1597,7 +1252,7 @@ public class CreateServerActivity extends AppCompatActivity {
         modpackSheetOpen = true;
 
         com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         sheet.setContentView(R.layout.dialog_modrinth_search);
 
         android.widget.TextView tvTitle = sheet.findViewById(R.id.tv_modrinth_title);
@@ -2106,8 +1761,6 @@ public class CreateServerActivity extends AppCompatActivity {
         } finally { c.disconnect(); }
     }
 
-    // legacy setVersions, kept so import detection still compiles
-    private void setVersions(List<String> versions) { setVersionList(versions); }
 
     private List<String> listOf(String[] arr) { List<String> l = new ArrayList<>(); for (String s : arr) l.add(s); return l; }
 
@@ -2137,7 +1790,7 @@ public class CreateServerActivity extends AppCompatActivity {
     private void setupStringSpinner(android.widget.Spinner spinner, String[] values, int selected) {
         if (spinner == null) return;
         final int textColor = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? 0xFF1A1A1A : 0xFFF0F0F0;
-        final int rowColor = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? 0xFFFFFFFF : 0xFF241C18;
+        final int rowColor = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? 0xFFFFFFFF : getColor(R.color.card_surface);
         final float density = getResources().getDisplayMetrics().density;
         android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<String>(
                 this, android.R.layout.simple_spinner_item, values) {
@@ -2147,8 +1800,7 @@ public class CreateServerActivity extends AppCompatActivity {
                 tv.setText(values[position]);
                 tv.setTextColor(textColor);
                 tv.setTextSize(14);
-                tv.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.NORMAL);
-                tv.setLetterSpacing(0.06f);
+                tv.setLetterSpacing(0f);
                 tv.setGravity(android.view.Gravity.CENTER_VERTICAL);
                 tv.setPadding((int) (14 * density), 0, 0, 0);
                 return tv;
@@ -2160,8 +1812,7 @@ public class CreateServerActivity extends AppCompatActivity {
                 tv.setText(values[position]);
                 tv.setTextColor(textColor);
                 tv.setTextSize(14);
-                tv.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.NORMAL);
-                tv.setLetterSpacing(0.06f);
+                tv.setLetterSpacing(0f);
                 tv.setBackgroundColor(rowColor);
                 tv.setPadding((int) (16 * density), (int) (12 * density), 0, (int) (12 * density));
                 return tv;
@@ -2216,7 +1867,7 @@ public class CreateServerActivity extends AppCompatActivity {
             }
             if (wizardSegments != null && wizardSegments[i] != null) {
                 wizardSegments[i].setBackgroundColor(i + 1 == wizardStep
-                        ? 0xFFFF6B00 : (light ? 0xFFE0E0E0 : 0xFF241C18));
+                        ? 0xFFFF6B00 : (light ? 0xFFE0E0E0 : getColor(R.color.card_divider)));
             }
         }
         if (btnWizardBack != null) {
@@ -2233,11 +1884,6 @@ public class CreateServerActivity extends AppCompatActivity {
             }
         }
         if (wizardStep == 4) fillWizardSummary();
-        // the backup fill can only be measured once its step is visible
-        if (wizardStep == 3) {
-            android.view.View track = findViewById(R.id.backup_slider);
-            if (track != null) track.post(() -> setBackupModeIndex(backupModeIndex, false));
-        }
         armWizardGate();
     }
 
@@ -2350,44 +1996,8 @@ public class CreateServerActivity extends AppCompatActivity {
 
     private void setBackupModeIndex(int idx, boolean animate) {
         backupModeIndex = Math.max(0, Math.min(2, idx));
-        android.widget.TextView off = findViewById(R.id.rb_backup_off);
-        android.widget.TextView daily = findViewById(R.id.rb_backup_daily);
-        android.widget.TextView stop = findViewById(R.id.rb_backup_on_stop);
-        android.widget.TextView[] labels = {off, daily, stop};
-        for (int i = 0; i < labels.length; i++) {
-            // everything the fill covers goes dark, the rest stays warm gray
-            if (labels[i] != null) labels[i].setTextColor(i <= backupModeIndex ? 0xFF1B1613 : 0xFFB7AE9F);
-        }
-        final android.widget.FrameLayout track = findViewById(R.id.backup_slider);
-        final android.view.View fill = findViewById(R.id.backup_slider_fill);
-        if (track == null || fill == null) return;
-        // the further the mode, the stronger the orange gets
-        int fillAlpha = backupModeIndex == 0 ? 0x99 : backupModeIndex == 1 ? 0xCC : 0xFF;
-        android.graphics.drawable.Drawable fillBg = fill.getBackground();
-        if (fillBg != null) fillBg.mutate().setTint((fillAlpha << 24) | 0x00FF6B00);
-        final int target = Math.max(1, track.getWidth() * (backupModeIndex + 1) / 3);
-        if (track.getWidth() == 0) {
-            track.post(() -> applyBackupFill(fill, Math.max(1, track.getWidth() * (backupModeIndex + 1) / 3), false));
-        } else {
-            applyBackupFill(fill, target, animate);
-        }
-    }
-
-    private void applyBackupFill(android.view.View fill, int targetW, boolean animate) {
-        android.view.ViewGroup.LayoutParams lp = fill.getLayoutParams();
-        int from = Math.max(1, lp.width);
-        if (!animate) {
-            lp.width = targetW;
-            fill.setLayoutParams(lp);
-            return;
-        }
-        android.animation.ValueAnimator anim = android.animation.ValueAnimator.ofInt(from, targetW);
-        anim.setDuration(200);
-        anim.addUpdateListener(a -> {
-            lp.width = (int) a.getAnimatedValue();
-            fill.setLayoutParams(lp);
-        });
-        anim.start();
+        SegmentedSlider slider = findViewById(R.id.backup_slider);
+        if (slider != null) slider.select(backupModeIndex, animate);
     }
 
     /** gamemode, motd and the backup options of the extras step. */
@@ -2457,7 +2067,7 @@ public class CreateServerActivity extends AppCompatActivity {
         boolean aboveSafe = safeRamNow > 0 && mb > safeRamNow;
         int level = eu.kodanetwork.mchost.util.RamBudget.level(this, mb, null, false);
         tvRamValue.setText(aboveSafe ? value + " · max " + eu.kodanetwork.mchost.util.RamBudget.format((int) safeRamNow) : value);
-        tvRamValue.setTextColor(aboveSafe || level >= 2 ? 0xFFFF6B6B : level == 1 ? 0xFFFFCC00 : 0xFFFFFFFF);
+        tvRamValue.setTextColor(eu.kodanetwork.mchost.util.ThemeHelper.ramColor(this, aboveSafe ? 2 : level, 0xFFFFFFFF));
         android.widget.TextView tvBudget = findViewById(R.id.tv_ram_budget);
         if (tvBudget != null) {
             StringBuilder text = new StringBuilder(ramBudgetText);
@@ -2490,31 +2100,8 @@ public class CreateServerActivity extends AppCompatActivity {
 
     
     private void updateDomainUI() {
-        android.widget.TextView btnKodaNetwork = findViewById(R.id.btn_domain_kodanetwork);
-        android.widget.TextView btnKodaServ = findViewById(R.id.btn_domain_kodaserv);
-        android.view.View wrapperKodaNetwork = findViewById(R.id.wrapper_domain_kodanetwork);
-        android.view.View wrapperKodaServ = findViewById(R.id.wrapper_domain_kodaserv);
-        android.view.View pill = findViewById(R.id.pill_domain);
-        
-        if (btnKodaNetwork == null || btnKodaServ == null || wrapperKodaNetwork == null || wrapperKodaServ == null || pill == null) return;
-        
-        android.widget.TextView activeText = "kodanetwork.eu".equals(selectedBaseDomain) ? btnKodaNetwork : btnKodaServ;
-        android.view.View activeWrapper = "kodanetwork.eu".equals(selectedBaseDomain) ? wrapperKodaNetwork : wrapperKodaServ;
-        
-        btnKodaNetwork.setTextColor(android.graphics.Color.parseColor("#888899"));
-        btnKodaServ.setTextColor(android.graphics.Color.parseColor("#888899"));
-        activeText.setTextColor(android.graphics.Color.parseColor("#FFFFFF"));
-
-        activeWrapper.post(() -> {
-            pill.animate()
-                .translationX(activeWrapper.getX())
-                .setDuration(200)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                .start();
-            android.view.ViewGroup.LayoutParams params = pill.getLayoutParams();
-            params.width = activeWrapper.getWidth();
-            pill.requestLayout();
-        });
+        SegmentedSlider slider = findViewById(R.id.container_domain);
+        if (slider != null) slider.select("kodanetwork.eu".equals(selectedBaseDomain) ? 0 : 1, true);
     }
 
     private void updatePreview() {
@@ -2763,30 +2350,7 @@ public class CreateServerActivity extends AppCompatActivity {
     }
 
     private void createServer() {
-        if (!OnlineFeatures.available(this)) return;
-        android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
-        long lastCreateTime = prefs.getLong("last_server_create_time", 0);
-        if (System.currentTimeMillis() - lastCreateTime < 120000) {
-            long remaining = 120 - ((System.currentTimeMillis() - lastCreateTime) / 1000);
-            android.widget.Toast.makeText(this, getString(R.string.err_server_create_cooldown, remaining), android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
-
-        int maxServers = prefs.getInt("max_servers_limit", 5);
-        int activeCount = 0;
-        for (eu.kodanetwork.mchost.model.ServerInstance srv : eu.kodanetwork.mchost.model.ServerRepo.get(this).all()) {
-            if (srv.state != eu.kodanetwork.mchost.model.ServerInstance.State.HIBERNATED) {
-                activeCount++;
-            }
-        }
-        if (activeCount >= maxServers) {
-            android.widget.Toast.makeText(this, getString(R.string.err_server_limit_reached, maxServers), android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
-
-        if (!eu.kodanetwork.mchost.security.PraetorSystem.checkNetwork(this)) return;
-        if (!eu.kodanetwork.mchost.security.PraetorSystem.checkConcurrentServer(this)) return;
-
+        if (!ServerCreation.allowed(this)) return;
         String name = etName.getText().toString().trim(); if (name.isEmpty()) { etName.setError("Required"); return; }
 
         if (copySource != null && (copySource.banned || copySource.isUpdating() || copySource.hasFileWork()
@@ -2804,19 +2368,6 @@ public class CreateServerActivity extends AppCompatActivity {
                     eu.kodanetwork.mchost.ui.CrisisSupportActivity.REQ_CRISIS);
             return;
         }
-        // an import gets one PRAETOR check of its own: does the app look at the right
-        // software, and when the import brought no server file, is downloading one okay
-        if (sourceUri != null && !importConfirmed) {
-            importConfirmed = true;
-            android.content.Intent w = new android.content.Intent(this,
-                    eu.kodanetwork.mchost.ui.PraetorWarningActivity.class);
-            w.putExtra(eu.kodanetwork.mchost.ui.PraetorWarningActivity.EXTRA_REASON, buildImportConfirmText());
-            w.putExtra(eu.kodanetwork.mchost.ui.PraetorWarningActivity.EXTRA_ACTION, getString(
-                    importHasServerFile() ? R.string.import_confirm_action : R.string.import_confirm_action_download));
-            startActivityForResult(w, REQ_IMPORT_CONFIRM);
-            return;
-        }
-
         int port = 30000 + new java.util.Random().nextInt(10000);
         String version = selectedVersion != null && !selectedVersion.isEmpty() ? selectedVersion : "1.21.4";
         ServerInstance.Type type = TYPE_VALS[selectedTypeIndex];
@@ -2880,7 +2431,7 @@ public class CreateServerActivity extends AppCompatActivity {
 
         // the extra services, their ports and plugins get wired up on the first start
         android.widget.CompoundButton swBedrock = findViewById(R.id.sw_bedrock);
-        if (swBedrock != null) s.setBedrockSupport(swBedrock.isChecked());
+        if (swBedrock != null) s.setBedrockSupport(swBedrock.isChecked() && (s.supportsGeyser() || s.getType() == ServerInstance.Type.PUMPKIN));
         android.widget.CompoundButton swVoicechat = findViewById(R.id.sw_voicechat);
         if (swVoicechat != null) s.setVoicechat(swVoicechat.isChecked());
         android.widget.CompoundButton swConsoleScroll = findViewById(R.id.sw_console_scroll);
@@ -2954,47 +2505,7 @@ public class CreateServerActivity extends AppCompatActivity {
                     });
                     eu.kodanetwork.mchost.util.ServerFiles.copyForHosting(copySource, s);
                 }
-                if (sourceUri != null) {
-                    // whatever the user picked in the import form is what the launcher uses later
-                    s.setLauncherJar(pickedLauncherJar);
-                    mainHandler.post(() -> {
-                        if (loadingText != null) loadingText.setText(isZipImport ? "Extracting ZIP..." : "Importing files...");
-                    });
-                    if (isZipImport) {
-                        extractZip(sourceUri, new File(dir));
-                        promoteLauncherJar(new File(dir));
-                    } else {
-                        DocumentFile sourceDir = DocumentFile.fromTreeUri(this, sourceUri);
-                        if (sourceDir != null) copyRecursive(sourceDir, new File(dir));
-                    }
-
-                    // after the files are on disk, pick the launcher for the software and
-                    // version the user chose. the inspector must never overwrite that choice,
-                    // a forge folder also contains minecraft_server.jar.
-                    try {
-                        eu.kodanetwork.mchost.util.ServerImportInspector.Inspection ins =
-                                eu.kodanetwork.mchost.util.ServerImportInspector.inspect(new File(dir));
-                        eu.kodanetwork.mchost.util.ServerImportInspector.apply(s, ins, null);
-                    } catch (Exception ignored) {
-                    }
-
-                    File pluginsDir = new File(dir, "plugins");
-                    if (pluginsDir.exists() && pluginsDir.isDirectory()) {
-                        File[] jarFiles = pluginsDir.listFiles((d, fileName) -> fileName.endsWith(".jar"));
-                        if (jarFiles != null && jarFiles.length > 0) {
-                            for (int i = 0; i < jarFiles.length; i++) {
-                                File jar = jarFiles[i];
-                                int step = i + 1;
-                                mainHandler.post(() -> {
-                                    if (loadingText != null) loadingText.setText("Scanning Plugins (" + step + "/" + jarFiles.length + "): " + jar.getName());
-                                });
-                                eu.kodanetwork.mchost.util.ModrinthHelper.scanAndUpdateImportedPluginSync(jar, s, mainHandler, loadingText);
-                            }
-                        }
-                    }
-                }
-
-                // Apply the wizard icon after any copy or import, off the UI thread.
+                // Apply the wizard icon after any copy, off the UI thread.
                 if (pendingIconUri != null) {
                     try {
                         java.io.File iconDir = new java.io.File(dir);
@@ -3048,56 +2559,7 @@ public class CreateServerActivity extends AppCompatActivity {
                 }
 
                 mainHandler.post(() -> {
-                    ServerRepo.get(this).add(s);
-                    // the server row MUST exist before the DNS link: create-dns-link
-                    // checks the host owner against the DB row since the security fix
-                    new Thread(() -> {
-                        boolean inserted = false;
-                        try {
-                            String appUuid = eu.kodanetwork.mchost.App.getPrefs(this).getString("app_uuid", "unknown");
-                            String anonKey = eu.kodanetwork.mchost.security.PraetorSecurity.getSupabaseKey();
-                            String deviceToken = eu.kodanetwork.mchost.App.getPrefs(this).getString("device_token", "");
-                            org.json.JSONObject json = new org.json.JSONObject()
-                                    .put("p_app_uuid", appUuid)
-                                    .put("p_device_token", deviceToken)
-                                    .put("p_host", s.getSubdomain())
-                                    .put("p_base_domain", s.getBaseDomain() != null ? s.getBaseDomain() : "kodanetwork.eu");
-                            for (int attempt = 0; attempt < 3 && !inserted; attempt++) {
-                                java.net.HttpURLConnection conn = (java.net.HttpURLConnection) new java.net.URL(
-                                        eu.kodanetwork.mchost.security.PraetorSecurity.getSupabaseUrl() + "/rest/v1/rpc/rpc_create_server").openConnection();
-                                conn.setRequestMethod("POST");
-                                conn.setRequestProperty("Content-Type", "application/json");
-                                conn.setRequestProperty("apikey", anonKey);
-                                conn.setRequestProperty("Authorization", "Bearer " + anonKey);
-                                conn.setConnectTimeout(10000);
-                                conn.setReadTimeout(15000);
-                                conn.setDoOutput(true);
-                                java.io.OutputStream os = conn.getOutputStream();
-                                os.write(json.toString().getBytes());
-                                os.flush(); os.close();
-                                int code = conn.getResponseCode();
-                                conn.disconnect();
-                                if (code >= 200 && code < 300) { inserted = true; break; }
-                                android.util.Log.w("CreateServer", "rpc_create_server HTTP " + code + " (attempt " + (attempt + 1) + ")");
-                                Thread.sleep(1000L * (attempt + 1));
-                            }
-                        } catch (Exception e) {
-                            android.util.Log.e("CreateServer", "rpc_create_server failed", e);
-                        }
-
-                        if (inserted) {
-                            try {
-                                new eu.kodanetwork.mchost.network.supabase.SupabaseFunctionsClient(CreateServerActivity.this).createDnsLink("", s.getSubdomain(), s.getBaseDomain(), vpsIp(), s.getPort(), "tcp");
-                            } catch (Exception ignored) {}
-                        } else {
-                            // row missing, so status reports and delete would 400 later.
-                            // flag it for self-heal through the Settings sync / heartbeat.
-                            eu.kodanetwork.mchost.App.getPrefs(this).edit().putBoolean("pending_row_sync", true).apply();
-                            mainHandler.post(() -> android.widget.Toast.makeText(CreateServerActivity.this,
-                                    getString(R.string.server_row_sync_failed), android.widget.Toast.LENGTH_LONG).show());
-                        }
-                    }).start();
-                    eu.kodanetwork.mchost.App.getPrefs(this).edit().putLong("last_server_create_time", System.currentTimeMillis()).apply();
+                    ServerCreation.publish(this, s);
                     if (loadingOverlay != null) loadingOverlay.setVisibility(android.view.View.GONE);
                     android.content.Intent i;
                     if (s.isPregenerate()) {
@@ -3110,7 +2572,7 @@ public class CreateServerActivity extends AppCompatActivity {
                     }
                     // modpack: auto_setup fetches the fabric jar and starts the server afterwards
                     i.putExtra("id", id);
-                    i.putExtra("auto_setup", sourceUri == null && (s.isAutoSetup() || modpackServer));
+                    i.putExtra("auto_setup", s.isAutoSetup() || modpackServer);
                     startActivity(i);
                     finish();
                 });
@@ -3146,115 +2608,20 @@ public class CreateServerActivity extends AppCompatActivity {
         return rawMsg;
     }
 
-    private void extractZip(android.net.Uri zipUri, File destDir) throws IOException {
-        // copy first, then read the central directory; streaming ZipInputStream
-        // failed on valid ZIP64 backups with "Unexpected end of ZLIB input stream"
-        File temp = null;
-        try {
-            temp = eu.kodanetwork.mchost.util.ZipExtract.copyToCache(
-                    this, zipUri, "server_import");
-            eu.kodanetwork.mchost.util.ZipExtract.extractStrippingRootTolerant(temp, destDir);
-        } finally {
-            if (temp != null) temp.delete();
-        }
-    }
-
-    /**
-     * forge 1.12.2 keeps its universal jar under maven/ or libraries/ in some
-     * backups. the launcher expects a jar next to server.properties, so promote
-     * the detected jar to the server root.
-     */
-    private void promoteLauncherJar(File dir) {
-        if (pickedLauncherJar == null || pickedLauncherJar.isEmpty()) return;
-        File target = new File(dir, pickedLauncherJar);
-        if (target.isFile()) return;
-        File found = findFileRecursive(dir, pickedLauncherJar);
-        if (found == null || !found.isFile() || found.equals(target)) return;
-        try (InputStream in = new FileInputStream(found);
-             OutputStream out = new FileOutputStream(target)) {
-            byte[] buffer = new byte[16384];
-            int read;
-            while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
-        } catch (Exception ignored) {
-        }
-    }
-
-    private File findFileRecursive(File dir, String name) {
-        File[] files = dir.listFiles();
-        if (files == null) return null;
-        for (File f : files) {
-            if (f.isDirectory()) {
-                File found = findFileRecursive(f, name);
-                if (found != null) return found;
-            } else if (f.getName().equals(name)) {
-                return f;
-            }
-        }
-        return null;
-    }
-
-    /** forge/neoforge before fabric before purpur before paper before vanilla. */
-    private static int typePriority(ServerInstance.Type type) {
-        return eu.kodanetwork.mchost.util.ServerImportInspector.typePriority(type);
-    }
-
-    /**
-     * the minecraft version of a forge install kept under libraries/ or maven/,
-     * null when the imported folder has no forge libraries.
-     */
-    private static String findForgeVersionFromDocs(DocumentFile root) {
-        for (String base : new String[]{"libraries", "maven"}) {
-            DocumentFile dir = root.findFile(base);
-            if (dir == null || !dir.isDirectory()) continue;
-            DocumentFile net = dir.findFile("net");
-            if (net == null || !net.isDirectory()) continue;
-            DocumentFile mcforge = net.findFile("minecraftforge");
-            if (mcforge == null || !mcforge.isDirectory()) continue;
-            DocumentFile forge = mcforge.findFile("forge");
-            if (forge == null || !forge.isDirectory()) continue;
-            DocumentFile[] versions = forge.listFiles();
-            if (versions == null || versions.length == 0) continue;
-            String latest = versions[versions.length - 1].getName();
-            if (latest == null || latest.isEmpty()) continue;
-            int dash = latest.indexOf('-');
-            return dash > 0 ? latest.substring(0, dash) : "";
-        }
-        return null;
-    }
-
-    private void copyRecursive(DocumentFile source, File dest) throws IOException {
-        if (source.isDirectory()) {
-            if (!dest.exists() && !dest.mkdirs()) throw new IOException("Could not create " + dest);
-            for (DocumentFile f : source.listFiles()) {
-                copyRecursive(f, new File(dest, f.getName()));
-            }
-        } else {
-            try (InputStream is = getContentResolver().openInputStream(source.getUri());
-                 OutputStream os = new FileOutputStream(dest)) {
-                byte[] buf = new byte[8192];
-                int len;
-                while ((len = is.read(buf)) > 0) os.write(buf, 0, len);
-            }
-        }
-    }
-
-
     @Override
     protected void onResume() {
         super.onResume();
-        // re-theme for light mode (the form is static XML but the pickers are dynamic)
-        eu.kodanetwork.mchost.util.ThemeHelper.reapply(this);
         android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
         String currentTheme = prefs.getString("app_theme", "modern");
         String currentMode = prefs.getString("theme_mode", "dark");
-        if (lastThemeMode.equals("dark") && lastTheme.equals("modern")) {
-            // first run check
-        }
         if (!currentTheme.equals(lastTheme) || !currentMode.equals(lastThemeMode)) {
             lastTheme = currentTheme;
             lastThemeMode = currentMode;
             recreate();
+            return;
         }
+        // re-theme for light mode (the form is static XML but the pickers are dynamic)
+        eu.kodanetwork.mchost.util.ThemeHelper.reapply(this);
         eu.kodanetwork.mchost.util.HapticUtil.applyHaptics(this);
     }
 
@@ -3274,13 +2641,5 @@ public class CreateServerActivity extends AppCompatActivity {
         executor.shutdownNow();
     }
 
-    /** resolves the VPS ip at runtime from the build config, no hardcoded ip in the source. */
-    private static String vpsIp() {
-        try {
-            return java.net.InetAddress.getByName(
-                    eu.kodanetwork.mchost.security.PraetorSecurity.getBoreHost()).getHostAddress();
-        } catch (Exception e) {
-            return eu.kodanetwork.mchost.security.PraetorSecurity.getBoreHost();
-        }
-    }
+
 }

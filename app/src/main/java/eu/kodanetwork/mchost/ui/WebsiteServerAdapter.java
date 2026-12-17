@@ -391,7 +391,7 @@ public class WebsiteServerAdapter extends RecyclerView.Adapter<WebsiteServerAdap
                     .start();
         }
 
-        /** real server-icon.png, with the orange server glyph as the fallback. */
+        /** real server-icon.png, with the neutral server glyph as the fallback. */
         private void bindIcon(ServerInstance server) {
             String dir = server.getServerDir();
             File iconFile = dir == null ? null : new File(dir, "server-icon.png");
@@ -425,7 +425,7 @@ public class WebsiteServerAdapter extends RecyclerView.Adapter<WebsiteServerAdap
                         (int) (7 * ctx.getResources().getDisplayMetrics().density));
                 icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 icon.setImageResource(R.drawable.ic_server_simple);
-                icon.setColorFilter(0xFFFF8C38);
+                icon.setColorFilter(ctx.getColor(R.color.card_icon));
             }
         }
     }

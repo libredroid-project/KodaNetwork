@@ -54,6 +54,11 @@ public class OriginExitActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                // This screen has its own exit flow.
+            }
+        });
         Bitmap bitmap = OriginTransition.takePendingBitmap();
         Rect origin = OriginTransition.takePendingOrigin();
         String kind = OriginTransition.takePendingKind();
@@ -108,11 +113,6 @@ public class OriginExitActivity extends AppCompatActivity {
     public void finish() {
         super.finish();
         overridePendingTransition(0, 0);
-    }
-
-    @Override
-    public void onBackPressed() {
-        // the 330 ms collapse finishes on its own; swallow an extra back press
     }
 
     private static final class ExitShrinkView extends View {

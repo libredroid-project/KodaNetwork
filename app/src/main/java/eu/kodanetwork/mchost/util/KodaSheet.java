@@ -18,6 +18,7 @@
  */
 package eu.kodanetwork.mchost.util;
 
+import eu.kodanetwork.mchost.ui.widget.SegmentedSlider;
 import android.app.Activity;
 import android.content.Context;
 import android.util.TypedValue;
@@ -71,11 +72,11 @@ public final class KodaSheet {
         this.activity = activity;
         this.d = activity.getResources().getDisplayMetrics().density;
 
-        sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
+        sheet = SheetFix.create(activity);
         sheet.setCancelable(true);
 
         root = new LinearLayout(activity);
-        if (menu) root.setId(R.id.tool_sheet);
+        root.setId(menu ? R.id.tool_sheet : R.id.koda_sheet_content);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.bg_koda_sheet);
         root.setPadding((int) (24 * d), (int) (12 * d), (int) (24 * d), (int) (24 * d));
@@ -91,11 +92,7 @@ public final class KodaSheet {
         root.addView(handle, hlp);
 
         TextView wm = new TextView(activity);
-        wm.setText(android.text.Html.fromHtml(
-                menu && ThemeHelper.isLightMode(activity)
-                        ? "<font color=\"#767676\">P.R.</font><font color=\"#505050\">A.E.T.</font><font color=\"#202020\">O.R.</font>"
-                        : "<font color=\"#555555\">P.R.</font><font color=\"#AAAAAA\">A.E.T.</font><font color=\"#FFFFFF\">O.R.</font>",
-                android.text.Html.FROM_HTML_MODE_LEGACY));
+        wm.setText(wordmark(activity));
         wm.setTextSize(11f);
         wm.setLetterSpacing(0.18f);
         android.graphics.Typeface sg = androidx.core.content.res.ResourcesCompat.getFont(
@@ -164,6 +161,14 @@ public final class KodaSheet {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroller, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, menu ? 1f : 0f));
+    }
+
+    static CharSequence wordmark(Activity activity) {
+        return android.text.Html.fromHtml(
+                ThemeHelper.isLightMode(activity)
+                        ? "<font color=\"#767676\">P.R.</font><font color=\"#505050\">A.E.T.</font><font color=\"#202020\">O.R.</font>"
+                        : "<font color=\"#555555\">P.R.</font><font color=\"#AAAAAA\">A.E.T.</font><font color=\"#FFFFFF\">O.R.</font>",
+                android.text.Html.FROM_HTML_MODE_LEGACY);
     }
 
     public static KodaSheet create(Activity activity, String title) {
@@ -255,7 +260,7 @@ public final class KodaSheet {
             image.setImageResource(icon);
             boolean light = ThemeHelper.isLightMode(activity);
             image.setColorFilter(danger ? (light ? 0xFFAE3029 : 0xFFFF8A80)
-                    : (light ? 0xFFAB4700 : 0xFFFFA35C));
+                    : activity.getColor(light ? R.color.card_icon_light : R.color.card_icon));
             image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             int size = Math.round(22 * d);
             LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(size, size);
@@ -273,7 +278,7 @@ public final class KodaSheet {
             tvTitle.setLetterSpacing(0f);
         }
         tvTitle.setText(title);
-        tvTitle.setTextColor(danger ? 0xFFFF8A80 : 0xFFF0F0F0);
+        tvTitle.setTextColor(danger ? (ThemeHelper.isLightMode(activity) ? 0xFFAE3029 : 0xFFFF8A80) : 0xFFF0F0F0);
         tvTitle.setTextSize(14f);
         android.graphics.Typeface koda = androidx.core.content.res.ResourcesCompat.getFont(
                 activity, R.font.font_koda);
@@ -324,7 +329,7 @@ public final class KodaSheet {
     /** the 1dp line between two rows. */
     public void divider() {
         View line = new View(activity);
-        line.setBackgroundColor(0xFF2A2226);
+        line.setBackgroundColor(activity.getColor(R.color.card_divider));
         body.addView(line, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, (int) d)));
     }
@@ -370,10 +375,38 @@ public final class KodaSheet {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
     }
 
-    /** adds a view with a fixed height, for fields and pill switches. */
+    public SegmentedSlider addSlider(String[] options, int selected, java.util.function.IntConsumer onPick) {
+        SegmentedSlider slider = new SegmentedSlider(activity);
+        for (int i = 0; i < options.length; i++) {
+            final int index = i;
+            TextView label = new TextView(activity);
+            label.setText(options[i]);
+            label.setTextSize(11);
+            label.setGravity(Gravity.CENTER);
+            label.setMaxLines(1);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            label.setIncludeFontPadding(false);
+            label.setAutoSizeTextTypeUniformWithConfiguration(9, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            label.setOnClickListener(v -> {
+                HapticUtil.forceVibrate(activity, 30);
+                slider.select(index, true);
+                onPick.accept(index);
+            });
+            slider.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        }
+        slider.select(Math.max(0, Math.min(selected, options.length - 1)), false);
+        addFixed(slider, activity.getResources().getDimensionPixelSize(R.dimen.koda_slider_height));
+        return slider;
+    }
+
+    /** Adds a view with a fixed height in dp. */
     public void add(View view, int heightDp) {
+        addFixed(view, (int) (heightDp * d));
+    }
+
+    private void addFixed(View view, int heightPx) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, (int) (heightDp * d));
+                LinearLayout.LayoutParams.MATCH_PARENT, heightPx);
         lp.topMargin = (int) (8 * d);
         body.addView(view, lp);
     }
@@ -389,7 +422,7 @@ public final class KodaSheet {
         et.setSingleLine(true);
         et.setPadding((int) (14 * d), 0, (int) (14 * d), 0);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xFF1C1614);
+        bg.setColor(activity.getColor(R.color.card_inset));
         bg.setCornerRadius(activity.getResources().getDimension(R.dimen.koda_control_radius));
         et.setBackground(bg);
         if (numeric) et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
@@ -436,15 +469,12 @@ public final class KodaSheet {
         sw.setChecked(checked);
         sw.setContentDescription(label);
         sw.setUseMaterialThemeColors(false);
-        sw.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFFF6B00));
-        sw.setTrackTintList(android.content.res.ColorStateList.valueOf(0xFF3A2E27));
+        sw.setThumbTintList(activity.getColorStateList(R.color.switch_thumb));
+        sw.setTrackTintList(activity.getColorStateList(R.color.switch_track));
         row.addView(sw);
         if (root.getId()==R.id.tool_sheet) {
             row.setOnClickListener(v -> { if (sw.isEnabled()) sw.performClick(); });
             row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            int[][] states={{android.R.attr.state_checked},{}};
-            sw.setThumbTintList(new android.content.res.ColorStateList(states,new int[]{0xFFFF7B27,0xFF979190}));
-            sw.setTrackTintList(new android.content.res.ColorStateList(states,new int[]{0x88FF7B27,0x55888381}));
         }
 
         body.addView(row, new LinearLayout.LayoutParams(
@@ -506,10 +536,8 @@ public final class KodaSheet {
 
     private MaterialButton addPrimary(String text) {
         MaterialButton b = KodaButtons.primary(activity, text);
-        if (root.getId() == R.id.tool_sheet) {
-            b.setLetterSpacing(0f);
-            b.setTextColor(0xFF21160E);
-        }
+        if (root.getId() == R.id.tool_sheet) b.setLetterSpacing(0f);
+        b.setTextColor(activity.getColor(R.color.bg_void));
         b.setMinWidth(0);
         b.setPadding((int) (20 * d), 0, (int) (20 * d), 0);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -528,12 +556,10 @@ public final class KodaSheet {
         // grey outline orange, so the tint list has to go
         b.setBackgroundTintList(null);
         b.setTextColor(0xFFF0F0F0);
-        if (root.getId() == R.id.tool_sheet) {
-            b.setLetterSpacing(0f);
-            if (ThemeHelper.isLightMode(activity)) {
-                b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFEAEAEA));
-                b.setTextColor(0xFF202020);
-            }
+        if (root.getId() == R.id.tool_sheet) b.setLetterSpacing(0f);
+        if (ThemeHelper.isLightMode(activity)) {
+            b.setBackgroundTintList(activity.getColorStateList(R.color.card_inset_light));
+            b.setTextColor(0xFF202020);
         }
         b.setMinWidth(0);
         b.setPadding((int) (14 * d), 0, (int) (14 * d), 0);
@@ -555,7 +581,6 @@ public final class KodaSheet {
         w.setStatusBarColor(android.graphics.Color.TRANSPARENT);
         w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(w, false);
-        // the sheet surface is dark in every theme, so the icons stay light
         int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
         w.getDecorView().setSystemUiVisibility(flags);
         if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -578,9 +603,13 @@ public final class KodaSheet {
         });
     }
 
-    /** Use the same developer skin as the parent screen, preserving standard sheet motion. */
+    /** Kept for menu callers. All shared sheets now follow the parent screen. */
     public void showStyled() {
         show();
+    }
+
+    /** Reapply the current design after adding rows asynchronously. */
+    public void applyStyle() {
         if (NotionSkinHelper.isNotionEnabled(activity)) NotionSkinHelper.applyToView(activity,root);
         else if (AppleSkinHelper.isAppleEnabled(activity)) AppleSkinHelper.applyToView(activity,root);
         else if (SleekThemeHelper.isSleekEnabled(activity)) SleekThemeHelper.styleTree(root);
@@ -616,12 +645,7 @@ public final class KodaSheet {
         applyInsets(root, 24);
         SheetFix.apply(sheet);
         sheet.show();
-        if (sheet.getWindow() != null) {
-            sheet.getWindow().setNavigationBarColor(0xFF241C18);
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                sheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
+        applyStyle();
         HapticUtil.applyHapticsToView(root, activity);
         // the reveal has to wait for the first layout, otherwise it runs while the window
         // is still invisible and the sheet just pops in without the animation

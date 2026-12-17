@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="iw_title">Importuj serwer</string>
+    <string name="iw_files_title">Importuj pliki</string>
+    <string name="iw_source">Źródło</string>
+    <string name="iw_options">Ustawienia</string>
+    <string name="iw_review">Podsumowanie</string>
+    <string name="iw_pick">Wybierz folder lub plik</string>
+    <string name="iw_pick_hint">Wybierz folder lub archiwum ZIP albo RAR. KodaHosting sprawdzi prywatną kopię. Oryginał pozostanie bez zmian.</string>
+    <string name="iw_setup_hint">Sprawdź wykryte oprogramowanie, wersję Minecraft i plik startowy. Każdy wybór możesz zmienić.</string>
+    <string name="iw_review_hint">Sprawdź adres i ustawienia startowe. Po imporcie serwer pozostanie wyłączony.</string>
+    <string name="iw_import">Importuj</string>
+    <string name="iw_launcher">Plik startowy</string>
+    <string name="iw_auto">Automatycznie</string>
+    <string name="iw_choose">Wybierz…</string>
+    <string name="iw_reading">Sprawdzanie plików…</string>
+    <string name="iw_saving">Importowanie…</string>
+    <string name="iw_size">Pliki %1$d · %2$s</string>
+    <string name="iw_contents">Światy %1$d · Mody %2$d · Wtyczki %3$d</string>
+    <string name="iw_target">Miejsce docelowe · %1$s</string>
+    <string name="iw_matches">Istniejące pliki o tej samej nazwie · %1$d</string>
+    <string name="iw_replace">Zastąp pliki o tej samej nazwie</string>
+    <string name="iw_skip">Zachowaj istniejące pliki</string>
+    <string name="iw_plugins_hint">Zachowaj dołączone wtyczki lub sprawdź zgodne aktualizacje w Modrinth podczas importu.</string>
+    <string name="iw_plugins">Aktualizuj wtyczki przy imporcie</string>
+    <string name="iw_merge">Pliki o tych samych ścieżkach zostaną zastąpione. Pozostałe pliki zostaną zachowane.</string>
+    <string name="iw_no_jar">Przy wyborze automatycznym brakujący plik może zostać pobrany przy pierwszym uruchomieniu.</string>
+    <string name="iw_eula">W tej kopii nie zaakceptowano umowy EULA Minecraft.</string>
+    <string name="iw_detected">Wykryto w kopii</string>
+    <string name="iw_confirm">Zaimportować %1$s z %2$s %3$s?\n\nPlik startowy · %4$s</string>
+    <string name="iw_incomplete">Podaj nazwę, oprogramowanie i wersję.</string>
+    <string name="iw_all_exist">Wszystkie pliki już istnieją. Wybierz inne lub zezwól na zastąpienie.</string>
+    <string name="iw_read_error">Nie można odczytać plików. Sprawdź źródło, uprawnienia i wolne miejsce, a następnie spróbuj ponownie.</string>
+    <string name="iw_install_error">Import nie powiódł się. Sprawdź połączenie, pamięć i miejsce docelowe przed ponowną próbą.</string>
+    <string name="iw_transfer_error">Nie udało się skopiować niektórych plików. Sprawdź miejsce docelowe przed ponowną próbą.</string>
+    <string name="iw_transferred">Zaimportowane pliki · %1$d</string>
+    <string name="iw_adopt_error">Nie udało się przywrócić własności serwerów. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="iw_domain_paused">Ta domena jest niedostępna dla nowych serwerów. Wybierz inną.</string>
+    <string name="iw_taken">Ten adres jest zajęty. Zmień nazwę lub domenę.</string>
+    <string name="iw_zip_required">Wybierz kopię ZIP lub RAR. Aby wczytać folder serwera, wybierz „Importuj folder”.</string>
+</resources>

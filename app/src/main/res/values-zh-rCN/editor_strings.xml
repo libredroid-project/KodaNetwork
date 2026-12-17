@@ -1,0 +1,41 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="fe_tools">编辑器工具</string>
+    <string name="fe_find">查找</string>
+    <string name="fe_previous">上一个匹配项</string>
+    <string name="fe_next">下一个匹配项</string>
+    <string name="fe_close">关闭查找</string>
+    <string name="fe_case">区分大小写</string>
+    <string name="fe_with">替换为</string>
+    <string name="fe_replace">替换</string>
+    <string name="fe_all">全部</string>
+    <string name="fe_redo">重做</string>
+    <string name="fe_indent">增加缩进</string>
+    <string name="fe_outdent">减少缩进</string>
+    <string name="fe_position">第 %1$d 行 · 第 %2$d 列</string>
+    <string name="fe_goto">跳转到行</string>
+    <string name="fe_range">行号 1–%1$d</string>
+    <string name="fe_go">跳转</string>
+    <string name="fe_modified">未保存</string>
+    <string name="fe_discard_title">保存对 %1$s 的更改？</string>
+    <string name="fe_discard">放弃更改</string>
+    <string name="fe_continue">继续编辑</string>
+    <string name="fe_conflict">文件已被其他程序修改</string>
+    <string name="fe_conflict_hint">草稿仍在编辑器中。重新加载 %1$s 会丢弃草稿，请先复制。</string>
+    <string name="fe_reload">重新加载文件</string>
+    <string name="fe_copy">复制文本</string>
+    <string name="fe_copied">已复制文本</string>
+    <string name="fe_copy_limit">请选择较小的文本片段进行复制。</string>
+    <string name="fe_duplicate">复制当前行</string>
+    <string name="fe_format">格式化 JSON</string>
+    <string name="fe_invalid_json">JSON 无效，文本未更改。</string>
+    <string name="fe_valid_json">JSON 已格式化</string>
+    <string name="fe_size">字号</string>
+    <string name="fe_readonly">只读</string>
+    <string name="fe_tail">末尾 512 KiB · 只读</string>
+    <string name="fe_limit">编辑器支持不超过 2 MiB 的文本。较大的日志会以只读方式预览。</string>
+    <string name="fe_unsupported">此文件是二进制文件或使用不支持的文本编码。</string>
+    <string name="fe_encoding">此编码无法保存所有字符，原文件未更改。</string>
+    <string name="fe_invalid_props">请检查转义序列和托管的 server-port 与 server-ip 条目。</string>
+    <string name="fe_nbt_error">无法读取此 NBT 文件。</string>
+</resources>

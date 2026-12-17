@@ -16,6 +16,8 @@ The app selects one local listener on `127.0.0.1`, normally port 7867. If the co
 
 The portable host runs in an isolated class loader. The embedded JVM starts it via JNI. Shell launches use a Java agent with no bytecode transformation. It waits for the game's authenticated loopback RCON console. The app supplies the password and local RCON port in `server.properties`. FRP never forwards RCON. A custom launcher must keep the working directory, JVM options and local RCON configuration intact. A working loader, compatible JVM with `jdk.httpserver` or Java 8 equivalent, and the game's own commands are required. The dashboard cannot repair an incompatible modpack.
 
+The portable dashboard samples the player list and game time every ten seconds over one authenticated RCON connection per server. If the server closes it, the sampler reconnects for the next read. Console and MCP commands use separate short-lived connections and are never automatically replayed. A local connection message at startup, after a disconnect or when issuing a command is expected.
+
 ## Access and capabilities
 
 - The dashboard token controls `GET` and `POST /api/mcp`. External clients use `POST /mcp` with `Authorization: Bearer <mcp-token>` and JSON-RPC. Use `initialize`, `notifications/initialized`, then `tools/list`. Regenerate the MCP token after exposure. Disabling MCP invalidates its token.

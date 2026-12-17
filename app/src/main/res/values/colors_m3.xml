@@ -18,10 +18,7 @@
   SPDX-License-Identifier: GPL-3.0-only
 -->
 <resources>
-    <!-- material 3 tonal spot scheme, seed #FF6B00 (koda orange). generated with
-         google's material-color-utilities engine
-         (com.google.android.material.color.utilities.SchemeTonalSpot), the same one
-         that runs behind material theme builder. -->
+    <!-- Material 3 uses the Koda seed for actions and neutral tones for surfaces. -->
     <!-- light scheme -->
     <color name="m3_light_primary">#8D4D2D</color>
     <color name="m3_light_onPrimary">#FFFFFF</color>
@@ -39,24 +36,24 @@
     <color name="m3_light_onError">#FFFFFF</color>
     <color name="m3_light_errorContainer">#FFDAD6</color>
     <color name="m3_light_onErrorContainer">#410002</color>
-    <color name="m3_light_background">#FFF8F6</color>
-    <color name="m3_light_onBackground">#221A16</color>
-    <color name="m3_light_surface">#FFF8F6</color>
-    <color name="m3_light_onSurface">#221A16</color>
-    <color name="m3_light_surfaceVariant">#F4DED5</color>
-    <color name="m3_light_onSurfaceVariant">#52443D</color>
-    <color name="m3_light_outline">#85736C</color>
-    <color name="m3_light_outlineVariant">#D7C2B9</color>
-    <color name="m3_light_inverseSurface">#382E2A</color>
-    <color name="m3_light_inverseOnSurface">#FFEDE6</color>
+    <color name="m3_light_background">#FAFAFC</color>
+    <color name="m3_light_onBackground">#1B1B1E</color>
+    <color name="m3_light_surface">#FAFAFC</color>
+    <color name="m3_light_onSurface">#1B1B1E</color>
+    <color name="m3_light_surfaceVariant">#E4E4E9</color>
+    <color name="m3_light_onSurfaceVariant">#48484F</color>
+    <color name="m3_light_outline">#77777E</color>
+    <color name="m3_light_outlineVariant">#C7C7CF</color>
+    <color name="m3_light_inverseSurface">#303034</color>
+    <color name="m3_light_inverseOnSurface">#F2F2F5</color>
     <color name="m3_light_inversePrimary">#FFB693</color>
-    <color name="m3_light_surfaceDim">#E8D6D0</color>
-    <color name="m3_light_surfaceBright">#FFF8F6</color>
+    <color name="m3_light_surfaceDim">#DADADF</color>
+    <color name="m3_light_surfaceBright">#FAFAFC</color>
     <color name="m3_light_surfaceContainerLowest">#FFFFFF</color>
-    <color name="m3_light_surfaceContainerLow">#FFF1EB</color>
-    <color name="m3_light_surfaceContainer">#FCEAE3</color>
-    <color name="m3_light_surfaceContainerHigh">#F6E5DE</color>
-    <color name="m3_light_surfaceContainerHighest">#F0DFD8</color>
+    <color name="m3_light_surfaceContainerLow">#F4F4F7</color>
+    <color name="m3_light_surfaceContainer">#EFEFF3</color>
+    <color name="m3_light_surfaceContainerHigh">#E9E9ED</color>
+    <color name="m3_light_surfaceContainerHighest">#E3E3E8</color>
     <color name="m3_light_surfaceTint">#8D4D2D</color>
     <color name="m3_light_scrim">#000000</color>
 
@@ -77,24 +74,24 @@
     <color name="m3_dark_onError">#690005</color>
     <color name="m3_dark_errorContainer">#93000A</color>
     <color name="m3_dark_onErrorContainer">#FFDAD6</color>
-    <color name="m3_dark_background">#1B1613</color>
-    <color name="m3_dark_onBackground">#EFE0D9</color>
-    <color name="m3_dark_surface">#1B1613</color>
-    <color name="m3_dark_onSurface">#EFE0D9</color>
-    <color name="m3_dark_surfaceVariant">#534339</color>
-    <color name="m3_dark_onSurfaceVariant">#D8C2B5</color>
-    <color name="m3_dark_outline">#A08C7F</color>
-    <color name="m3_dark_outlineVariant">#534339</color>
-    <color name="m3_dark_inverseSurface">#EFE0D9</color>
-    <color name="m3_dark_inverseOnSurface">#382F29</color>
+    <color name="m3_dark_background">#121214</color>
+    <color name="m3_dark_onBackground">#E5E5E9</color>
+    <color name="m3_dark_surface">#121214</color>
+    <color name="m3_dark_onSurface">#E5E5E9</color>
+    <color name="m3_dark_surfaceVariant">#45454B</color>
+    <color name="m3_dark_onSurfaceVariant">#C6C6CE</color>
+    <color name="m3_dark_outline">#93939C</color>
+    <color name="m3_dark_outlineVariant">#45454B</color>
+    <color name="m3_dark_inverseSurface">#E5E5E9</color>
+    <color name="m3_dark_inverseOnSurface">#303034</color>
     <color name="m3_dark_inversePrimary">#8D4D2D</color>
-    <color name="m3_dark_surfaceDim">#1B1613</color>
-    <color name="m3_dark_surfaceBright">#413932</color>
-    <color name="m3_dark_surfaceContainerLowest">#150F0D</color>
-    <color name="m3_dark_surfaceContainerLow">#1E1814</color>
-    <color name="m3_dark_surfaceContainer">#231D18</color>
-    <color name="m3_dark_surfaceContainerHigh">#2D2620</color>
-    <color name="m3_dark_surfaceContainerHighest">#382F29</color>
+    <color name="m3_dark_surfaceDim">#121214</color>
+    <color name="m3_dark_surfaceBright">#39393E</color>
+    <color name="m3_dark_surfaceContainerLowest">#0D0D0F</color>
+    <color name="m3_dark_surfaceContainerLow">#19191B</color>
+    <color name="m3_dark_surfaceContainer">#202023</color>
+    <color name="m3_dark_surfaceContainerHigh">#2A2A2E</color>
+    <color name="m3_dark_surfaceContainerHighest">#35353A</color>
     <color name="m3_dark_surfaceTint">#FFB68C</color>
     <color name="m3_dark_scrim">#000000</color>
 </resources>

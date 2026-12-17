@@ -17,10 +17,9 @@
   SPDX-FileCopyrightText: 2026 KodaHosting
   SPDX-License-Identifier: GPL-3.0-only
 -->
-<!-- the attachment popup grows out of the input bar, so it borrows its warm
-     translucent surface instead of a full screen sheet -->
+<!-- The attachment popup uses the same translucent surface as the input bar. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#E6241C18" />
+    <solid android:color="#E61C1C1F" />
     <corners android:radius="18dp" />
 </shape>

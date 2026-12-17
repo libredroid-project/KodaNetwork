@@ -49,14 +49,14 @@
             android:layout_height="2dp"
             android:layout_marginTop="14dp"
             android:layout_marginBottom="24dp"
-            android:background="#FF6B00" />
+            android:background="@color/card_divider" />
 
         <TextView
             android:id="@+id/tv_transfer_rx_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/transfer_rx_intro"
-            android:textColor="#C9BFB8"
+            android:textColor="@color/card_label"
             android:textSize="13sp"
             android:lineSpacingMultiplier="1.4"
             android:fontFamily="@font/font_koda" />
@@ -69,6 +69,7 @@
             android:orientation="vertical">
 
             <com.google.android.material.textfield.TextInputLayout
+                style="@style/KodaTextField"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/transfer_rx_code_hint">
@@ -109,7 +110,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="@string/transfer_rx_list_label"
-                android:textColor="#FF6B00"
+                android:textColor="@color/card_label"
                 android:textSize="11sp"
                 android:letterSpacing="0.1"
                 android:fontFamily="@font/font_koda" />
@@ -119,7 +120,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:textColor="#C9BFB8"
+                android:textColor="@color/card_label"
                 android:textSize="13sp"
                 android:lineSpacingMultiplier="1.5"
                 android:fontFamily="@font/font_koda" />
@@ -166,7 +167,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:textColor="#C9BFB8"
+                android:textColor="@color/card_label"
                 android:textSize="13sp"
                 android:lineSpacingMultiplier="1.4"
                 android:fontFamily="@font/font_koda" />

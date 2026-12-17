@@ -59,19 +59,19 @@ public class PraetorConfirmActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         if (android.os.Build.VERSION.SDK_INT >= 21) {
             getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
-            getWindow().setNavigationBarColor(0xFF241C18);
+            getWindow().setNavigationBarColor(getColor(R.color.card_surface));
         }
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             getWindow().setNavigationBarContrastEnforced(false);
         }
 
-        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF241C18));
-        sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(getColor(R.color.card_surface)));
+        sheet = eu.kodanetwork.mchost.util.SheetFix.create(this);
         android.view.Window sheetWindow = sheet.getWindow();
         if (sheetWindow != null) {
             sheetWindow.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
             sheetWindow.setStatusBarColor(android.graphics.Color.TRANSPARENT);
-            sheetWindow.setNavigationBarColor(0xFF241C18);
+            sheetWindow.setNavigationBarColor(getColor(R.color.card_surface));
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(sheetWindow, false);
             sheetWindow.getDecorView().setSystemUiVisibility(
                     android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
@@ -153,13 +153,13 @@ public class PraetorConfirmActivity extends Activity {
         sheet.show();
         if (sheet.getWindow() != null) {
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(sheet.getWindow(), false);
-            sheet.getWindow().setNavigationBarColor(0xFF241C18);
+            sheet.getWindow().setNavigationBarColor(getColor(R.color.card_surface));
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 sheet.getWindow().setNavigationBarContrastEnforced(false);
             }
         }
         if (getWindow() != null) {
-            getWindow().setNavigationBarColor(0xFF241C18);
+            getWindow().setNavigationBarColor(getColor(R.color.card_surface));
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 getWindow().setNavigationBarContrastEnforced(false);
             }

@@ -48,3 +48,11 @@
 # Disable debugging information
 -keepattributes !LocalVariableTable
 -keepattributes !LocalVariableTypeTable
+
+# JNI entry point and callbacks from the bundled RAR reader.
+-keep class eu.kodanetwork.mchost.util.RarExtract { native <methods>; }
+-keepclassmembers class eu.kodanetwork.mchost.util.ArchiveStaging {
+    void beginRar(byte[], long, boolean);
+    void write(byte[], int);
+    void finish();
+}

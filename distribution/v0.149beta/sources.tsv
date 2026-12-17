@@ -1,0 +1,10 @@
+bcca9632064e86734112cc1ee51567254dc0ab50860ff2f7171fcf01808cf4d2	jdk25u-fe57c1c22de5.tar.gz	https://codeload.github.com/openjdk/jdk25u/tar.gz/fe57c1c22de5cad453d507558fafe224874fb212
+82798714baf2f3456ed2f311fc803dc120f2bf3b82358e773847d628cdb4b670	mariadb-12.3.2.tar.gz	https://archive.mariadb.org/mariadb-12.3.2/source/mariadb-12.3.2.tar.gz
+88422181efb0c9c0abba332e3e391d409e1e13714b838931669235e5796f704b	redis-8.8.0.tar.gz	https://download.redis.io/releases/redis-8.8.0.tar.gz
+999c8d559ba6ce0e5d2d50eeef2afde39f2247dfa0ddca9566bb57b5ef058aab	frp-source.tar.gz	https://codeload.github.com/fatedier/frp/tar.gz/5a6d9f60c27acd10e438d7f724ad929703dccdc7
+7a6438129520d6ee69b271b878dcd00fca2cdf18dbb64826b46a86056c5b3420	proot-5.3.0.tar.gz	https://codeload.github.com/proot-me/proot/tar.gz/refs/tags/v5.3.0
+65a7d6917d256ca882ba7875b282c19a3cc1aedfe1ab0c12fce8fddf3ee6d0d4	termux-bootstrap-sources.tar.gz	https://codeload.github.com/termux/termux-packages/tar.gz/60edd359d7ae20c47f899ea6c585d99b48b93e61
+75c29d645a6bdb38693c89a1b27da846bf63bcd3c39bc24020c14a8ee7d6c64e	termux-db-sources.tar.gz	https://codeload.github.com/termux/termux-packages/tar.gz/f645a24c701cbfe73057f893059b9427a0624c92
+a5b5dc16bbb3a1d6ce03bb90c239e110b049c0368075b982ddbffbb74257d806	papi-2.12.3.tar.gz	https://codeload.github.com/PlaceholderAPI/PlaceholderAPI/tar.gz/7d21d2f1d73f045b86812c70e6c6975b102c6d89
+21bff404639abe746471988e1a7be2758c88b6b27d2c8a7a90fe7d745d5a6f24	tab-6.1.0.tar.gz	https://codeload.github.com/NEZNAMY/TAB/tar.gz/651580078ca22b8c370fd7885c98b7001536534b
+6e7c3568421ec04af2e570602774049849921b43677a32a63d46fda3098a1bd9	fabric-api-0.92.2.tar.gz	https://codeload.github.com/FabricMC/fabric/tar.gz/3ed6d97f7ca7d14da7607d107b82ba0d10598bb8

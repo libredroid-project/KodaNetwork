@@ -1,0 +1,30 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="fe_edit_nbt">编辑 NBT</string>
+    <string name="fe_invalid_nbt">请检查值、数字范围和结构。请勿更改键、键的顺序或列表长度。</string>
+    <string name="fe_nbt_warning">更改 %1$s 可能损坏世界或玩家数据。请先停止服务器。只能编辑值，请保留键、顺序及列表长度。每次保存都会在当前文件夹中创建 .bak 备份。</string>
+    <string name="fe_nbt_accept">启用编辑</string>
+    <string name="fe_nbt_saved">已保存。此文件夹中的备份 · %1$s</string>
+    <string name="ft_import_rar">导入 RAR</string>
+    <string name="ft_import_archive">解压 ZIP 或 RAR</string>
+    <string name="ft_browse">找不到压缩包？浏览所有文件</string>
+    <string name="ft_rar_encrypted">不支持有密码保护的 RAR 文件。请选择未加密的副本。</string>
+    <string name="ft_rar_error">无法解压此 RAR 文件。请选择完整、不含链接的单卷压缩包。</string>
+    <string name="ft_no_space">可用空间不足，无法解压。</string>
+    <string name="ft_archive_error">无法解压。请检查压缩包是否损坏、加密或包含不支持的条目。</string>
+    <string name="ft_add">添加到文件夹</string>
+    <string name="ft_selected">已选 · %1$d</string>
+    <string name="ft_select">选择项目</string>
+    <string name="ft_none">取消全选</string>
+    <string name="ft_name">名称</string>
+    <string name="ft_search">搜索此文件夹</string>
+    <string name="ft_no_match">没有匹配项</string>
+    <string name="ft_trash">移至回收站</string>
+    <string name="ft_removed">已移至回收站 · %1$d</string>
+    <string name="ft_export_zip">导出为 ZIP</string>
+    <string name="ft_error">操作失败。请检查名称、目标位置和可用空间。</string>
+    <string name="ft_busy">文件操作仍在进行中。</string>
+    <string name="ft_clipboard">请选择目标文件夹并点按粘贴 · %1$d</string>
+    <string name="ft_paste">粘贴 · %1$d</string>
+    <string name="ft_folder">文件夹</string>
+</resources>

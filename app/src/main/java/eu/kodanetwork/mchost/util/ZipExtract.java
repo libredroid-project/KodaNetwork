@@ -82,28 +82,68 @@ public final class ZipExtract {
         }
     }
 
-    private static void extractCentral(File zipFile, File destDir, boolean stripRoot) throws IOException {
-        if (!destDir.exists() && !destDir.mkdirs() && !destDir.isDirectory()) {
-            throw new IOException("Could not create " + destDir);
+    /** Import and manual extraction both use this path, exclusively into an empty staging directory. */
+    static void extractBackup(File archive, File destDir) throws IOException {
+        byte[] buffer = new byte[65536];
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        // Central directory sizes work for ZIP64 and entries with trailing data descriptors.
+        try (ArchiveStaging sink = new ArchiveStaging(destDir);
+             org.apache.commons.compress.archivers.zip.ZipFile zip =
+                     org.apache.commons.compress.archivers.zip.ZipFile.builder().setFile(archive).get()) {
+            Enumeration<ZipArchiveEntry> entries = zip.getEntries();
+            while (entries.hasMoreElements()) {
+                ZipArchiveEntry entry = entries.nextElement();
+                if (entry.isUnixSymlink() || !zip.canReadEntryData(entry))
+                    throw new IOException("Unsupported ZIP entry");
+                String name = entry.getName();
+                if (!entry.getGeneralPurposeBit().usesUTF8ForNames() && entry.getRawName() != null
+                        && entry.getNameSource() == ZipArchiveEntry.NameSource.NAME) {
+                    // Preserve UTF-8 filenames from tools that forgot the flag. Older Windows
+                    // tools used OEM names. Avoid silently substituting '?' for missing bytes.
+                    byte[] raw = entry.getRawName();
+                    try {
+                        name = java.nio.charset.StandardCharsets.UTF_8.newDecoder()
+                                .decode(java.nio.ByteBuffer.wrap(raw)).toString();
+                    } catch (java.nio.charset.CharacterCodingException legacy) {
+                        name = new String(raw, java.nio.charset.Charset.forName("IBM437"));
+                    }
+                }
+                boolean directory = entry.isDirectory() || name.endsWith("/") || name.endsWith("\\");
+                sink.begin(name, entry.getSize(), directory);
+                if (!directory) {
+                    if (entry.getCrc() < 0) throw new IOException("Missing ZIP checksum");
+                    crc.reset();
+                    try (InputStream in = zip.getInputStream(entry)) {
+                        int read;
+                        while ((read = in.read(buffer)) != -1) {
+                            sink.write(buffer, read);
+                            crc.update(buffer, 0, read);
+                        }
+                    }
+                    if (crc.getValue() != entry.getCrc()) throw new IOException("Invalid ZIP checksum");
+                }
+                sink.finish();
+            }
+            sink.requireEntries();
         }
-        String base = destDir.getCanonicalPath() + File.separator;
+    }
 
+    private static void extractCentral(File zipFile, File destDir, boolean stripRoot) throws IOException {
+        if (!destDir.exists() && !destDir.mkdirs() && !destDir.isDirectory())
+            throw new IOException("Could not create " + destDir);
+        String base = destDir.getCanonicalPath() + File.separator;
         try (ZipFile zip = new ZipFile(zipFile)) {
             String prefix = stripRoot ? commonRoot(zip) : "";
             Enumeration<? extends ZipEntry> entries = zip.entries();
+            byte[] buffer = new byte[65536];
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
                 String name = entry.getName();
-                if (!prefix.isEmpty() && name.startsWith(prefix)) {
-                    name = name.substring(prefix.length());
-                }
+                if (!prefix.isEmpty() && name.startsWith(prefix)) name = name.substring(prefix.length());
                 if (name.isEmpty()) continue;
-
                 File out = new File(destDir, name);
                 String canonical = out.getCanonicalPath();
-                if (!canonical.startsWith(base) && !canonical.equals(destDir.getCanonicalPath())) {
-                    continue; // zip slip
-                }
+                if (!canonical.startsWith(base) && !canonical.equals(destDir.getCanonicalPath())) continue;
                 if (entry.isDirectory()) {
                     out.mkdirs();
                     continue;
@@ -112,7 +152,6 @@ public final class ZipExtract {
                 if (parent != null && !parent.exists()) parent.mkdirs();
                 try (InputStream in = zip.getInputStream(entry);
                      OutputStream os = new BufferedOutputStream(new FileOutputStream(out))) {
-                    byte[] buffer = new byte[16384];
                     int read;
                     while ((read = in.read(buffer)) > 0) os.write(buffer, 0, read);
                 }

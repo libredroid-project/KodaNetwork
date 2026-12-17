@@ -19,12 +19,12 @@
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="#1B1613">
+    android:orientation="vertical" android:background="@color/bg_void">
 
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="56dp"
         android:orientation="horizontal" android:gravity="center_vertical"
-        android:background="#1B1613"
+        android:background="@color/bg_void"
         android:paddingStart="16dp" android:paddingEnd="16dp">
 
         <TextView android:id="@+id/btn_back"
@@ -43,7 +43,7 @@
     </LinearLayout>
 
     <View android:layout_width="match_parent" android:layout_height="1dp"
-        android:background="#241C18" />
+        android:background="@color/card_divider" />
 
     <ScrollView
         android:layout_width="match_parent" android:layout_height="0dp"

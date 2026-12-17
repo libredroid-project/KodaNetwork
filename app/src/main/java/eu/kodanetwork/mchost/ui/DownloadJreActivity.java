@@ -57,6 +57,7 @@ public class DownloadJreActivity extends AppCompatActivity {
         }
         setContentView(Material3ThemeHelper.isM3Enabled(this)
                 ? R.layout.activity_update_server_m3 : R.layout.activity_update_server);
+        eu.kodanetwork.mchost.util.ThemeHelper.applyIfLight(this);
 
         tvMsg = findViewById(R.id.tv_update_msg);
         tvSubMsg = findViewById(R.id.tv_update_submsg);

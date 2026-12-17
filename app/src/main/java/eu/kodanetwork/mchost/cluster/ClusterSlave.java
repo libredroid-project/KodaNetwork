@@ -90,7 +90,7 @@ public class ClusterSlave {
                 closeLink();
             }
         };
-        int flags = Context.RECEIVER_EXPORTED;
+        final int flags = androidx.core.content.ContextCompat.RECEIVER_EXPORTED;
         androidx.core.content.ContextCompat.registerReceiver(ctx, attachReceiver, new IntentFilter(UsbManager.ACTION_USB_ACCESSORY_ATTACHED), flags);
         androidx.core.content.ContextCompat.registerReceiver(ctx, detachReceiver, new IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED), flags);
         permReceiver = new BroadcastReceiver() {

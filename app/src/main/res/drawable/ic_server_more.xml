@@ -4,7 +4,7 @@
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
     <!-- An ink edge keeps the white centres legible on light headers. -->
-    <path android:fillColor="#B7241C18"
+    <path android:fillColor="#B71C1C1F"
         android:pathData="M1.5,12a3,3 0,1 0,6,0a3,3 0,1 0,-6,0 M9,12a3,3 0,1 0,6,0a3,3 0,1 0,-6,0 M16.5,12a3,3 0,1 0,6,0a3,3 0,1 0,-6,0"/>
     <path android:fillColor="#FFFFFF"
         android:pathData="M2.35,12a2.15,2.15 0,1 0,4.3,0a2.15,2.15 0,1 0,-4.3,0 M9.85,12a2.15,2.15 0,1 0,4.3,0a2.15,2.15 0,1 0,-4.3,0 M17.35,12a2.15,2.15 0,1 0,4.3,0a2.15,2.15 0,1 0,-4.3,0"/>

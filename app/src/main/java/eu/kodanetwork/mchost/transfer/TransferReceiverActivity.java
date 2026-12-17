@@ -51,6 +51,7 @@ import eu.kodanetwork.mchost.model.ServerRepo;
 import eu.kodanetwork.mchost.util.BackupManager;
 import eu.kodanetwork.mchost.util.HapticUtil;
 import eu.kodanetwork.mchost.util.Material3ThemeHelper;
+import eu.kodanetwork.mchost.util.ThemeHelper;
 
 /**
  * receiver side of the device transfer (the NEW device).
@@ -81,6 +82,7 @@ public class TransferReceiverActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         Material3ThemeHelper.applyTheme(this);
         setContentView(R.layout.activity_transfer_receiver);
+        ThemeHelper.applyIfLight(this);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         repo = ServerRepo.get(this);
@@ -375,6 +377,7 @@ public class TransferReceiverActivity extends AppCompatActivity {
             box.addView(bar, bp);
             rowBars.add(bar);
         }
+        ThemeHelper.applyIfLight(box);
     }
 
     // ---------------------------------------------------------------- transfer

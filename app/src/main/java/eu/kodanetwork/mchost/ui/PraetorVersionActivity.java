@@ -80,19 +80,13 @@ public class PraetorVersionActivity extends AppCompatActivity {
         // nothing behind the sheet, the activity only hosts it
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
 
-        versionSheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+        versionSheet = eu.kodanetwork.mchost.util.SheetFix.create(this);
         sheetContent = getLayoutInflater().inflate(R.layout.activity_praetor_version, null);
         versionSheet.setContentView(sheetContent);
         versionSheet.setCancelable(true);
         eu.kodanetwork.mchost.util.KodaSheet.styleWindow(versionSheet.getWindow());
         eu.kodanetwork.mchost.util.KodaSheet.applyInsets(sheetContent, 24);
         versionSheet.show();
-        if (versionSheet.getWindow() != null) {
-            versionSheet.getWindow().setNavigationBarColor(0xFF241C18);
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                versionSheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
         sheetContent.post(() -> eu.kodanetwork.mchost.util.KodaSheetMotion.reveal(sheetContent));
 
         String serverId = getIntent().getStringExtra(EXTRA_SERVER_ID);

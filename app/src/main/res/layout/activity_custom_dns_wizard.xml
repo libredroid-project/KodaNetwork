@@ -111,11 +111,11 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- orange accent line -->
+        <!-- header divider -->
         <View
             android:layout_width="40dp"
             android:layout_height="2dp"
-            android:background="#FF6B00"
+            android:background="@color/card_divider"
             android:layout_marginStart="70dp"
             android:layout_marginTop="4dp" />
 
@@ -161,7 +161,7 @@
                 <View
                     android:layout_width="32dp"
                     android:layout_height="2dp"
-                    android:background="#FF6B00"
+                    android:background="@color/card_divider"
                     android:layout_marginTop="12dp"
                     android:layout_marginBottom="12dp" />
 
@@ -249,7 +249,7 @@
                 <View
                     android:layout_width="32dp"
                     android:layout_height="2dp"
-                    android:background="#FF6B00"
+                    android:background="@color/card_divider"
                     android:layout_marginTop="12dp"
                     android:layout_marginBottom="12dp" />
 
@@ -287,7 +287,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#1AFF6B00" />
+                        android:background="@color/card_divider" />
 
                     <TextView
                         android:id="@+id/tv_srv_service"
@@ -304,7 +304,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#1AFF6B00" />
+                        android:background="@color/card_divider" />
 
                     <TextView
                         android:id="@+id/tv_srv_protocol"
@@ -321,7 +321,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#1AFF6B00" />
+                        android:background="@color/card_divider" />
 
                     <TextView
                         android:id="@+id/tv_srv_name"
@@ -338,7 +338,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#1AFF6B00" />
+                        android:background="@color/card_divider" />
 
                     <TextView
                         android:id="@+id/tv_srv_target"
@@ -355,7 +355,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#1AFF6B00" />
+                        android:background="@color/card_divider" />
 
                     <TextView
                         android:id="@+id/tv_srv_priority"
@@ -372,7 +372,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#1AFF6B00" />
+                        android:background="@color/card_divider" />
 
                     <TextView
                         android:id="@+id/tv_srv_weight"
@@ -389,7 +389,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#1AFF6B00" />
+                        android:background="@color/card_divider" />
 
                     <TextView
                         android:id="@+id/tv_srv_port"
@@ -536,7 +536,7 @@
                 <View
                     android:layout_width="32dp"
                     android:layout_height="2dp"
-                    android:background="#FF6B00"
+                    android:background="@color/card_divider"
                     android:layout_gravity="center"
                     android:layout_marginTop="12dp"
                     android:layout_marginBottom="12dp" />

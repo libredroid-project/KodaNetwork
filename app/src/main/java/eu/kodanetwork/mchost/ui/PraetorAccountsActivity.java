@@ -126,6 +126,7 @@ public class PraetorAccountsActivity extends Activity {
             permCheckboxes.put(perm, cb);
         }
 
+        eu.kodanetwork.mchost.util.ThemeHelper.applyIfLight(this);
         findViewById(R.id.btn_praetor_cancel).setOnClickListener(v -> {
             HapticUtil.forceVibrate(this, 80);
             finish();

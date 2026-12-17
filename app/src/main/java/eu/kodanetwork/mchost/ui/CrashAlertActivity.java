@@ -90,12 +90,12 @@ public class CrashAlertActivity extends androidx.appcompat.app.AppCompatActivity
             WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
             WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
         );
-        // the crash screen sits on the same warm surface as the sheets, nav bar included.
+        // the crash screen sits on the same neutral surface as the sheets, nav bar included.
         // android 15+ ignores setNavigationBarColor, so the window has to go edge to edge
         // and the surface behind the bar has to be our own background.
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(0xFF241C18);
+        getWindow().setNavigationBarColor(getColor(R.color.card_surface));
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             getWindow().setNavigationBarContrastEnforced(false);
         }
@@ -137,9 +137,9 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
         kodaBold = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.space_grotesk_bold);
 
         // ── root layout: the same language as the praetor sheets ────────────
-        getWindow().getDecorView().setBackgroundColor(0xFF241C18);
+        getWindow().getDecorView().setBackgroundColor(getColor(R.color.card_surface));
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(0xFF241C18);
+        scroll.setBackgroundColor(getColor(R.color.card_surface));
         scroll.setFillViewport(true);
 
         LinearLayout root = new LinearLayout(this);
@@ -399,7 +399,7 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
         com.google.android.material.button.MaterialButton btnFullLogs = new com.google.android.material.button.MaterialButton(this);
         btnFullLogs.setText(getString(R.string.crash_btn_full_logs));
         btnFullLogs.setTextColor(0xFFF0F0F0);
-        btnFullLogs.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF2E2A26));
+        btnFullLogs.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.card_control)));
         btnFullLogs.setCornerRadius(dp(10));
         btnFullLogs.setTypeface(kodaFont != null ? kodaFont : Typeface.DEFAULT);
         btnFullLogs.setTextSize(13f);
@@ -465,7 +465,7 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
 
         scroll.addView(root);
         setContentView(scroll);
-        // edge to edge: keep the content out of the bars, the warm surface fills them
+        // edge to edge: keep the content out of the bars, the sheet surface fills them
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll, (v, insets) -> {
             androidx.core.graphics.Insets bars = insets.getInsets(
                     androidx.core.view.WindowInsetsCompat.Type.systemBars());
@@ -558,18 +558,12 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
         }
         if (aiSheet != null && aiSheet.isShowing()) return;
 
-        aiSheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+        aiSheet = eu.kodanetwork.mchost.util.SheetFix.create(this);
         final View sheetView = buildAiSheetContent();
         aiSheet.setContentView(sheetView);
         aiSheet.setCancelable(true);
         OnlineFeatures.dismissOffline(aiSheet);
         aiSheet.show();
-        if (aiSheet.getWindow() != null) {
-            aiSheet.getWindow().setNavigationBarColor(0xFF241C18);
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                aiSheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
         // the same staggered entrance every other sheet has
         eu.kodanetwork.mchost.util.KodaSheetMotion.reveal(sheetView);
         showAiThinking();
@@ -663,7 +657,7 @@ crashStack = getIntent().getStringExtra("crashStackTrace");
         btnMoreHelp = new com.google.android.material.button.MaterialButton(this);
         btnMoreHelp.setText(getString(R.string.ai_more_help));
         btnMoreHelp.setTextColor(0xFFFF8C38);
-        btnMoreHelp.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF2E2A26));
+        btnMoreHelp.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.card_control)));
         btnMoreHelp.setCornerRadius(dp(10));
         btnMoreHelp.setTypeface(kodaFont != null ? kodaFont : Typeface.DEFAULT);
         btnMoreHelp.setTextSize(13f);

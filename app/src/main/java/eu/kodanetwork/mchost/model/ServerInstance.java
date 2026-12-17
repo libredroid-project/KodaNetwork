@@ -38,6 +38,8 @@ public class ServerInstance {
     private String    subdomain;
     /** file name of the jar this server launches, empty means the app picks one itself. */
     private String    launcherJar = "";
+    /** The import review supersedes the legacy first-start loader heuristic. */
+    private boolean   importTypeConfirmed;
     /** Ultra Performance Mode: exclusive phone access, CPU priority, wake/Wi-Fi locks, max RAM. */
     private boolean   ultraPerformance = false;
     // Derived on this device. The saved slider choice remains intact across restarts.
@@ -179,6 +181,14 @@ public class ServerInstance {
         fileWork = true;
         return true;
     }
+    /** A recovery may fill a hibernated placeholder, but must never race a start or update. */
+    public synchronized boolean beginRestore() {
+        if (banned || fileWork || isUpdating) return false;
+        if (state != State.HIBERNATED) return beginFileWork();
+        fileWork = true;
+        return true;
+    }
+
     public synchronized void endFileWork() { fileWork = false; }
     public boolean hasFileWork() { return fileWork; }
 
@@ -207,6 +217,15 @@ public class ServerInstance {
         return state == State.ONLINE || state == State.STARTING;
     }
 
+    /** Bukkit-based server types that can load the managed Spigot builds. */
+    public boolean supportsGeyser() {
+        return supportsGeyser(type);
+    }
+
+    public static boolean supportsGeyser(Type type) {
+        return type == Type.PAPER || type == Type.PURPUR || type == Type.FOLIA;
+    }
+
     public boolean isDatabase() {
         return type == Type.MARIADB || type == Type.REDIS || type == Type.MONGODB || type == Type.POSTGRESQL;
     }
@@ -216,6 +235,8 @@ public class ServerInstance {
     public String getDbPassword() { return dbPassword; }
     public void setDbPassword(String dbPassword) { this.dbPassword = dbPassword; }
     public void setType(Type t) { this.type = t; }
+    public void confirmImportType(Type t) { type = t; importTypeConfirmed = true; }
+    public boolean isImportTypeConfirmed() { return importTypeConfirmed; }
     public void setPort(int port) { this.port = port; }
 
     public String getLevelType() { return levelType; }
@@ -291,6 +312,7 @@ public class ServerInstance {
         j.put("lastBackupAt", lastBackupAt);
         j.put("consoleAutoScroll", consoleAutoScroll);
         j.put("launcherJar", launcherJar == null ? "" : launcherJar);
+        if (importTypeConfirmed) j.put("importTypeConfirmed", true);
         j.put("ultraPerformance", ultraPerformance);
         if (state == State.HIBERNATED) {
             j.put("isHibernated", true);
@@ -372,6 +394,7 @@ public class ServerInstance {
         s.lastBackupAt      = j.optLong("lastBackupAt", 0L);
         s.consoleAutoScroll = j.optBoolean("consoleAutoScroll", true);
         s.launcherJar       = j.optString("launcherJar", "");
+        s.importTypeConfirmed = j.optBoolean("importTypeConfirmed", false);
         s.ultraPerformance  = j.optBoolean("ultraPerformance", false);
         if (j.optBoolean("isHibernated", false)) {
             s.state = State.HIBERNATED;

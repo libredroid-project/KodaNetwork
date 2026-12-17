@@ -1,0 +1,30 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="fe_edit_nbt">NBT bearbeiten</string>
+    <string name="fe_invalid_nbt">Prüfe Werte, Zahlenbereiche und Struktur. Schlüssel, Reihenfolge und Listenlängen müssen gleich bleiben.</string>
+    <string name="fe_nbt_warning">Änderungen an %1$s können Welt- oder Spielerdaten beschädigen. Stoppe zuerst den Server. Ändere nur Werte und behalte Schlüssel, Reihenfolge und Listenlängen bei. Beim Speichern entsteht jeweils eine .bak-Kopie im selben Ordner.</string>
+    <string name="fe_nbt_accept">Bearbeiten aktivieren</string>
+    <string name="fe_nbt_saved">Gespeichert. Sicherung in diesem Ordner · %1$s</string>
+    <string name="ft_import_rar">RAR importieren</string>
+    <string name="ft_import_archive">ZIP oder RAR entpacken</string>
+    <string name="ft_browse">Archiv fehlt? Alle Dateien durchsuchen</string>
+    <string name="ft_rar_encrypted">Passwortgeschützte RAR-Dateien werden nicht unterstützt. Wähle eine unverschlüsselte Kopie.</string>
+    <string name="ft_rar_error">Diese RAR-Datei lässt sich nicht entpacken. Wähle ein intaktes, einteiliges Archiv ohne Verknüpfungen.</string>
+    <string name="ft_no_space">Zum Entpacken ist zu wenig Speicher frei.</string>
+    <string name="ft_archive_error">Entpacken fehlgeschlagen. Prüfe das Archiv auf Schäden, Verschlüsselung oder nicht unterstützte Einträge.</string>
+    <string name="ft_add">Zum Ordner hinzufügen</string>
+    <string name="ft_selected">Ausgewählt · %1$d</string>
+    <string name="ft_select">Auswählen</string>
+    <string name="ft_none">Auswahl aufheben</string>
+    <string name="ft_name">Name</string>
+    <string name="ft_search">Diesen Ordner durchsuchen</string>
+    <string name="ft_no_match">Keine Treffer</string>
+    <string name="ft_trash">In den Papierkorb</string>
+    <string name="ft_removed">Im Papierkorb · %1$d</string>
+    <string name="ft_export_zip">Als ZIP exportieren</string>
+    <string name="ft_error">Vorgang fehlgeschlagen. Prüfe Namen, Ziel und freien Speicher.</string>
+    <string name="ft_busy">Ein Dateivorgang läuft noch.</string>
+    <string name="ft_clipboard">Ziel öffnen und auf Einfügen tippen · %1$d</string>
+    <string name="ft_paste">Einfügen · %1$d</string>
+    <string name="ft_folder">Ordner</string>
+</resources>

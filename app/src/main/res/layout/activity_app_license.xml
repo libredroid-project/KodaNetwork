@@ -21,13 +21,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0A0807">
+    android:background="@color/bg_void">
 
     <!-- header -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#15110F"
+        android:background="@color/bg_void"
         app:elevation="4dp">
 
         <com.google.android.material.appbar.CollapsingToolbarLayout
@@ -81,7 +81,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="24dp"
-                app:cardBackgroundColor="#1A1513"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp">
 
@@ -95,7 +95,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Choose Your License"
-                        android:textColor="#FF6B00"
+                        android:textColor="@color/card_label"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:fontFamily="@font/font_koda"
@@ -117,7 +117,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp">
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="home_new_ticket">Create a ticket</string>
     <string name="home_ticket_type">Choose a ticket type</string>
     <string name="home_donate_message">Your donation helps me pay for servers and keep KodaHosting free of ads.\n\nDonations are optional. Everyone has access to the same features.</string>

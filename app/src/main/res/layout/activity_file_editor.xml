@@ -18,85 +18,72 @@
   SPDX-License-Identifier: GPL-3.0-only
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:fitsSystemWindows="true"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="#080808">
-
-    <!-- top bar -->
-    <LinearLayout android:layout_width="match_parent" android:layout_height="50dp"
-        android:orientation="horizontal" android:gravity="center_vertical"
-        android:background="#0C0C0C" android:paddingStart="16dp" android:paddingEnd="16dp">
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_back_editor" style="@style/KodaButton.Outline"
-            android:layout_width="wrap_content" android:layout_height="32dp"
-            android:text="CANCEL" android:textSize="10sp"/>
-        <TextView android:id="@+id/tv_filename"
-            android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:text="file.txt"
-            android:textColor="#FF6B00" android:textSize="12sp"
-            android:fontFamily="@font/font_koda_mono" android:gravity="center"
-            android:ellipsize="middle" android:singleLine="true"/>
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_save_editor" style="@style/KodaButton"
-            android:layout_width="wrap_content" android:layout_height="32dp"
-            android:text="SAVE" android:textSize="10sp"/>
+    android:orientation="vertical" android:background="@color/bg_void" android:focusableInTouchMode="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="60dp"
+        android:gravity="center_vertical" android:paddingHorizontal="4dp">
+        <ImageButton android:id="@+id/btn_back_editor" style="@style/EditorTool"
+            android:src="@drawable/ic_back_custom" android:contentDescription="@string/back"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:layout_marginHorizontal="6dp" android:orientation="vertical">
+            <TextView android:id="@+id/tv_filename" style="@style/EditorLabel" android:ellipsize="middle"
+                android:textSize="16sp" android:textStyle="bold" android:textColor="@color/txt_primary"/>
+            <TextView android:id="@+id/fe_info" style="@style/EditorLabel" android:ellipsize="end"
+                android:text="@string/loading" android:layout_marginTop="2dp" android:textSize="11sp"/>
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btn_save_editor"
+            style="@style/KodaButton" android:layout_width="wrap_content" android:layout_height="44dp"
+            android:minWidth="64dp" android:paddingHorizontal="14dp" android:text="@string/acc_sheet_save"/>
+        <ImageButton android:id="@+id/fe_tools" style="@style/EditorTool"
+            android:src="@drawable/ic_website_more" android:contentDescription="@string/fe_tools"/>
     </LinearLayout>
-
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#1A1A1A"/>
-
-    <!-- search bar -->
-    <LinearLayout android:layout_width="match_parent" android:layout_height="40dp"
-        android:orientation="horizontal" android:background="#0A0A0A" android:paddingStart="10dp" android:paddingEnd="10dp" android:gravity="center_vertical">
-        <EditText android:id="@+id/et_search"
-            android:layout_width="0dp" android:layout_height="30dp"
-            android:layout_weight="1" android:background="#151515"
-            android:hint="Search..." android:textColor="#888888" android:textSize="10sp"
-            android:paddingStart="10dp" android:fontFamily="@font/font_koda_mono"
-            android:singleLine="true"/>
-        <ImageButton android:id="@+id/btn_search_prev"
-            android:layout_width="30dp" android:layout_height="30dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_chevron_up" android:tint="#FF6B00"/>/>
-        <TextView android:id="@+id/tv_match_count"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="" android:textColor="#8A8A9A" android:textSize="10sp"
-            android:fontFamily="@font/font_koda" android:minWidth="36dp"
-            android:gravity="center"/>
-        <ImageButton android:id="@+id/btn_search_next"
-            android:layout_width="30dp" android:layout_height="30dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_chevron_down" android:tint="#FF6B00"/>
+    <LinearLayout android:id="@+id/fe_search_panel" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"
+        android:layout_marginHorizontal="12dp" android:layout_marginBottom="8dp" android:padding="6dp"
+        android:background="@drawable/bg_settings_card">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
+            <EditText android:id="@+id/et_search" style="@style/EditorInput" android:hint="@string/fe_find"
+                android:imeOptions="actionSearch"/>
+            <TextView android:id="@+id/tv_match_count" style="@style/EditorLabel" android:minWidth="36dp"
+                android:layout_marginStart="4dp" android:gravity="center" android:textSize="11sp" android:maxWidth="86dp"/>
+            <ImageButton android:id="@+id/btn_search_prev" style="@style/EditorTool"
+                android:src="@drawable/ic_chevron_up" android:contentDescription="@string/fe_previous"/>
+            <ImageButton android:id="@+id/btn_search_next" style="@style/EditorTool"
+                android:src="@drawable/ic_chevron_down" android:contentDescription="@string/fe_next"/>
+            <ImageButton android:id="@+id/fe_search_close" style="@style/EditorTool"
+                android:src="@drawable/ic_close_custom" android:contentDescription="@string/fe_close"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
+            <ImageButton android:id="@+id/fe_case" style="@style/EditorTool"
+                android:src="@drawable/ic_editor_text" android:contentDescription="@string/fe_case"/>
+            <EditText android:id="@+id/fe_replacement" style="@style/EditorInput" android:hint="@string/fe_with"/>
+            <TextView android:id="@+id/fe_replace" style="@style/EditorAction" android:text="@string/fe_replace"/>
+            <TextView android:id="@+id/fe_replace_all" style="@style/EditorAction" android:text="@string/fe_all"/>
+        </LinearLayout>
     </LinearLayout>
-
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#1A1A1A"/>
-
-    <!-- editor container -->
-    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="horizontal">
-        
-        <TextView android:id="@+id/tv_line_numbers"
-            android:layout_width="0dp" android:layout_height="match_parent"
-            android:visibility="gone"/>
-
-        <androidx.core.widget.NestedScrollView android:id="@+id/scroll_editor"
-        android:layout_width="match_parent" android:layout_height="match_parent"
-        android:fillViewport="true"
-        android:scrollbars="vertical"
-        android:overScrollMode="always">
-        <EditText android:id="@+id/et_editor"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:background="@null" android:gravity="top"
-            android:padding="12dp" android:textColor="#D4D4D4"
-            android:textSize="12sp" android:fontFamily="@font/font_koda_mono"
-            android:scrollbars="none"
-            android:overScrollMode="always"
-            android:nestedScrollingEnabled="false"
-            android:inputType="textMultiLine|textNoSuggestions"
-            android:lineSpacingMultiplier="1.2"
-            android:imeOptions="flagNoExtractUi"/>
-        </androidx.core.widget.NestedScrollView>
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/card_divider"/>
+    <eu.kodanetwork.mchost.ui.EditorField android:id="@+id/et_editor"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:background="@null" android:saveEnabled="false" android:allowUndo="false"
+        android:importantForAutofill="no" android:gravity="top|start" android:scrollbars="vertical"
+        android:textColor="#D4D4D4" android:textSize="14sp" android:fontFamily="@font/font_koda_mono"
+        android:letterSpacing="0" android:lineSpacingMultiplier="1.3"
+        android:inputType="textMultiLine|textNoSuggestions" android:imeOptions="flagNoExtractUi"/>
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/card_divider"/>
+    <LinearLayout android:id="@+id/fe_toolbar" android:layout_width="match_parent" android:layout_height="52dp"
+        android:paddingHorizontal="8dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/fe_position" style="@style/EditorAction" android:layout_width="0dp"
+            android:layout_weight="1" android:gravity="center_vertical" android:paddingHorizontal="6dp"
+            android:textSize="12sp" android:textColor="@color/card_icon" android:ellipsize="end"/>
+        <ImageButton android:id="@+id/fe_undo" style="@style/EditorTool"
+            android:src="@drawable/ic_editor_undo" android:contentDescription="@string/undo_action"/>
+        <ImageButton android:id="@+id/fe_redo" style="@style/EditorTool"
+            android:src="@drawable/ic_editor_redo" android:contentDescription="@string/fe_redo"/>
+        <ImageButton android:id="@+id/fe_outdent" style="@style/EditorTool"
+            android:src="@drawable/ic_editor_outdent" android:contentDescription="@string/fe_outdent"/>
+        <ImageButton android:id="@+id/fe_indent" style="@style/EditorTool"
+            android:src="@drawable/ic_editor_indent" android:contentDescription="@string/fe_indent"/>
+        <ImageButton android:id="@+id/fe_find" style="@style/EditorTool"
+            android:src="@drawable/ic_editor_search" android:contentDescription="@string/fe_find"/>
     </LinearLayout>
-
 </LinearLayout>
-

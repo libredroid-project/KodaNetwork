@@ -1,315 +1,510 @@
-/*
- * Copyright (c) 2026 KodaHosting
- *
- * This file is part of KodaHosting (KodaNetwork).
- * KodaHosting is free software: you can redistribute it and/or modify it under the
- * terms of the GNU General Public License as published by the Free Software
- * Foundation, version 3 of the License.
- *
- * KodaHosting is distributed in the hope that it will be useful, but WITHOUT ANY
- * WARRANTY, without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
- * PARTICULAR PURPOSE. See the GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License along with
- * KodaHosting. If not, see <https://www.gnu.org/licenses/>.
- *
- * SPDX-FileCopyrightText: 2026 KodaHosting
- * SPDX-License-Identifier: GPL-3.0-only
- */
+// SPDX-License-Identifier: GPL-3.0-only
 package eu.kodanetwork.mchost.ui;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.text.format.Formatter;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.CompoundButton;
+import android.widget.EditText;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
+
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
 
 import eu.kodanetwork.mchost.R;
 import eu.kodanetwork.mchost.model.ServerInstance;
-import eu.kodanetwork.mchost.model.ServerRepo;
-import eu.kodanetwork.mchost.util.HapticUtil;
-import eu.kodanetwork.mchost.util.KodaVersionWheel;
-import eu.kodanetwork.mchost.util.ServerImportInspector;
-import eu.kodanetwork.mchost.util.VersionCatalog;
+import eu.kodanetwork.mchost.ui.widget.SegmentedSlider;
+import eu.kodanetwork.mchost.ui.widget.WizardActionButton;
+import eu.kodanetwork.mchost.util.*;
 
-/**
- * the screen an imported server lands on. it shows what the app found in the folder and
- * lets the user set everything that matters right there: software, minecraft version,
- * the file that starts the server and the memory. nothing of this has to be hunted down
- * in the server settings afterwards.
- */
-public class ImportServerActivity extends Activity {
+/** Pick a source, configure the draft, then review and commit exactly that copy. */
+public class ImportServerActivity extends AppCompatActivity {
+    private static final String SERVER = "serverId", DIRECTORY = "targetDirectory",
+            PICK_FOLDER = "pickFolder", WAKE = "makeAvailable";
+    private ImportSession session;
+    private WizardActionButton next, previous;
+    private EditText name;
+    private CompoundButton toggle;
+    private SegmentedSlider domain;
+    private boolean loadingVersions;
+    private final ActivityResultLauncher<Uri> folder = registerForActivityResult(
+            new ActivityResultContracts.OpenDocumentTree(), uri -> {
+                if (uri != null) session.read(Collections.singletonList(uri), true);
+            });
+    // Some OEM pickers put even a single result exclusively in ClipData.
+    static Uri picked(int resultCode, Intent data) {
+        if (resultCode != RESULT_OK || data == null) return null;
+        if (data.getData() != null) return data.getData();
+        android.content.ClipData items = data.getClipData();
+        return items != null && items.getItemCount() == 1 ? items.getItemAt(0).getUri() : null;
+    }
 
-    /** id of the server that was just imported. */
-    public static final String EXTRA_SERVER_ID = "serverId";
-    /** label the import flow used for this folder, for the title when the server has no name yet. */
-    public static final String EXTRA_LABEL = "label";
+    private final ActivityResultLauncher<Intent> archivePicker = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                Uri uri = picked(result.getResultCode(), result.getData());
+                if (uri != null) session.read(Collections.singletonList(uri), false);
+                else if (result.getResultCode() == RESULT_OK) showError(R.string.iw_read_error);
+            });
+    private final ActivityResultLauncher<String[]> documents = registerForActivityResult(
+            new ActivityResultContracts.OpenMultipleDocuments(), uris -> session.read(uris, false));
+    private final ActivityResultLauncher<Intent> confirm = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && session.valid()) session.install();
+            });
+    private final ActivityResultLauncher<Intent> support = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && session.valid()) authenticate();
+            });
+    private final ActivityResultLauncher<Intent> biometric = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && session.valid()) confirmImport();
+            });
 
-    private ServerRepo repo;
-    private ServerInstance server;
-    private ServerImportInspector.Inspection inspection;
-    private final List<ServerImportInspector.Candidate> candidates = new ArrayList<>();
-    private String pickedLauncher = "";
+    static Intent recovery(Activity host, String serverId, boolean wake) {
+        return new Intent(host, ImportServerActivity.class).putExtra(SERVER, serverId).putExtra(WAKE, wake);
+    }
 
-    private TextView tvSummary, tvWarnings, tvType, tvVersion, tvFile, tvRam;
+    static Intent files(Activity host, String serverId, File target, boolean folder) {
+        return new Intent(host, ImportServerActivity.class).putExtra(SERVER, serverId)
+                .putExtra(DIRECTORY, target.getAbsolutePath()).putExtra(PICK_FOLDER, folder);
+    }
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_import_server);
+    static Intent unpack(Activity host, String serverId, File target, File archive) {
+        return files(host, serverId, target, false).putExtra("extract", true)
+                .putExtra("archiveName", archive == null ? null : archive.getName());
+    }
 
-        repo = ServerRepo.get(this);
-        String id = getIntent() != null ? getIntent().getStringExtra(EXTRA_SERVER_ID) : null;
-        server = id != null ? repo.byId(id) : null;
-        if (server == null) {
+    @Override protected void onCreate(Bundle saved) {
+        Material3ThemeHelper.applyTheme(this);
+        MonoSkinHelper.applyTheme(this);
+        AppleSkinHelper.applyTheme(this);
+        NotionSkinHelper.applyTheme(this);
+        SleekThemeHelper.applyTheme(this);
+        super.onCreate(saved);
+        session = new ViewModelProvider(this, new ViewModelProvider.AndroidViewModelFactory(getApplication()))
+                .get(ImportSession.class);
+        if (!session.initialize(getIntent().getStringExtra(SERVER), getIntent().getStringExtra(DIRECTORY),
+                getIntent().getBooleanExtra(WAKE, false))) {
+            Toast.makeText(this, R.string.iw_install_error, Toast.LENGTH_LONG).show();
             finish();
             return;
         }
-
-        tvSummary = findViewById(R.id.tv_import_screen_summary);
-        tvWarnings = findViewById(R.id.tv_import_screen_warnings);
-        tvType = findViewById(R.id.tv_import_type_value);
-        tvVersion = findViewById(R.id.tv_import_version_value);
-        tvFile = findViewById(R.id.tv_import_file_value);
-        tvRam = findViewById(R.id.tv_import_ram_value);
-
-        String label = getIntent().getStringExtra(EXTRA_LABEL);
-        TextView title = findViewById(R.id.tv_import_screen_title);
-        title.setText(label == null || label.isEmpty() ? server.getName() : label);
-
-        findViewById(R.id.btn_import_screen_back).setOnClickListener(v -> {
-            HapticUtil.forceVibrate(this, 40);
-            finish();
+        session.unpack = session.filesOnly && getIntent().getBooleanExtra("extract", false);
+        setContentView(R.layout.activity_import_server);
+        View footer = findViewById(R.id.iw_footer);
+        int base = footer.getPaddingBottom();
+        // App handles system bars on the root. Only account for the additional keyboard height here.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(footer, (view, insets) -> {
+            int keyboard = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
+            int bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom;
+            view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(),
+                    base + Math.max(0, keyboard - bars));
+            return insets;
         });
-
-        inspectNow();
-        wireRows();
-        updateValues();
-
-        // this screen is built at runtime, so it has to ask for the app theme explicitly
-        eu.kodanetwork.mchost.util.ThemeHelper.apply(this);
-    }
-
-    /** looks at the folder once and prefills everything from what it found. */
-    private void inspectNow() {
-        File dir = new File(server.getServerDir());
-        inspection = ServerImportInspector.inspect(dir);
-        candidates.clear();
-        candidates.addAll(inspection.candidates);
-
-        // this screen never overwrites a software or version that is already set;
-        // it only fills in what is still missing
-        if (server.getType() == null && inspection.detectedType != null) server.setType(inspection.detectedType);
-        if ((server.getVersion() == null || server.getVersion().isEmpty())
-                && !inspection.detectedVersion.isEmpty()) {
-            server.setVersion(inspection.detectedVersion);
-        }
-        pickedLauncher = server.getLauncherJar();
-        if (pickedLauncher.isEmpty()) {
-            ServerImportInspector.Candidate auto = ServerImportInspector.bestForType(inspection, server.getType());
-            if (auto != null) pickedLauncher = auto.name;
-        }
-
-        List<String> bits = new ArrayList<>();
-        if (inspection.best() != null) bits.add(inspection.best().name);
-        if (!inspection.worldFolders.isEmpty()) bits.add(getString(R.string.import_pick_world, inspection.worldFolders.get(0)));
-        if (inspection.modCount > 0) bits.add(inspection.modCount + " mods");
-        if (inspection.pluginCount > 0) bits.add(inspection.pluginCount + " plugins");
-        tvSummary.setText(bits.isEmpty() ? getString(R.string.import_pick_nothing)
-                : android.text.TextUtils.join(", ", bits));
-
-        if (inspection.warnings.isEmpty()) {
-            tvWarnings.setVisibility(View.GONE);
-        } else {
-            tvWarnings.setVisibility(View.VISIBLE);
-            tvWarnings.setText("\u2022 " + android.text.TextUtils.join("\n\u2022 ", inspection.warnings));
-        }
-    }
-
-    private void wireRows() {
-        findViewById(R.id.row_import_type).setOnClickListener(v -> {
-            HapticUtil.forceVibrate(this, 30);
-            showTypePicker();
+        next = findViewById(R.id.btn_import_screen_save);
+        previous = findViewById(R.id.iw_previous);
+        previous.setStyle(WizardActionButton.STYLE_OUTLINE);
+        previous.setFillFull();
+        name = findViewById(R.id.iw_name);
+        domain = findViewById(R.id.iw_domain);
+        toggle = findViewById(R.id.iw_toggle);
+        next.setOnClickListener(v -> { tap(); advance(); });
+        previous.setOnClickListener(v -> { tap(); back(); });
+        findViewById(R.id.btn_import_screen_back).setOnClickListener(v -> { tap(); back(); });
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { back(); }
         });
-        findViewById(R.id.row_import_version).setOnClickListener(v -> {
-            HapticUtil.forceVibrate(this, 30);
-            showVersionPicker();
-        });
-        findViewById(R.id.row_import_file).setOnClickListener(v -> {
-            HapticUtil.forceVibrate(this, 30);
-            showLauncherPicker();
-        });
-        findViewById(R.id.row_import_ram).setOnClickListener(v -> {
-            HapticUtil.forceVibrate(this, 30);
-            showRamPicker();
-        });
-        findViewById(R.id.btn_import_screen_save).setOnClickListener(v -> {
-            HapticUtil.forceVibrate(this, 40);
-            save();
-        });
-    }
-
-    private void updateValues() {
-        tvType.setText(server.getType().name());
-        tvVersion.setText(server.getVersion().isEmpty() ? "-" : server.getVersion());
-        tvFile.setText(pickedLauncher.isEmpty() ? getString(R.string.sd_launcher_auto) : pickedLauncher);
-        tvRam.setText(eu.kodanetwork.mchost.util.RamBudget.format(server.getRamMB()));
-    }
-
-    private void save() {
-        server.setLauncherJar(pickedLauncher);
-        for (ServerImportInspector.Candidate c : candidates) {
-            if (c.name.equals(pickedLauncher)) {
-                ServerImportInspector.promoteNestedJar(server, c);
-                break;
+        text(R.id.tv_import_screen_title, getString(session.unpack ? R.string.sd_files_unpack : session.filesOnly ? R.string.iw_files_title : R.string.iw_title));
+        if (session.filesOnly && !session.unpack) text(R.id.iw_zip, getString(R.string.sd_files_import_files));
+        visible(R.id.iw_folder, !session.unpack);
+        visible(R.id.iw_rar, session.unpack || !session.filesOnly);
+        findViewById(R.id.iw_rar).setOnClickListener(v -> {
+            tap();
+            if (session.busy()) return;
+            try {
+                archivePicker.launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/vnd.rar")
+                        .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_MIME_TYPES,
+                                new String[]{"application/vnd.rar", "application/x-rar-compressed", "application/x-rar"}));
+            } catch (android.content.ActivityNotFoundException e) {
+                showError(R.string.iw_read_error);
             }
+        });
+        visible(R.id.iw_zip_browse, session.unpack || !session.filesOnly);
+        findViewById(R.id.iw_zip_browse).setOnClickListener(v -> {
+            tap();
+            try { archivePicker.launch(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)); }
+            catch (android.content.ActivityNotFoundException e) { showError(R.string.iw_read_error); }
+        });
+        findViewById(R.id.iw_folder).setOnClickListener(v -> { tap(); choose(true); });
+        findViewById(R.id.iw_zip).setOnClickListener(v -> { tap(); choose(false); });
+        findViewById(R.id.row_import_type).setOnClickListener(v -> { tap(); software(); });
+        findViewById(R.id.row_import_version).setOnClickListener(v -> { tap(); versions(); });
+        findViewById(R.id.row_import_file).setOnClickListener(v -> { tap(); launchers(); });
+        name.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                session.name = s.toString().trim();
+                text(R.id.iw_address, session.address());
+                updateAction();
+            }
+        });
+        for (int i = 0; i < domain.getChildCount(); i++) {
+            int index = i;
+            domain.getChildAt(i).setOnClickListener(v -> {
+                tap();
+                domain.select(index, true);
+                session.domain = DomainStates.KNOWN_DOMAINS[index];
+                text(R.id.iw_address, session.address());
+            });
         }
-        repo.update(server);
-        Toast.makeText(this, getString(R.string.import_pick_applied,
-                server.getType().name() + (server.getVersion().isEmpty() ? "" : " " + server.getVersion())),
-                Toast.LENGTH_LONG).show();
-        setResult(RESULT_OK);
-        finish();
-    }
-
-    /** software picker: every type the app can host. */
-    private void showTypePicker() {
-        final ServerInstance.Type[] types = VersionCatalog.types();
-        List<String> names = new ArrayList<>();
-        for (ServerInstance.Type t : types) {
-            names.add(t == ServerInstance.Type.PUMPKIN
-                    ? t.name() + "  (" + getString(R.string.pumpkin_coming_soon_short) + ")"
-                    : t.name());
-        }
-
-        showListDialog(getString(R.string.import_screen_type_label), names, index -> {
-            if (types[index] == ServerInstance.Type.PUMPKIN) {
-                // not ready yet, so it stays unselectable here as well
-                Toast.makeText(this, R.string.pumpkin_coming_soon, Toast.LENGTH_LONG).show();
+        toggle.setOnClickListener(v -> tap());
+        toggle.setOnCheckedChangeListener((v, checked) -> {
+            if (session.filesOnly) {
+                session.replace = checked;
+                text(R.id.iw_details, filePolicy());
+            } else session.updatePlugins = checked;
+            updateAction();
+        });
+        session.state.observe(this, state -> {
+            if (state == ImportSession.State.DONE) {
+                HapticUtil.forceVibrate(this, 65);
+                setResult(RESULT_OK);
+                if (session.filesOnly) Toast.makeText(this, getString(R.string.iw_transferred, session.installed), Toast.LENGTH_LONG).show();
+                else if (!session.recovery()) startActivity(new Intent(this, ServerDetailActivity.class).putExtra("id", session.resultId));
+                finish();
                 return;
             }
-            server.setType(types[index]);
-            ServerImportInspector.Candidate auto = ServerImportInspector.bestForType(inspection, server.getType());
-            if (auto != null) {
-                pickedLauncher = auto.name;
-            } else if (!pickedLauncher.isEmpty()
-                    && ServerImportInspector.typeForJarName(pickedLauncher) != server.getType()) {
-                pickedLauncher = "";
+            if (state == ImportSession.State.READY && !session.filesOnly) bindSettings();
+            render();
+        });
+        ThemeHelper.apply(this);
+        MonoSkinHelper.apply(this);
+        AppleSkinHelper.apply(this);
+        NotionSkinHelper.apply(this);
+        SleekThemeHelper.apply(this);
+        if (session.filesOnly && saved == null) {
+            String archive = getIntent().getStringExtra("archiveName");
+            if (session.unpack && archive != null) session.readLocal(archive);
+            else choose(getIntent().getBooleanExtra(PICK_FOLDER, false));
+        }
+    }
+
+    private void tap() { HapticUtil.forceVibrate(this, 32); }
+
+    private void choose(boolean tree) {
+        if (session.busy()) return;
+        try {
+            if (tree) folder.launch(null);
+            else if (session.filesOnly && !session.unpack) documents.launch(new String[]{"*/*"});
+            else archivePicker.launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/zip")
+                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_MIME_TYPES,
+                            new String[]{"application/zip", "application/x-zip-compressed", "application/x-zip"}));
+        } catch (android.content.ActivityNotFoundException e) {
+            showError(R.string.iw_read_error);
+        }
+    }
+
+    private void text(int id, CharSequence label) {
+        ((TextView) findViewById(id)).setText(label);
+    }
+
+    private void visible(int id, boolean show) {
+        findViewById(id).setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void bindSettings() {
+        if (!name.getText().toString().trim().equals(session.name)) name.setText(session.name);
+        domain.select("kodaserv.eu".equals(session.domain) ? 1 : 0, false);
+        text(R.id.iw_address, session.address());
+        List<Integer> steps = RamBudget.stepsMb(this, session.serverId(), session.ram, false);
+        SeekBar ram = findViewById(R.id.iw_ram);
+        ram.setOnSeekBarChangeListener(null);
+        ram.setMax(steps.size() - 1);
+        ram.setProgress(Math.max(0, steps.indexOf(session.ram)));
+        ram.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
+                if (user && session.ram != steps.get(value)) {
+                    HapticUtil.forceVibrate(ImportServerActivity.this, 18);
+                    session.ram = steps.get(value);
+                }
+                text(R.id.tv_import_ram_value, RamBudget.format(session.ram));
             }
-            updateValues();
-            // a different software usually means a different version list
-            showVersionPicker();
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
         });
     }
 
-    /** version picker: the same snap wheel the setup and the version switch use. */
-    private void showVersionPicker() {
-        final ServerInstance.Type type = server.getType();
-        final TextView row = tvVersion;
-        row.setText(R.string.import_screen_loading);
+    private static String softwareLabel(ServerInstance.Type type) {
+        if (type == ServerInstance.Type.NEOFORGE) return "NeoForge";
+        if (type == ServerInstance.Type.MARIADB) return "MariaDB";
+        return type.name().substring(0, 1) + type.name().substring(1).toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private boolean hasOptions() {
+        return !session.database() && (!session.filesOnly || session.conflicts > 0);
+    }
+
+    private String launcher() {
+        return session.launcher.isEmpty() ? getString(R.string.iw_auto) : session.launcher;
+    }
+
+    private void render() {
+        int page = session.page;
+        boolean busy = session.busy(), selected = session.source != null;
+        boolean files = session.filesOnly, db = session.database(), recovery = session.recovery();
+        int[] tabs = {R.id.iw_tab_files, R.id.iw_tab_setup, R.id.iw_tab_review};
+        int[] lines = {R.id.iw_line_files, R.id.iw_line_setup, R.id.iw_line_review};
+        boolean light = ThemeHelper.isLightMode(this);
+        int active = getColor(light ? R.color.slider_active_light : R.color.koda_orange);
+        if (Material3ThemeHelper.isM3Enabled(this)) active = Material3ThemeHelper.resolveRoles(this).primary;
+        if (MonoSkinHelper.isMonoEnabled(this)) active = getColor(light ? R.color.mono_accent_light : R.color.mono_accent_dark);
+        for (int i = 0; i < tabs.length; i++) {
+            TextView label = findViewById(tabs[i]);
+            label.setSelected(i == page);
+            label.setTextColor(i == page ? active : getColor(light ? R.color.card_icon_light : R.color.card_icon));
+            findViewById(lines[i]).setBackgroundColor(i == page ? active
+                    : light ? 0xFFE0E0E0 : getColor(R.color.card_divider));
+        }
+        visible(R.id.iw_tab_setup, hasOptions());
+        visible(R.id.iw_line_setup, hasOptions());
+        visible(R.id.iw_progress, busy);
+        visible(R.id.iw_sources, page == 0 && !busy);
+        visible(R.id.iw_summary_card, selected && page != 1 && !busy);
+        visible(R.id.iw_identity, page == 1 && !files && !recovery);
+        visible(R.id.iw_config, page == 1 && !files && !db);
+        boolean plugins = session.canUpdatePlugins();
+        visible(R.id.iw_settings, !busy && (page == 2 || page == 1 && (files || plugins)));
+        visible(R.id.iw_toggle, page == 1 && (files && session.conflicts > 0 || plugins));
+        visible(R.id.tv_import_screen_warnings, false);
+        visible(R.id.btn_import_screen_save, !busy);
+        visible(R.id.iw_previous, session.state.getValue() != ImportSession.State.INSTALLING);
+        previous.setText(page > 0 ? R.string.wizard_back : recovery ? R.string.praetor_update_skip : R.string.sd_action_cancel);
+        next.setText(page == 2 ? (session.unpack ? R.string.sd_files_unpack : R.string.iw_import) : R.string.wizard_next);
+        showError(session.error);
+        text(R.id.iw_heading, getString(busy ? page == 0 ? R.string.iw_reading : R.string.iw_saving
+                : page == 0 ? R.string.iw_pick : page == 1 ? R.string.iw_options : R.string.iw_review));
+        text(R.id.iw_explain, files || recovery ? getString(R.string.iw_target, session.destinationLabel())
+                : getString(page == 0 ? R.string.iw_pick_hint : page == 1 ? R.string.iw_setup_hint : R.string.iw_review_hint));
+        if (selected && !busy) {
+            ServerImportInspector.Inspection in = session.source.inspection;
+            text(R.id.iw_filename, session.source.label);
+            String summary = getString(R.string.iw_size, session.source.count, Formatter.formatFileSize(this, session.source.bytes));
+            if (!files && !db) {
+                summary += "\n" + getString(R.string.iw_contents, in.worldFolders.size(), in.modCount, in.pluginCount);
+                if (!in.worldFolders.isEmpty()) summary += "\n" + TextUtils.join(", ", in.worldFolders);
+                if (in.detectedType != null) summary += "\n" + softwareLabel(in.detectedType) + " " + in.detectedVersion;
+            }
+            if (files) summary += paths(session.source.preview, session.source.count);
+            text(R.id.tv_import_screen_summary, summary);
+            String details;
+            if (files) {
+                details = filePolicy();
+                toggle.setText(R.string.iw_replace);
+                toggle.setChecked(session.replace);
+            } else if (db) {
+                details = session.name + "\n" + softwareLabel(session.type);
+            } else {
+                String type = session.type == null ? getString(R.string.iw_choose) : softwareLabel(session.type);
+                text(R.id.tv_import_type_value, type);
+                text(R.id.tv_import_version_value, loadingVersions ? getString(R.string.import_screen_loading)
+                        : session.version.isEmpty() ? getString(R.string.iw_choose) : session.version);
+                text(R.id.tv_import_file_value, launcher());
+                text(R.id.tv_import_ram_value, RamBudget.format(session.ram));
+                details = page == 1 ? getString(R.string.iw_plugins_hint) : session.name + "\n" + session.address()
+                        + "\n" + type + "  " + session.version + "\n" + launcher() + "\n" + RamBudget.format(session.ram);
+                if (plugins && page == 2 && session.updatePlugins) details += "\n" + getString(R.string.iw_plugins);
+                toggle.setText(R.string.iw_plugins);
+                toggle.setChecked(session.updatePlugins);
+            }
+            text(R.id.iw_details, details);
+            List<String> notes = new ArrayList<>();
+            if (recovery && session.conflicts != 0) notes.add(getString(R.string.iw_merge));
+            if (!files && !db) {
+                if (in.worldFolders.isEmpty() && session.type != ServerInstance.Type.VELOCITY) notes.add(getString(R.string.import_warn_no_world));
+                if (!in.installers.isEmpty() && in.candidates.isEmpty()) notes.add(getString(R.string.import_warn_installer_only));
+                if (session.launcher.isEmpty() && !in.hasForgeLibraries && !in.hasFabricLauncher)
+                    notes.add(getString(R.string.iw_no_jar));
+                if (!in.eulaAccepted) notes.add(getString(R.string.iw_eula));
+            }
+            visible(R.id.tv_import_screen_warnings, !notes.isEmpty());
+            text(R.id.tv_import_screen_warnings, TextUtils.join("\n\n", notes));
+        }
+        updateAction();
+    }
+
+    private String paths(List<String> sample, int count) {
+        if (sample.isEmpty()) return "";
+        return "\n\n" + TextUtils.join("\n", sample)
+                + (count > sample.size() ? "\n+ " + (count - sample.size()) : "");
+    }
+
+    private String filePolicy() {
+        String matches = getString(R.string.iw_matches, session.conflicts);
+        if (session.conflicts == 0) return matches;
+        return matches + "\n" + getString(session.replace ? R.string.iw_merge : R.string.iw_skip)
+                + paths(session.source.matches, session.conflicts);
+    }
+
+    private void showError(int message) {
+        visible(R.id.iw_error, message != 0);
+        if (message != 0) {
+            ((TextView) findViewById(R.id.iw_error)).setTextColor(ThemeHelper.isLightMode(this) ? 0xFFAA231E : 0xFFFF7772);
+            text(R.id.iw_error, getString(message));
+        }
+    }
+
+    private void updateAction() {
+        boolean ready = !session.busy() && (session.page == 0 ? session.source != null : session.valid());
+        next.setFillProgress(ready ? 1f : 0f);
+        if (ready && session.error == 0) showError(0);
+    }
+
+    private void go(int page) {
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(name.getWindowToken(), 0);
+        name.clearFocus();
+        int direction = page > session.page ? 1 : -1;
+        session.page = page;
+        session.error = 0;
+        render();
+        ScrollView scroll = findViewById(R.id.iw_scroll);
+        scroll.scrollTo(0, 0);
+        if (ActionMotion.enabled(scroll)) {
+            scroll.setTranslationX(direction * 24f * getResources().getDisplayMetrics().density);
+            scroll.setAlpha(.5f);
+            scroll.animate().translationX(0).alpha(1).setDuration(180).start();
+        }
+    }
+
+    private void back() {
+        if (session.state.getValue() == ImportSession.State.INSTALLING) return;
+        if (session.page > 0) go(hasOptions() ? session.page - 1 : 0);
+        else finish();
+    }
+
+    private void advance() {
+        if (session.busy()) return;
+        if (session.source == null || (session.page > 0 && !session.valid())) {
+            next.playError();
+            showError(session.source == null ? R.string.iw_pick : session.filesOnly ? R.string.iw_all_exist : R.string.iw_incomplete);
+            return;
+        }
+        if (session.page < 2) {
+            go(hasOptions() ? session.page + 1 : 2);
+            return;
+        }
+        if (session.filesOnly || session.recovery()) {
+            confirmImport();
+            return;
+        }
+        if (!ServerCreation.allowed(this)) return;
+        if (CrisisTextDetector.matches(session.name)) support.launch(new Intent(this, CrisisSupportActivity.class));
+        else authenticate();
+    }
+
+    private void authenticate() {
+        if (BiometricHelper.isBioEnabledFor(this, "bio_on_create_server"))
+            biometric.launch(new Intent(this, BiometricAuthActivity.class));
+        else confirmImport();
+    }
+
+    private void confirmImport() {
+        if (session.page != 2 || !session.valid()) return;
+        boolean overwrite = session.conflicts > 0 && (session.recovery() || session.replace);
+        if (!overwrite && (session.filesOnly || session.recovery())) {
+            session.install();
+            return;
+        }
+        String reason = overwrite ? getString(R.string.iw_merge) : getString(R.string.iw_confirm,
+                session.name, softwareLabel(session.type), session.version, launcher());
+        confirm.launch(new Intent(this, PraetorWarningActivity.class)
+                .putExtra(PraetorWarningActivity.EXTRA_REASON, reason)
+                .putExtra(PraetorWarningActivity.EXTRA_ACTION, getString(session.unpack ? R.string.sd_files_unpack : R.string.iw_import)));
+    }
+
+    private void software() {
+        KodaSheet menu = KodaSheet.menu(this, getString(R.string.server_type_label), null);
+        for (ServerInstance.Type type : VersionCatalog.types()) {
+            if (type == ServerInstance.Type.PUMPKIN) continue;
+            menu.row(softwareLabel(type), type == session.source.inspection.detectedType ? getString(R.string.iw_detected) : null,
+                    false, v -> {
+                        menu.sheet.dismiss();
+                        session.selectType(type);
+                        render();
+                    });
+        }
+        menu.show();
+    }
+
+    private void versions() {
+        if (loadingVersions) return;
+        if (session.type == null) {
+            software();
+            return;
+        }
+        ServerInstance.Type type = session.type;
+        loadingVersions = true;
+        render();
         new Thread(() -> {
-            final List<String> versions = VersionCatalog.forType(type);
+            List<String> versions = new ArrayList<>();
+            try {
+                versions.addAll(VersionCatalog.forType(type));
+            } catch (RuntimeException ignored) {
+                // A version identified in the archive remains selectable offline.
+            }
             runOnUiThread(() -> {
-                row.setText(server.getVersion().isEmpty() ? "-" : server.getVersion());
-                if (versions.isEmpty()) {
-                    Toast.makeText(this, R.string.import_screen_no_versions, Toast.LENGTH_LONG).show();
-                    return;
-                }
-                KodaVersionWheel.show(this, versions, new HashMap<>(), server.getVersion(),
+                loadingVersions = false;
+                if (isFinishing() || isDestroyed()) return;
+                render();
+                if (session.type != type || session.page != 1 || !hasWindowFocus()) return;
+                if (!session.version.isEmpty() && !versions.contains(session.version)) versions.add(0, session.version);
+                if (versions.isEmpty()) showError(R.string.import_screen_no_versions);
+                else KodaVersionWheel.show(this, versions, Collections.emptyMap(), session.version,
                         getString(R.string.import_screen_version_label), version -> {
-                            server.setVersion(version);
-                            updateValues();
+                            session.version = version;
+                            render();
                         });
             });
-        }, "KodaVersionList").start();
+        }, "ImportVersions").start();
     }
 
-    /** server file picker: the jars in the folder plus automatic. */
-    private void showLauncherPicker() {
-        List<String> names = new ArrayList<>();
-        names.add(getString(R.string.sd_launcher_auto));
-        final List<String> files = new ArrayList<>();
-        files.add("");
-        for (ServerImportInspector.Candidate c : candidates) {
-            names.add(c.name);
-            files.add(c.name);
+    private void launchers() {
+        if (session.type == null) {
+            software();
+            return;
         }
-        for (String installer : inspection.installers) {
-            names.add(installer + "  (" + getString(R.string.import_screen_installer) + ")");
-            files.add(installer);
-        }
-        showListDialog(getString(R.string.import_screen_file_label), names, index -> {
-            pickedLauncher = files.get(index);
-            updateValues();
+        KodaSheet menu = KodaSheet.menu(this, getString(R.string.iw_launcher), softwareLabel(session.type));
+        menu.row(getString(R.string.iw_auto), null, false, v -> {
+            session.launcher = "";
+            menu.sheet.dismiss();
+            render();
         });
-    }
-
-    /** memory picker with the same device-aware stops as the server settings. */
-    private void showRamPicker() {
-        final List<Integer> steps = eu.kodanetwork.mchost.util.RamBudget.stepsMb(
-                this, server.getId(), server.getRamMB(), server.isUltraPerformance());
-        List<String> labels = new ArrayList<>();
-        for (int mb : steps) labels.add(eu.kodanetwork.mchost.util.RamBudget.format(mb));
-        KodaVersionWheel.show(this, labels, new HashMap<>(),
-                eu.kodanetwork.mchost.util.RamBudget.format(server.getRamMB()),
-                getString(R.string.import_screen_ram_label), chosen -> {
-                    int index = labels.indexOf(chosen);
-                    if (index >= 0 && index < steps.size()) {
-                        server.setRamMB(steps.get(index));
-                        updateValues();
-                    }
-                });
-    }
-
-    private interface OnPicked {
-        void picked(int index);
-    }
-
-    /** one dialog for every "pick a line from a list" job, in the app design. */
-    private void showListDialog(String hint, List<String> entries, OnPicked callback) {
-        final float d = getResources().getDisplayMetrics().density;
-        final android.app.Dialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new android.app.Dialog(this));
-        dialog.setContentView(R.layout.dialog_import_pick);
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-            dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
-        ((TextView) dialog.findViewById(R.id.tv_import_title)).setText(server.getName());
-        TextView tvSummary = dialog.findViewById(R.id.tv_import_summary);
-        tvSummary.setVisibility(View.GONE);
-        ((TextView) dialog.findViewById(R.id.tv_import_launcher_hint)).setText(hint);
-        ((TextView) dialog.findViewById(R.id.tv_import_warnings)).setVisibility(View.GONE);
-        android.widget.LinearLayout list = dialog.findViewById(R.id.ll_import_candidates);
-
-        for (int i = 0; i < entries.size(); i++) {
-            final int index = i;
-            android.widget.TextView row = new android.widget.TextView(this);
-            row.setText(entries.get(i));
-            row.setTextSize(13);
-            row.setTextColor(0xFFF2EFE9);
-            row.setBackgroundResource(R.drawable.cell_bg);
-            row.setPadding((int) (12 * d), (int) (12 * d), (int) (12 * d), (int) (12 * d));
-            row.setOnClickListener(v -> {
-                callback.picked(index);
-                dialog.dismiss();
+        for (String jar : session.source.jars) {
+            if (!session.compatible(jar)) continue;
+            menu.row(jar, null, false, v -> {
+                session.launcher = jar;
+                menu.sheet.dismiss();
+                render();
             });
-            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = (int) (8 * d);
-            list.addView(row, lp);
         }
-
-        dialog.findViewById(R.id.btn_import_cancel).setOnClickListener(v -> dialog.dismiss());
-        dialog.findViewById(R.id.btn_import_confirm).setVisibility(View.GONE);
-        dialog.show();
-        eu.kodanetwork.mchost.util.ThemeHelper.apply(dialog);
+        menu.show();
     }
 }

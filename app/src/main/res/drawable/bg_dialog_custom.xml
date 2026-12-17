@@ -18,6 +18,6 @@
   SPDX-License-Identifier: GPL-3.0-only
 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#241C18"/>
+    <solid android:color="@color/card_surface"/>
     <corners android:radius="@dimen/koda_corner_radius"/>
 </shape>

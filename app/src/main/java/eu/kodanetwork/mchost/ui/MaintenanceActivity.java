@@ -30,8 +30,14 @@ public class MaintenanceActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                // This screen has its own exit flow.
+            }
+        });
         setContentView(eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
                 ? R.layout.activity_maintenance_m3 : R.layout.activity_maintenance);
+        eu.kodanetwork.mchost.util.ThemeHelper.applyIfLight(this);
 
         TextView reasonText = findViewById(R.id.maintenanceReasonText);
         TextView durationText = findViewById(R.id.maintenanceDurationText);
@@ -46,9 +52,5 @@ public class MaintenanceActivity extends AppCompatActivity {
         durationText.setText("Estimated duration: " + duration + " minutes");
     }
 
-    @Override
-    public void onBackPressed() {
-        // block back here, otherwise the maintenance screen can be dodged
-        // moveTaskToBack(true);
-    }
+
 }

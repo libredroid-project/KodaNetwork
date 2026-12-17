@@ -179,8 +179,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
         if (eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(activity)) {
             android.view.View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
             if (decor != null) {
-                decor.postDelayed(() -> eu.kodanetwork.mchost.util.MonoSkinHelper.applyToView(
-                        activity, decor, false), 250);
+                eu.kodanetwork.mchost.util.MonoSkinHelper.applyToView(activity, decor, false);
             }
         }
 
@@ -212,8 +211,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
                         // no grey system scrim behind the gesture handle
                         w.setNavigationBarContrastEnforced(false);
                     }
+                    w.setNavigationBarColor(color);
                     if (isGesture) {
-                        w.setNavigationBarColor(0xFF241C18);
                         android.view.View bottomBar = activity.findViewById(activity.getResources().getIdentifier("main_bottom_bar", "id", activity.getPackageName()));
                         if (bottomBar != null) {
                             bottomBar.setPadding(bottomBar.getPaddingLeft(), 0, bottomBar.getPaddingRight(), sysBars.bottom);
@@ -222,7 +221,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
                             v.setPadding(0, sysBars.top, 0, sysBars.bottom);
                         }
                     } else {
-                        w.setNavigationBarColor(0xFF241C18);
                         v.setPadding(0, sysBars.top, 0, sysBars.bottom);
                     }
                     return insets;

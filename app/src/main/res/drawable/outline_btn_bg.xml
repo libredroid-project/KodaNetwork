@@ -21,5 +21,5 @@
     android:shape="rectangle">
     <solid android:color="#00000000" />
     <corners android:radius="16dp" />
-    <stroke android:width="1.5dp" android:color="#2B221E" />
+    <stroke android:width="1.5dp" android:color="@color/card_divider" />
 </shape>

@@ -1,0 +1,41 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="fe_tools">Narzędzia edytora</string>
+    <string name="fe_find">Znajdź</string>
+    <string name="fe_previous">Poprzedni wynik</string>
+    <string name="fe_next">Następny wynik</string>
+    <string name="fe_close">Zamknij wyszukiwanie</string>
+    <string name="fe_case">Uwzględnij wielkość liter</string>
+    <string name="fe_with">Zamień na</string>
+    <string name="fe_replace">Zamień</string>
+    <string name="fe_all">Wszystkie</string>
+    <string name="fe_redo">Ponów</string>
+    <string name="fe_indent">Zwiększ wcięcie</string>
+    <string name="fe_outdent">Zmniejsz wcięcie</string>
+    <string name="fe_position">W. %1$d · Kol. %2$d</string>
+    <string name="fe_goto">Przejdź do wiersza</string>
+    <string name="fe_range">Wiersz 1–%1$d</string>
+    <string name="fe_go">Przejdź</string>
+    <string name="fe_modified">Niezapisane</string>
+    <string name="fe_discard_title">Zapisać zmiany w %1$s?</string>
+    <string name="fe_discard">Odrzuć zmiany</string>
+    <string name="fe_continue">Kontynuuj edycję</string>
+    <string name="fe_conflict">Plik został zmieniony</string>
+    <string name="fe_conflict_hint">Szkic jest nadal otwarty. Skopiuj go przed ponownym wczytaniem %1$s. Wczytanie usunie szkic.</string>
+    <string name="fe_reload">Wczytaj ponownie</string>
+    <string name="fe_copy">Kopiuj tekst</string>
+    <string name="fe_copied">Skopiowano tekst</string>
+    <string name="fe_copy_limit">Wybierz mniejszy fragment do skopiowania.</string>
+    <string name="fe_duplicate">Powiel wiersz</string>
+    <string name="fe_format">Formatuj JSON</string>
+    <string name="fe_invalid_json">Nieprawidłowy JSON. Tekst pozostał bez zmian.</string>
+    <string name="fe_valid_json">JSON jest już sformatowany</string>
+    <string name="fe_size">Rozmiar tekstu</string>
+    <string name="fe_readonly">Tylko do odczytu</string>
+    <string name="fe_tail">Ostatnie 512 KiB · Tylko odczyt</string>
+    <string name="fe_limit">Edytor obsługuje do 2 MiB tekstu. Większe logi otwierają się w trybie podglądu.</string>
+    <string name="fe_unsupported">Plik binarny lub nieobsługiwane kodowanie tekstu.</string>
+    <string name="fe_encoding">To kodowanie nie obsługuje wszystkich znaków. Oryginał pozostał bez zmian.</string>
+    <string name="fe_invalid_props">Sprawdź sekwencje ucieczki oraz wpisy server-port i server-ip.</string>
+    <string name="fe_nbt_error">Nie można odczytać tego pliku NBT.</string>
+</resources>

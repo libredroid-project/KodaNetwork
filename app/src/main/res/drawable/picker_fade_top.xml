@@ -21,6 +21,6 @@
     android:shape="rectangle">
     <gradient
         android:angle="270"
-        android:startColor="#FF241C18"
-        android:endColor="#00241C18" />
+        android:startColor="@color/card_surface"
+        android:endColor="#001C1C1F" />
 </shape>

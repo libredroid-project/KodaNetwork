@@ -26,7 +26,6 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import eu.kodanetwork.mchost.R;
@@ -35,15 +34,15 @@ import eu.kodanetwork.mchost.util.ThemeHelper;
 
 public class CreateSupportTicketActivity extends AppCompatActivity {
 
-    private String ticketType; // "BUG" or "SERVER_REPORT"
+    private String ticketType;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
-        ThemeHelper.apply(this);
         setContentView(eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
                 ? R.layout.activity_create_support_ticket_m3 : R.layout.activity_create_support_ticket);
+        ThemeHelper.apply(this);
 
         ticketType = getIntent().getStringExtra("TICKET_TYPE");
         if (ticketType == null) ticketType = "BUG";
@@ -54,7 +53,7 @@ public class CreateSupportTicketActivity extends AppCompatActivity {
         tvTitle.setTag(R.id.tag_themed, "BLOCKED");
         tvTitle.setAllCaps(false);
         tvTitle.setLetterSpacing(0f);
-        tvTitle.setTextColor(0xFFF5F5F7);
+        tvTitle.setTextColor(ThemeHelper.isLightMode(this) ? 0xFF17171A : 0xFFF5F5F7);
         tvTitle.setShadowLayer(0, 0, 0, 0);
         tvTitle.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(this, R.font.font_koda),
                 android.graphics.Typeface.BOLD);
@@ -99,6 +98,9 @@ public class CreateSupportTicketActivity extends AppCompatActivity {
             referenceSection.setVisibility(android.view.View.GONE);
         }
 
+        android.widget.CompoundButton diagnostics = findViewById(R.id.ticket_diagnostics);
+        diagnostics.setVisibility("BUG".equals(ticketType) ? android.view.View.VISIBLE : android.view.View.GONE);
+        diagnostics.setText(getString(R.string.ticket_include_diagnostics, diagnosticSummary()));
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
 
         findViewById(R.id.btn_create_ticket).setOnClickListener(v -> {
@@ -113,11 +115,22 @@ public class CreateSupportTicketActivity extends AppCompatActivity {
                 reference = message.length() > 120 ? message.substring(0, 120) : message;
             }
 
-            createTicket(reference, message);
+            createTicket(reference, message, diagnostics.isChecked());
         });
     }
 
-    private void createTicket(String reference, String message) {
+    static String diagnosticSummary() {
+        return android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+                + " · Android " + android.os.Build.VERSION.RELEASE
+                + " · KodaHosting " + eu.kodanetwork.mchost.BuildConfig.VERSION_NAME
+                + " (" + eu.kodanetwork.mchost.BuildConfig.VERSION_CODE + ")";
+    }
+
+    static boolean includeDiagnostics(String type, boolean checked) {
+        return checked && "BUG".equals(type);
+    }
+
+    private void createTicket(String reference, String message, boolean diagnostics) {
         if (!OnlineFeatures.available(this)) return;
         String uuid = eu.kodanetwork.mchost.App.getPrefs(this).getString("app_uuid", null);
         String sessionToken = eu.kodanetwork.mchost.App.getPrefs(this).getString("koda_session_token", null);
@@ -127,6 +140,9 @@ public class CreateSupportTicketActivity extends AppCompatActivity {
             return;
         }
 
+        android.view.View send = findViewById(R.id.btn_create_ticket);
+        if (!send.isEnabled()) return;
+        send.setEnabled(false);
         new Thread(() -> {
             try {
                 // at most 5 open tickets per device. the team stays on top of the queue and
@@ -193,35 +209,31 @@ public class CreateSupportTicketActivity extends AppCompatActivity {
                     SupportApi.makeSupabaseRequest(
                             "rest/v1/rpc/rpc_create_ticket_message", "POST", msgObj.toString(), sessionToken);
 
-                    // 2b. append diagnostic telemetry (under the user's own uuid, the rpc checks
-                    // the sender against the device_token) - never for personal tickets
-                    if ("PERSONAL".equals(ticketType)) {
-                        runOnUiThread(() -> {
-                            Toast.makeText(this, getString(R.string.ticket_personal_created), Toast.LENGTH_SHORT).show();
-                            Intent intent = new Intent(this, SupportChatActivity.class);
-                            intent.putExtra("TICKET_ID", ticketId);
-                            startActivity(intent);
-                            finish();
-                        });
-                        return;
+                    // The ticket already exists. Optional device details must never trigger a resubmission.
+                    boolean diagnosticFailure = false;
+                    if (includeDiagnostics(ticketType, diagnostics)) {
+                        try {
+                            msgObj.put("p_message", "--- SYSTEM TELEMETRY ---\n" + diagnosticSummary());
+                            SupportApi.makeSupabaseRequest("rest/v1/rpc/rpc_create_ticket_message",
+                                    "POST", msgObj.toString(), sessionToken);
+                        } catch (Exception unavailable) {
+                            diagnosticFailure = true;
+                        }
                     }
-                    String telemetry = getDiagnosticTelemetry(uuid, sessionToken);
-                    JSONObject sysObj = new JSONObject();
-                    sysObj.put("p_ticket_id", ticketId);
-                    sysObj.put("p_sender_uuid", uuid);
-                    sysObj.put("p_device_token", deviceToken);
-                    sysObj.put("p_message", telemetry);
-                    SupportApi.makeSupabaseRequest(
-                            "rest/v1/rpc/rpc_create_ticket_message", "POST", sysObj.toString(), sessionToken);
-
+                    final boolean missingDetails = diagnosticFailure;
                     // 3. open the chat activity
                     runOnUiThread(() -> {
-                        Toast.makeText(this, R.string.ticket_created, Toast.LENGTH_SHORT).show();
+                        if (isFinishing() || isDestroyed()) return;
+                        int toast = missingDetails ? R.string.ticket_without_diagnostics
+                                : "PERSONAL".equals(ticketType) ? R.string.ticket_personal_created : R.string.ticket_created;
+                        Toast.makeText(this, toast, Toast.LENGTH_SHORT).show();
                         Intent intent = new Intent(this, SupportChatActivity.class);
                         intent.putExtra("TICKET_ID", ticketId);
-                        intent.putExtra("TICKET_TITLE", ticketType.equals("SERVER_REPORT")
-                                ? getString(R.string.report_server) + ": " + reference : reference);
-                        intent.putExtra("TICKET_STATUS", "OPEN");
+                        if (!"PERSONAL".equals(ticketType)) {
+                            intent.putExtra("TICKET_TITLE", ticketType.equals("SERVER_REPORT")
+                                    ? getString(R.string.report_server) + ": " + reference : reference);
+                            intent.putExtra("TICKET_STATUS", "OPEN");
+                        }
                         startActivity(intent);
                         finish();
                     });
@@ -229,82 +241,12 @@ public class CreateSupportTicketActivity extends AppCompatActivity {
                     throw new Exception("Failed to retrieve created ticket");
                 }
             } catch (Exception e) {
-                e.printStackTrace();
                 runOnUiThread(() -> Toast.makeText(this, R.string.ticket_create_failed, Toast.LENGTH_SHORT).show());
+            } finally {
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) send.setEnabled(true);
+                });
             }
-        }).start();
-    }
-
-    private String getDiagnosticTelemetry(String uuid, String sessionToken) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("--- SYSTEM TELEMETRY ---\n");
-        sb.append("Device: ").append(android.os.Build.MANUFACTURER).append(" ").append(android.os.Build.MODEL).append("\n");
-        sb.append("OS Version: Android ").append(android.os.Build.VERSION.RELEASE).append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
-        sb.append("App Version: ").append(eu.kodanetwork.mchost.BuildConfig.VERSION_NAME).append("\n");
-        
-        android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
-        sb.append("Language: ").append(prefs.getString("language", "system")).append("\n");
-        sb.append("Theme Mode: ").append(prefs.getString("theme_mode", "dark")).append("\n");
-        sb.append("Design Name: ").append(prefs.getString("app_theme", "modern")).append("\n");
-        sb.append("Animations: ").append(prefs.getBoolean("animations_enabled", true)).append("\n");
-
-        long maxMem = Runtime.getRuntime().maxMemory() / (1024 * 1024);
-        long totalMegs = 0;
-        try {
-            android.app.ActivityManager actManager = (android.app.ActivityManager) getSystemService(android.content.Context.ACTIVITY_SERVICE);
-            android.app.ActivityManager.MemoryInfo memInfo = new android.app.ActivityManager.MemoryInfo();
-            actManager.getMemoryInfo(memInfo);
-            totalMegs = memInfo.totalMem / 1048576L;
-        } catch (Exception ignored) {}
-        
-        sb.append("Total System RAM: ").append(totalMegs).append(" MB\n");
-        sb.append("App Max Memory: ").append(maxMem).append(" MB\n");
-        sb.append("CPU Cores: ").append(Runtime.getRuntime().availableProcessors()).append("\n");
-        
-        android.content.Intent batteryStatus = registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
-        if (batteryStatus != null) {
-            int level = batteryStatus.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
-            int scale = batteryStatus.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
-            int status = batteryStatus.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
-            boolean isCharging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING || status == android.os.BatteryManager.BATTERY_STATUS_FULL;
-            sb.append("Battery: ").append((int)(level * 100 / (float)scale)).append("% (").append(isCharging ? "Charging" : "Discharging").append(")\n");
-        }
-        
-        android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
-        String networkType = "Unknown";
-        if (cm != null) {
-            android.net.NetworkInfo activeNetwork = cm.getActiveNetworkInfo();
-            if (activeNetwork != null) {
-                if (activeNetwork.getType() == android.net.ConnectivityManager.TYPE_WIFI) networkType = "WIFI";
-                else if (activeNetwork.getType() == android.net.ConnectivityManager.TYPE_MOBILE) networkType = "MOBILE";
-            }
-        }
-        sb.append("Network Type: ").append(networkType).append("\n");
-        sb.append("Storage Free: ").append(getFilesDir().getFreeSpace() / (1024 * 1024)).append(" MB\n");
-
-        try {
-            // own servers via the token rpc since the security fix
-            String deviceToken = prefs.getString("device_token", "");
-            String serversResponse = SupportApi.makeSupabaseRequest(
-                "rest/v1/rpc/rpc_get_my_servers", "POST",
-                "{\"p_app_uuid\":\"" + uuid + "\", \"p_device_token\":\"" + deviceToken + "\"}", sessionToken);
-            if (serversResponse != null && !serversResponse.equals("[]")) {
-                sb.append("\nOwned Servers:\n");
-                JSONArray arr = new JSONArray(serversResponse);
-                for (int i=0; i<arr.length(); i++) {
-                    JSONObject srv = arr.getJSONObject(i);
-                    sb.append("- ").append(srv.optString("host", "Unknown"));
-                    sb.append(" (Version: ").append(srv.optString("server_version", "N/A")).append(")");
-                    if (srv.optBoolean("is_banned", false)) sb.append(" [BANNED]");
-                    sb.append("\n");
-                }
-            } else {
-                sb.append("\nOwned Servers: None");
-            }
-        } catch (Exception e) {
-            sb.append("\nOwned Servers: Failed to fetch (" + e.getMessage() + ")");
-        }
-        
-        return sb.toString();
+        }, "CreateSupportTicket").start();
     }
 }

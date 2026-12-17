@@ -264,7 +264,7 @@ public class AiHelpActivity extends AppCompatActivity {
             render(false);
         }
         Window window = getWindow();
-        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF241C18));
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(getColor(R.color.card_surface)));
         window.setStatusBarColor(Color.TRANSPARENT);
         window.setNavigationBarColor(Color.TRANSPARENT);
         if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -428,13 +428,13 @@ public class AiHelpActivity extends AppCompatActivity {
 
     private void updateInputBackground() {
         if (inputPill == null) return;
-        inputPill.setBackgroundResource(input.hasFocus()
+        ThemeHelper.setComposerBackground(inputPill, input.hasFocus()
                 ? R.drawable.bg_chat_input_focus : R.drawable.bg_chat_input_idle);
     }
 
     private void beginSendFill() {
         if (inputPill == null) return;
-        inputPill.setBackgroundResource(R.drawable.bg_chat_input_progress);
+        ThemeHelper.setComposerBackground(inputPill, R.drawable.bg_chat_input_progress);
         final android.graphics.drawable.Drawable bg = inputPill.getBackground();
         bg.setLevel(0);
         fillAnim = ValueAnimator.ofInt(0, 9200);

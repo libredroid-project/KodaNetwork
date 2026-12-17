@@ -230,7 +230,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     app:thumbTint="#FF6B00"
-                    app:trackTint="#663A2E27"/>
+                    app:trackTint="@color/switch_track"/>
             </LinearLayout>
 
             <!-- stats header, the small lottie spinner runs while the stats load -->

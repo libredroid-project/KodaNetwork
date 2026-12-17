@@ -31,6 +31,19 @@
     <color name="bg_cell">#1A1A24</color>
     <color name="bg_input">#12121A</color>
 
+    <!-- Repeated surfaces stay neutral, including when a custom accent is selected. -->
+    <color name="card_surface">#1C1C1F</color>
+    <color name="card_inset">#141416</color>
+    <color name="card_inset_light">#EDEDED</color>
+    <color name="slider_rail">#58585F</color>
+    <color name="slider_rail_light">#BCBCC4</color>
+    <color name="slider_active_light">#AD4700</color>
+    <color name="card_control">#2C2C31</color>
+    <color name="card_divider">#323237</color>
+    <color name="card_label">#D4D4DB</color>
+    <color name="card_icon">#BCBCC6</color>
+    <color name="card_icon_light">#54545E</color>
+
     <color name="border_dim">#2A2A35</color>
     <color name="border_mid">#3A3A48</color>
     <color name="border_orange">#44FF6B00</color>

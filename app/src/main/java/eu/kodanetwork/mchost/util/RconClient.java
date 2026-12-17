@@ -18,6 +18,7 @@
  */
 package eu.kodanetwork.mchost.util;
 
+import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -27,12 +28,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 
-/**
- * the tiny source rcon client the console uses for forge and neoforge. their
- * embedded JVM does not have a readable stdin, so the same commands go over a
- * local rcon on 127.0.0.1 instead. one connection per command, the server drops
- * it afterwards anyway.
- */
+/** Local RCON for the app console and the portable dashboard's status sampler. */
 public final class RconClient {
 
     private static final int TYPE_AUTH = 3;
@@ -57,21 +53,54 @@ public final class RconClient {
      */
     public static String runCommandForOutput(String host, int port, String password, String command) {
         if (port <= 0) return null;
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 2000);
-            socket.setSoTimeout(3000);
-            OutputStream out = socket.getOutputStream();
-            InputStream in = socket.getInputStream();
-
-            send(out, 1, TYPE_AUTH, password == null ? "" : password);
-            Packet auth = read(in);
-            if (auth == null || auth.id != 1 || auth.type != 2) return null;
-
-            send(out, 2, TYPE_COMMAND, command == null ? "" : command);
-            Packet response = read(in);
-            return response == null || response.id != 2 || response.type != 0 ? null : response.body;
+        // A user command may have side effects. Keep it isolated and never retry it.
+        try (Session session = connect(host, port, password)) {
+            return session.execute(command);
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    /** Opens and authenticates a session for one owner. No commands are replayed. */
+    public static Session connect(String host, int port, String password) throws IOException {
+        Socket socket = new Socket();
+        try {
+            socket.connect(new InetSocketAddress(host, port), 2000);
+            socket.setSoTimeout(3000);
+            return new Session(socket, password);
+        } catch (IOException | RuntimeException e) {
+            try { socket.close(); } catch (IOException ignored) {}
+            throw e;
+        }
+    }
+
+    /** Single-threaded. Discard the session after any protocol or I/O error. */
+    public static final class Session implements Closeable {
+        private final Socket socket;
+        private final OutputStream out;
+        private final InputStream in;
+        private int sequence = 1;
+
+        private Session(Socket socket, String password) throws IOException {
+            this.socket = socket;
+            out = socket.getOutputStream();
+            in = socket.getInputStream();
+            send(out, sequence, TYPE_AUTH, password == null ? "" : password);
+            Packet auth = read(in);
+            if (auth == null || auth.id != sequence || auth.type != 2)
+                throw new IOException("RCON authentication failed");
+        }
+
+        public String execute(String command) throws IOException {
+            send(out, ++sequence, TYPE_COMMAND, command == null ? "" : command);
+            Packet response = read(in);
+            if (response == null || response.id != sequence || response.type != 0)
+                throw new IOException("Invalid RCON response");
+            return response.body;
+        }
+
+        @Override public void close() {
+            try { socket.close(); } catch (IOException ignored) {}
         }
     }
 

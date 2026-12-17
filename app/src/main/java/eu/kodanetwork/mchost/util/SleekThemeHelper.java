@@ -42,8 +42,8 @@ public class SleekThemeHelper {
     public static void applyTheme(Activity activity) {
         if (!isSleekEnabled(activity)) return;
         activity.setTheme(R.style.Theme_KodaNetwork_Sleek);
-        activity.getWindow().setStatusBarColor(0xFF1C1917);
-        activity.getWindow().setNavigationBarColor(0xFF1C1917);
+        activity.getWindow().setStatusBarColor(activity.getColor(R.color.sleek_bg));
+        activity.getWindow().setNavigationBarColor(activity.getColor(R.color.sleek_bg));
     }
 
     /** light touch styling for legacy views that live inside sleek screens. */
@@ -56,10 +56,9 @@ public class SleekThemeHelper {
     static void styleTree(View v) {
         if (v instanceof TextView) {
             TextView tv = (TextView) v;
-            // warm text colours, the cold blue gray does not fit here
             int color = tv.getCurrentTextColor();
-            if (color == 0xFF8A8A9A) tv.setTextColor(0xFF9C968F);
-            else if (color == 0xFF555566) tv.setTextColor(0xFF5C5852);
+            if (color == 0xFF8A8A9A) tv.setTextColor(v.getContext().getColor(R.color.sleek_on_dark_muted));
+            else if (color == 0xFF555566) tv.setTextColor(v.getContext().getColor(R.color.sleek_on_dark_faint));
             else if (color == 0xFFF0F0F0) tv.setTextColor(0xFFFFFFFF);
         }
         if (v instanceof ViewGroup) {

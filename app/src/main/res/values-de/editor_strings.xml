@@ -1,0 +1,41 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="fe_tools">Editor-Werkzeuge</string>
+    <string name="fe_find">Suchen</string>
+    <string name="fe_previous">Vorheriger Treffer</string>
+    <string name="fe_next">Nächster Treffer</string>
+    <string name="fe_close">Suche schließen</string>
+    <string name="fe_case">Groß- und Kleinschreibung beachten</string>
+    <string name="fe_with">Ersetzen durch</string>
+    <string name="fe_replace">Ersetzen</string>
+    <string name="fe_all">Alle</string>
+    <string name="fe_redo">Wiederholen</string>
+    <string name="fe_indent">Einrücken</string>
+    <string name="fe_outdent">Ausrücken</string>
+    <string name="fe_position">Z. %1$d · Sp. %2$d</string>
+    <string name="fe_goto">Zur Zeile springen</string>
+    <string name="fe_range">Zeile 1–%1$d</string>
+    <string name="fe_go">Springen</string>
+    <string name="fe_modified">Ungespeichert</string>
+    <string name="fe_discard_title">Änderungen an %1$s speichern?</string>
+    <string name="fe_discard">Änderungen verwerfen</string>
+    <string name="fe_continue">Weiter bearbeiten</string>
+    <string name="fe_conflict">Datei wurde extern geändert</string>
+    <string name="fe_conflict_hint">Dein Entwurf ist noch offen. Kopiere ihn, bevor du %1$s neu lädst. Beim Neuladen geht der Entwurf verloren.</string>
+    <string name="fe_reload">Datei neu laden</string>
+    <string name="fe_copy">Text kopieren</string>
+    <string name="fe_copied">Text kopiert</string>
+    <string name="fe_copy_limit">Wähle zum Kopieren einen kleineren Abschnitt aus.</string>
+    <string name="fe_duplicate">Zeile duplizieren</string>
+    <string name="fe_format">JSON formatieren</string>
+    <string name="fe_invalid_json">Ungültiges JSON. Der Text bleibt unverändert.</string>
+    <string name="fe_valid_json">JSON ist bereits formatiert</string>
+    <string name="fe_size">Schriftgröße</string>
+    <string name="fe_readonly">Schreibgeschützt</string>
+    <string name="fe_tail">Letzte 512 KiB · Nur lesen</string>
+    <string name="fe_limit">Der Editor unterstützt bis zu 2 MiB Text. Größere Logs öffnen sich als schreibgeschützte Vorschau.</string>
+    <string name="fe_unsupported">Binärdatei oder nicht unterstützte Textkodierung.</string>
+    <string name="fe_encoding">Diese Kodierung unterstützt nicht alle Zeichen. Die Originaldatei ist unverändert.</string>
+    <string name="fe_invalid_props">Prüfe die Escape-Sequenzen und die verwalteten Einträge server-port und server-ip.</string>
+    <string name="fe_nbt_error">Diese NBT-Datei konnte nicht gelesen werden.</string>
+</resources>

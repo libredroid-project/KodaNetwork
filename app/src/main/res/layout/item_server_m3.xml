@@ -135,7 +135,7 @@
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
                 android:orientation="vertical" android:gravity="center">
                 <ImageView android:layout_width="12dp" android:layout_height="12dp"
-                    android:src="@android:drawable/ic_lock_idle_charging" app:tint="#FF6B00"
+                    android:src="@android:drawable/ic_lock_idle_charging" app:tint="?attr/colorOnSurfaceVariant"
                     android:layout_marginBottom="2dp"/>
                 <TextView android:id="@+id/tv_battery"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"

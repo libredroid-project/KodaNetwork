@@ -23,14 +23,17 @@ public final class PortableHost implements KodaDashHost {
     private final String version = System.getProperty("koda.game", "unknown");
     private volatile JsonArray players = new JsonArray();
     private volatile double tps;
+    // Owned by KodaDash-local only. HTTP/MCP commands use separate one-shot connections.
+    private RconClient.Session sampler;
     private long lastTicks = -1, lastSample;
     private static final Pattern LAST_NUMBER = Pattern.compile("(\\d+)\\D*$");
     private static final Pattern PLAYER = Pattern.compile("([A-Za-z0-9_]{1,16})(?: \\(([0-9a-fA-F-]{36})\\))?");
 
     public static void launch() {
         Thread waiter = new Thread(() -> {
+            PortableHost host = null;
             try {
-                PortableHost host = new PortableHost();
+                host = new PortableHost();
                 // Do not open the dashboard during setup or keep a failed server alive.
                 while (!host.poll()) Thread.sleep(3000);
                 KodaDashHttpServer dashboard = new KodaDashHttpServer(host);
@@ -48,6 +51,8 @@ public final class PortableHost implements KodaDashHost {
                 } while (!Thread.currentThread().isInterrupted());
             } catch (Exception problem) {
                 System.err.println("[KodaDash] Portable host stopped: " + problem);
+            } finally {
+                if (host != null) host.disconnectSampler();
             }
         }, "KodaDash-local");
         waiter.setDaemon(true);
@@ -69,13 +74,38 @@ public final class PortableHost implements KodaDashHost {
                 config.getProperty("rcon.password"), line);
     }
 
+    private void disconnectSampler() {
+        if (sampler != null) sampler.close();
+        sampler = null;
+    }
+
+    private String queryStatus(String query) {
+        // Only retry a read on a previously established, now stale connection.
+        // Never spin on a rejected login or replay a console command.
+        if (sampler != null) {
+            try {
+                return sampler.execute(query);
+            } catch (IOException stale) {
+                disconnectSampler();
+            }
+        }
+        try {
+            sampler = RconClient.connect("127.0.0.1", Integer.parseInt(config.getProperty("rcon.port")),
+                    config.getProperty("rcon.password"));
+            return sampler.execute(query);
+        } catch (IOException unavailable) {
+            disconnectSampler();
+            return null;
+        }
+    }
+
     private boolean poll() {
-        String list = command("list");
+        String list = queryStatus("list");
         if (list == null) return false;
         players = parsePlayers(list);
         // Measure the change in game time instead of inventing 20 TPS. Unsupported commands,
         // paused worlds and clock resets leave the value unknown until two valid samples.
-        String time = command("time query gametime");
+        String time = queryStatus("time query gametime");
         long now = System.nanoTime();
         Matcher match = LAST_NUMBER.matcher(time == null ? "" : time.trim());
         if (match.find()) {

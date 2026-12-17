@@ -34,28 +34,12 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 
-/**
- * Renders the React Bits "Aurora" background (reactbits.dev/backgrounds/aurora) natively.
- *
- * The original component runs a WebGL2 fragment shader. Here the same GLSL ES 3.00 shader
- * is compiled on OpenGL ES 3 and painted into a TextureView, using the exact props from
- * the design: colorStops #7cff67 / #a98d34 / #8f5cff, amplitude 1.55, blend 0.93,
- * height 0.9, speed 3, glow 2, scale 0.8, brightness 1.35 and 3 layers. The pointer
- * "reach" effect follows the finger, just like mouseInteraction in the web version.
- */
+/** Three moving ribbons of light behind the Ultra controls. */
 public class AuroraBackgroundView extends TextureView implements TextureView.SurfaceTextureListener {
 
     private static final String TAG = "AuroraGL";
 
-    private static final String[] COLOR_STOPS = {"#7cff67", "#a98d34", "#8f5cff"};
-    private static final float AMPLITUDE = 1.55f;
-    private static final float BLEND = 0.93f;
-    private static final float HEIGHT = 0.9f;
     private static final float SPEED = 3f;
-    private static final float GLOW = 2f;
-    private static final float SCALE = 0.8f;
-    private static final float BRIGHTNESS = 1.35f;
-    private static final int LAYERS = 3;
 
     private volatile RenderThread renderer;
     private float cornerRadiusPx;
@@ -158,8 +142,6 @@ public class AuroraBackgroundView extends TextureView implements TextureView.Sur
         private volatile float targetNy = 0.5f;
         private volatile float targetReach = 0f;
 
-        private final float[] palette = new float[15];
-        private boolean paletteReady;
 
         RenderThread(SurfaceTexture st, int w, int h, float r) {
             super("AuroraGL");
@@ -188,21 +170,6 @@ public class AuroraBackgroundView extends TextureView implements TextureView.Sur
         void shutdown() {
             running = false;
             interrupt();
-        }
-
-        private void buildPalette() {
-            float[][] stops = new float[COLOR_STOPS.length][3];
-            for (int i = 0; i < COLOR_STOPS.length; i++) {
-                stops[i] = toOklch(parseColor(COLOR_STOPS[i]));
-            }
-            float[][] unwrapped = unwrapHues(stops);
-            for (int i = 0; i < 5; i++) {
-                float[] s = unwrapped[Math.min(i, unwrapped.length - 1)];
-                palette[i * 3] = s[0];
-                palette[i * 3 + 1] = s[1];
-                palette[i * 3 + 2] = s[2];
-            }
-            paletteReady = true;
         }
 
         @Override
@@ -262,21 +229,8 @@ public class AuroraBackgroundView extends TextureView implements TextureView.Sur
                 GLES30.glUseProgram(program);
                 int locResolution = GLES30.glGetUniformLocation(program, "uResolution");
                 int locTime = GLES30.glGetUniformLocation(program, "uTime");
-                int locStops = GLES30.glGetUniformLocation(program, "uStops");
-                if (locStops < 0) locStops = GLES30.glGetUniformLocation(program, "uStops[0]");
-                int locStopCount = GLES30.glGetUniformLocation(program, "uStopCount");
-                int locAmplitude = GLES30.glGetUniformLocation(program, "uAmplitude");
-                int locBlend = GLES30.glGetUniformLocation(program, "uBlend");
-                int locHeight = GLES30.glGetUniformLocation(program, "uHeight");
-                int locScale = GLES30.glGetUniformLocation(program, "uScale");
-                int locGlow = GLES30.glGetUniformLocation(program, "uGlow");
-                int locBrightness = GLES30.glGetUniformLocation(program, "uBrightness");
-                int locLayers = GLES30.glGetUniformLocation(program, "uLayers");
-                int locFlip = GLES30.glGetUniformLocation(program, "uFlip");
                 int locPointer = GLES30.glGetUniformLocation(program, "uPointer");
                 int locReveal = GLES30.glGetUniformLocation(program, "uReveal");
-                int locOpacity = GLES30.glGetUniformLocation(program, "uOpacity");
-                int locLightMode = GLES30.glGetUniformLocation(program, "uLightMode");
                 int locRadius = GLES30.glGetUniformLocation(program, "uRadiusPx");
 
                 int[] buffers = new int[1];
@@ -294,21 +248,6 @@ public class AuroraBackgroundView extends TextureView implements TextureView.Sur
                 GLES30.glBindVertexArray(vao);
                 GLES30.glEnableVertexAttribArray(0);
                 GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, 0, 0);
-
-                buildPalette();
-
-                GLES30.glUniform1f(locAmplitude, AMPLITUDE);
-                GLES30.glUniform1f(locBlend, BLEND);
-                GLES30.glUniform1f(locHeight, HEIGHT);
-                GLES30.glUniform1f(locScale, SCALE);
-                GLES30.glUniform1f(locGlow, GLOW);
-                GLES30.glUniform1f(locBrightness, BRIGHTNESS);
-                GLES30.glUniform1i(locLayers, LAYERS);
-                GLES30.glUniform1f(locFlip, 0f);
-                GLES30.glUniform1i(locStopCount, COLOR_STOPS.length);
-                GLES30.glUniform1f(locOpacity, 1f);
-                GLES30.glUniform1f(locLightMode, 0f);
-                GLES30.glUniform3fv(locStops, 5, palette, 0);
 
                 long lastNs = System.nanoTime();
                 double clock = 0.0;
@@ -353,7 +292,6 @@ public class AuroraBackgroundView extends TextureView implements TextureView.Sur
 
                     GLES30.glUniform2f(locResolution, w, h);
                     GLES30.glUniform1f(locTime, (float) clock);
-                    GLES30.glUniform3fv(locStops, 5, palette, 0);
                     GLES30.glUniform3f(locPointer, px, 0.5f, reach);
                     GLES30.glUniform1f(locReveal, revealEase);
                     GLES30.glUniform1f(locRadius, radiusPx);
@@ -407,59 +345,6 @@ public class AuroraBackgroundView extends TextureView implements TextureView.Sur
         }
     }
 
-    private static int parseColor(String hex) {
-        try {
-            return (int) Long.parseLong(hex.replace("#", ""), 16) | 0xFF000000;
-        } catch (Exception e) {
-            return 0xFFFFFFFF;
-        }
-    }
-
-    /** same math as the React Bits component: sRGB -> linear -> OKLab -> OKLCH. */
-    private static float[] toOklch(int color) {
-        float r = ((color >> 16) & 0xFF) / 255f;
-        float g = ((color >> 8) & 0xFF) / 255f;
-        float b = (color & 0xFF) / 255f;
-        r = r <= 0.04045f ? r / 12.92f : (float) Math.pow((r + 0.055f) / 1.055f, 2.4f);
-        g = g <= 0.04045f ? g / 12.92f : (float) Math.pow((g + 0.055f) / 1.055f, 2.4f);
-        b = b <= 0.04045f ? b / 12.92f : (float) Math.pow((b + 0.055f) / 1.055f, 2.4f);
-        float l = (float) Math.cbrt(0.4122214708f * r + 0.5363325363f * g + 0.0514459929f * b);
-        float m = (float) Math.cbrt(0.2119034982f * r + 0.6806995451f * g + 0.1073969566f * b);
-        float s = (float) Math.cbrt(0.0883024619f * r + 0.2817188376f * g + 0.6299787005f * b);
-        float lab0 = 0.2104542553f * l + 0.793617785f * m - 0.0040720468f * s;
-        float lab1 = 1.9779984951f * l - 2.428592205f * m + 0.4505937099f * s;
-        float lab2 = 0.0259040371f * l + 0.7827717662f * m - 0.808675766f * s;
-        return new float[]{lab0, (float) Math.hypot(lab1, lab2), (float) Math.atan2(lab2, lab1)};
-    }
-
-    /** keeps hue steps continuous around the colour ramp, like unwrapHues() in the source. */
-    private static float[][] unwrapHues(float[][] stops) {
-        int known = -1;
-        for (int i = 0; i < stops.length; i++) {
-            if (stops[i][1] > 0.02f) {
-                known = i;
-                break;
-            }
-        }
-        float anchor = known == -1 ? 0f : stops[known][2];
-        float previous = anchor;
-        float[][] out = new float[stops.length][3];
-        for (int i = 0; i < stops.length; i++) {
-            float hue = stops[i][1] > 0.02f ? stops[i][2] : previous;
-            while (hue - previous > Math.PI) hue -= (float) (Math.PI * 2);
-            while (hue - previous < -Math.PI) hue += (float) (Math.PI * 2);
-            previous = hue;
-            out[i][0] = stops[i][0];
-            out[i][1] = stops[i][1];
-            out[i][2] = hue;
-        }
-        return out;
-    }
-
-    // ------------------------------------------------------------------------------------
-    // Shader (React Bits Aurora, reactbits.dev/backgrounds/aurora)
-    // ------------------------------------------------------------------------------------
-
     private static int buildProgram() {
         int vs = compileShader(GLES30.GL_VERTEX_SHADER, VERTEX_SHADER);
         int fs = compileShader(GLES30.GL_FRAGMENT_SHADER, FRAGMENT_SHADER);
@@ -512,151 +397,38 @@ public class AuroraBackgroundView extends TextureView implements TextureView.Sur
     private static final String FRAGMENT_SHADER = """
             #version 300 es
             precision highp float;
-            precision highp int;
             uniform vec2 uResolution;
-            uniform float uTime;
-            uniform vec3 uStops[5];
-            uniform int uStopCount;
-            uniform float uAmplitude;
-            uniform float uBlend;
-            uniform float uHeight;
-            uniform float uScale;
-            uniform float uGlow;
-            uniform float uBrightness;
-            uniform int uLayers;
-            uniform float uFlip;
+            uniform float uTime, uReveal, uRadiusPx;
             uniform vec3 uPointer;
-            uniform float uReveal;
-            uniform float uOpacity;
-            uniform float uLightMode;
-            uniform float uRadiusPx;
             out vec4 outColor;
 
-            vec3 permute(vec3 x) {
-              return mod(((x * 34.0) + 1.0) * x, 289.0);
-            }
-
-            float snoise(vec2 v) {
-              const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
-              vec2 i = floor(v + dot(v, C.yy));
-              vec2 x0 = v - i + dot(i, C.xx);
-              vec2 i1;
-              i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-              vec4 x12 = x0.xyxy + C.xxzz;
-              x12.xy -= i1;
-              i = mod(i, 289.0);
-              vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
-              vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
-              m = m * m;
-              m = m * m;
-              vec3 x = 2.0 * fract(p * C.www) - 1.0;
-              vec3 h = abs(x) - 0.5;
-              vec3 ox = floor(x + 0.5);
-              vec3 a0 = x - ox;
-              m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
-              vec3 g;
-              g.x = a0.x * x0.x + h.x * x0.y;
-              g.yz = a0.yz * x12.xz + h.yz * x12.yw;
-              return 130.0 * dot(m, g);
-            }
-
-            float smootherstep(float edge0, float edge1, float x) {
-              float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
-              return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
-            }
-
-            vec3 oklabToLinear(vec3 c) {
-              float l = c.x + 0.3963377774 * c.y + 0.2158037573 * c.z;
-              float m = c.x - 0.1055613458 * c.y - 0.0638541728 * c.z;
-              float s = c.x - 0.0894841775 * c.y - 1.2914855480 * c.z;
-              l = l * l * l;
-              m = m * m * m;
-              s = s * s * s;
-              return vec3(
-                4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-                -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-                -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
-              );
-            }
-
-            vec3 toSrgb(vec3 c) {
-              c = clamp(c, 0.0, 1.0);
-              return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-            }
-
-            vec3 ramp(float t) {
-              float x = clamp(t, 0.0, 1.0) * float(uStopCount - 1);
-              int i = int(min(floor(x), float(uStopCount - 2)));
-              float f = x - float(i);
-              f = f * f * (3.0 - 2.0 * f);
-              vec3 lch = mix(uStops[i], uStops[i + 1], f);
-              lch.x = mix(lch.x, min(lch.x, 0.7), uLightMode);
-              return toSrgb(oklabToLinear(vec3(lch.x, lch.y * cos(lch.z), lch.y * sin(lch.z))));
-            }
-
-            float hash(vec2 p) {
-              p = fract(p * vec2(123.34, 456.21));
-              p += dot(p, p + 45.32);
-              return fract(p.x * p.y);
+            // Each curtain has a bright lower edge and a longer translucent tail.
+            float curtain(vec2 p, float t, float phase, float lift) {
+                float x = p.x + 0.06 * sin(7.0*p.x - t + phase);
+                float h = lift + 0.16*sin(x*3.6 + phase + t) + 0.052*cos(x*9.1 - t*1.3);
+                float d = p.y-h;
+                float folds = 0.69 + 0.19*sin(46.0*x+phase+t) + 0.12*cos(93.0*x-2.0*t);
+                return 0.48*exp(-abs(d)*22.0) + folds*exp(-max(0.0,d)*4.7+min(0.0,d)*10.0);
             }
 
             void main() {
-              vec2 frag = gl_FragCoord.xy;
-              float y = 1.0 - frag.y / uResolution.y;
-              y = mix(y, 1.0 - y, uFlip);
-              float u = frag.x / uResolution.x;
-              float X = (frag.x - uResolution.x * 0.5) / uResolution.y;
-              float t = uTime;
-              float reach = uPointer.z * exp(-pow((X - uPointer.x) / 0.38, 2.0));
-
-              vec3 glow = vec3(0.0);
-              float cover = 0.0;
-              for (int k = 0; k < 3; k++) {
-                if (k >= uLayers) break;
-                float layer = float(k);
-                float seed = layer * 13.7;
-                float pace = t * (1.0 - layer * 0.18);
-                float warp = snoise(vec2(X * 0.45 * uScale + pace * 0.02 + seed, pace * 0.05 + seed));
-                float wave = snoise(vec2(X * 0.75 * uScale + warp * 0.35 - pace * 0.03 + seed, pace * 0.07 - seed)) * 0.72
-                  + snoise(vec2(X * 1.6 * uScale + warp * 0.5 + pace * 0.04 - seed, pace * 0.1 + seed * 0.5)) * 0.28;
-                float hem = uHeight + layer * 0.07 + wave * 0.15 * uAmplitude;
-                hem += reach * 0.08 * (layer < 0.5 ? 1.0 : 0.4);
-                hem = mix(-0.25, hem, uReveal);
-
-                float soft = (0.04 + uBlend * 0.16) * (1.0 + layer * 0.9);
-                float rise = hem - y;
-                float low = -soft - uGlow * 0.14;
-                float high = 0.26 + soft * 0.6;
-                float body = pow(smootherstep(low, high, rise), 1.5 + uGlow * 0.6);
-                float lobes = 0.86 + 0.14 * snoise(vec2(X * 0.9 * uScale - pace * 0.025 + seed, y * 0.3 + pace * 0.04));
-                float alpha = body * lobes * (layer < 0.5 ? 1.0 : 0.32 / layer);
-                alpha = clamp(alpha * (1.0 + reach * 0.25 * smootherstep(0.9, 0.0, abs(y - hem))), 0.0, 1.0);
-
-                vec3 tint = ramp(u + 0.05 * sin(pace * 0.08 + layer * 2.3) + layer * 0.1 + max(rise, 0.0) * 0.05);
-                glow = 1.0 - (1.0 - glow) * (1.0 - tint * alpha);
-                cover = 1.0 - (1.0 - cover) * (1.0 - alpha);
-              }
-
-              float fade = smootherstep(0.0, 0.7, uReveal) * uOpacity;
-              float strength = clamp(uBrightness, 0.0, 2.0);
-              glow *= fade * min(strength, 1.0);
-              cover *= fade * min(strength, 1.0);
-              glow = 1.0 - pow(1.0 - glow, vec3(max(strength, 1.0)));
-              float dither = (hash(frag) - 0.5) / 255.0;
-
-              vec2 hp = frag - uResolution * 0.5;
-              vec2 hd = abs(hp) - (uResolution * 0.5 - vec2(uRadiusPx));
-              float cornerDist = length(max(hd, vec2(0.0))) + min(max(hd.x, hd.y), 0.0) - uRadiusPx;
-              float cornerMask = 1.0 - smoothstep(-1.0, 1.0, cornerDist);
-
-              if (uLightMode > 0.5) {
-                vec3 tint = cover > 0.0001 ? glow / cover : vec3(0.0);
-                cover *= smootherstep(0.0, 0.25, cover);
-                float alpha = cover * 0.7;
-                outColor = vec4(tint * alpha + dither, clamp(alpha + dither, 0.0, 1.0)) * cornerMask;
-                return;
-              }
-              outColor = vec4(glow + dither, clamp(cover + dither, 0.0, 1.0)) * cornerMask;
+                vec2 centered = gl_FragCoord.xy - 0.5*uResolution;
+                vec2 p = centered/uResolution.y;
+                float t = uTime*0.32;
+                float touch = (p.x-uPointer.x)*4.0;
+                p.y -= 0.15*uPointer.z*exp(-touch*touch);
+                float mixPos = smoothstep(-0.49,0.49,centered.x/uResolution.x + 0.09*sin(t+p.y*3.0));
+                vec3 lime = vec3(124.0,255.0,103.0)/255.0;
+                vec3 gold = vec3(169.0,141.0,52.0)/255.0;
+                vec3 violet = vec3(143.0,92.0,255.0)/255.0;
+                vec3 tint = mix(mix(lime,gold,smoothstep(0.0,0.5,mixPos)),violet,smoothstep(0.5,1.0,mixPos));
+                vec3 color = tint*curtain(p,t,0.2,0.08)
+                    + 0.35*mix(violet,lime,mixPos)*curtain(p,t*0.69,2.1,0.20)
+                    + 0.25*gold*curtain(p,-t*0.53,4.0,-0.05);
+                vec2 d = abs(centered) - 0.5*uResolution + uRadiusPx;
+                float border = 1.0-smoothstep(uRadiusPx-1.0,uRadiusPx,length(max(d,0.0)));
+                float a = border*uReveal;
+                outColor = vec4((1.0-exp(-color*1.32))*a,a);
             }
             """;
 }

@@ -47,6 +47,7 @@ import eu.kodanetwork.mchost.model.ServerRepo;
 import eu.kodanetwork.mchost.util.BackupManager;
 import eu.kodanetwork.mchost.util.HapticUtil;
 import eu.kodanetwork.mchost.util.Material3ThemeHelper;
+import eu.kodanetwork.mchost.util.ThemeHelper;
 
 /**
  * sender side of the device transfer (the OLD device).
@@ -83,6 +84,7 @@ public class TransferSenderActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         Material3ThemeHelper.applyTheme(this);
         setContentView(R.layout.activity_transfer_sender);
+        ThemeHelper.applyIfLight(this);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         repo = ServerRepo.get(this);
@@ -94,7 +96,7 @@ public class TransferSenderActivity extends AppCompatActivity {
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
             bg.setCornerRadius(12 * getResources().getDisplayMetrics().density);
-            bg.setColor(0xFF241C18);
+            bg.setColor(getColor(R.color.card_surface));
             card.setBackground(bg);
         }
         android.view.View packCancel = findViewById(R.id.tv_pack_cancel);
@@ -263,7 +265,7 @@ public class TransferSenderActivity extends AppCompatActivity {
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
             bg.setCornerRadius(12 * density);
-            bg.setColor(0xFF241C18);
+            bg.setColor(getColor(R.color.card_surface));
             card.setBackground(bg);
 
             TextView title = new TextView(this);
@@ -298,6 +300,7 @@ public class TransferSenderActivity extends AppCompatActivity {
             lp.topMargin = (int) (10 * density);
             box.addView(card, lp);
         }
+        ThemeHelper.applyIfLight(box);
 
         MaterialButton anyDevice = findViewById(R.id.btn_transfer_any_device);
         if (anyDevice != null) {
@@ -527,6 +530,7 @@ public class TransferSenderActivity extends AppCompatActivity {
             sp.topMargin = 4;
             box.addView(size, sp);
         }
+        ThemeHelper.applyIfLight(box);
     }
 
     private void updateServeRow(String serverId, long bytes, long total) {

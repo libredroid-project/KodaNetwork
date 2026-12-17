@@ -20,12 +20,12 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="ring" android:innerRadiusRatio="3.5" android:thicknessRatio="10" android:useLevel="false">
-            <solid android:color="#2B221E" />
+            <solid android:color="@color/card_divider" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
         <shape android:shape="ring" android:innerRadiusRatio="3.5" android:thicknessRatio="10" android:useLevel="true">
-            <solid android:color="#FF6B00" />
+            <solid android:color="@color/card_icon" />
         </shape>
     </item>
 </layer-list>

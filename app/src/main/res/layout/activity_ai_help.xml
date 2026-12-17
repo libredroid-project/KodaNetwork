@@ -22,7 +22,7 @@
     android:id="@+id/ai_help_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#241C18">
+    android:background="@color/card_surface">
 
     <ImageView
         android:id="@+id/iv_ai_help_bg"

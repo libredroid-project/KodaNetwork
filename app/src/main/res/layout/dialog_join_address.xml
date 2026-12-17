@@ -79,64 +79,47 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <FrameLayout
-            android:id="@+id/container_join_domain"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/domain_switch_bg"
-            android:padding="4dp">
-
-            <View
-                android:id="@+id/pill_join_domain"
+        <eu.kodanetwork.mchost.ui.widget.SegmentedSlider android:id="@+id/container_join_domain"
+            android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height"
+            android:layout_marginBottom="12dp">
+            <FrameLayout
+                android:id="@+id/wrapper_join_kodanetwork"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:background="@drawable/pill_bg" />
+                android:layout_weight="1">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/btn_join_kodanetwork"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:text="kodanetwork.eu"
+                    android:gravity="center"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="#FFFFFF"
+                    android:fontFamily="@font/font_koda" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/wrapper_join_kodaserv"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:orientation="horizontal">
+                android:layout_weight="1">
 
-                <FrameLayout
-                    android:id="@+id/wrapper_join_kodanetwork"
-                    android:layout_width="0dp"
+                <TextView
+                    android:id="@+id/btn_join_kodaserv"
+                    android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_weight="1">
-
-                    <TextView
-                        android:id="@+id/btn_join_kodanetwork"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:text="kodanetwork.eu"
-                        android:gravity="center"
-                        android:textSize="11sp"
-                        android:maxLines="1"
-                        android:ellipsize="end"
-                        android:textColor="#FFFFFF"
-                        android:fontFamily="@font/font_koda" />
-                </FrameLayout>
-
-                <FrameLayout
-                    android:id="@+id/wrapper_join_kodaserv"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1">
-
-                    <TextView
-                        android:id="@+id/btn_join_kodaserv"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:text="kodaserv.eu"
-                        android:gravity="center"
-                        android:textSize="11sp"
-                        android:maxLines="1"
-                        android:ellipsize="end"
-                        android:textColor="#888899"
-                        android:fontFamily="@font/font_koda" />
-                </FrameLayout>
-            </LinearLayout>
-        </FrameLayout>
+                    android:text="kodaserv.eu"
+                    android:gravity="center"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="#888899"
+                    android:fontFamily="@font/font_koda" />
+            </FrameLayout>
+        </eu.kodanetwork.mchost.ui.widget.SegmentedSlider>
 
         <LinearLayout
             android:layout_width="match_parent"

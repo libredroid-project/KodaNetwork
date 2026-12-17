@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="voice_host_default">Leave blank for the default relay</string>
+    <string name="voice_udp_port">Assigned UDP port · %1$d</string>
+    <string name="voice_port_unavailable">No voice chat ports are available right now. Try again later.</string>
+    <string name="ticket_include_diagnostics">Include device and app details\n%1$s</string>
+    <string name="ticket_without_diagnostics">Report sent. Device details could not be attached.</string>
+</resources>

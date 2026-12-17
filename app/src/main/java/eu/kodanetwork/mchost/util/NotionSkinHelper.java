@@ -18,6 +18,8 @@
  */
 package eu.kodanetwork.mchost.util;
 
+import eu.kodanetwork.mchost.ui.widget.KodaSeekBar;
+import eu.kodanetwork.mchost.ui.widget.SegmentedSlider;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -125,6 +127,7 @@ public class NotionSkinHelper {
             Integer depthBox = depths.poll();
             int depth = depthBox == null ? 0 : depthBox;
             visited++;
+            if (v instanceof SegmentedSlider || v instanceof KodaSeekBar) continue;
 
             boolean chrome = isChrome(v);
             if (depth == 0) {
@@ -164,6 +167,7 @@ public class NotionSkinHelper {
     }
 
     private static void styleDeepView(Context ctx, Palette p, Typeface sans, View v, boolean chrome) {
+        if (v instanceof EditText) return;
         Drawable bg = v.getBackground();
         int h = v.getLayoutParams() == null ? 0 : v.getLayoutParams().height;
         // a view that is one or two dp tall is a separator, those turn into notion hairlines
@@ -307,6 +311,10 @@ public class NotionSkinHelper {
         if (bg == null) return;
         if (bg instanceof android.graphics.drawable.StateListDrawable) {
             android.graphics.drawable.StateListDrawable states = (android.graphics.drawable.StateListDrawable) bg;
+            if (android.os.Build.VERSION.SDK_INT < 29) {
+                tintWrapped(states.getCurrent(), color, radiusPx);
+                return;
+            }
             for (int i = 0; i < states.getStateCount(); i++) {
                 tintWrapped(states.getStateDrawable(i), color, radiusPx);
             }
@@ -318,7 +326,7 @@ public class NotionSkinHelper {
         } else if (bg instanceof android.graphics.drawable.InsetDrawable) {
             tintWrapped(((android.graphics.drawable.InsetDrawable) bg).getDrawable(), color, radiusPx);
         } else if (bg instanceof GradientDrawable) {
-            GradientDrawable g = (GradientDrawable) bg;
+            GradientDrawable g = (GradientDrawable) bg.mutate();
             g.setColor(color);
             float current = g.getCornerRadius();
             if (current <= 0 && radiusPx > 0) g.setCornerRadius(radiusPx);

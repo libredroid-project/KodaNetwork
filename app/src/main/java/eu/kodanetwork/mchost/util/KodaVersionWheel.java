@@ -65,15 +65,13 @@ public final class KodaVersionWheel {
         // must match the fixed height of vw_wheel_frame in sheet_version_wheel.xml
         final int wheelHeight = (int) (208 * density);
 
-        final BottomSheetDialog sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
+        final BottomSheetDialog sheet = SheetFix.create(activity);
         View content = activity.getLayoutInflater().inflate(R.layout.sheet_version_wheel, null);
         final FrameLayout wheelFrame = content.findViewById(R.id.vw_wheel_frame);
 
         // wordmark in the shared colours, the title stays plain
         TextView wordmark = content.findViewById(R.id.tv_vw_wordmark);
-        String praetorHtml = "<font color=\"#555555\">P.R.</font><font color=\"#AAAAAA\">A.E.T.</font>"
-                + "<font color=\"#FFFFFF\">O.R.</font>";
-        wordmark.setText(android.text.Html.fromHtml(praetorHtml, android.text.Html.FROM_HTML_MODE_LEGACY));
+        wordmark.setText(KodaSheet.wordmark(activity));
 
         TextView tvTitle = content.findViewById(R.id.tv_vw_title);
         tvTitle.setText(title != null ? title : activity.getString(R.string.version_picker_title));
@@ -107,7 +105,11 @@ public final class KodaVersionWheel {
             }
         });
 
-        WheelAdapter adapter = new WheelAdapter(versions, itemHeight, recyclerView::smoothScrollToPosition);
+        boolean light = ThemeHelper.isLightMode(activity);
+        int selected = activity.getColor(light ? R.color.slider_active_light : R.color.koda_orange);
+        int normal = light ? 0xFF1A1A1A : activity.getColor(R.color.txt_primary);
+        WheelAdapter adapter = new WheelAdapter(versions, itemHeight, recyclerView::smoothScrollToPosition,
+                selected, normal);
         recyclerView.setAdapter(adapter);
         layoutManager.scrollToPositionWithOffset(initialIdx, (wheelHeight - itemHeight) / 2);
         wheelFrame.addView(recyclerView, new FrameLayout.LayoutParams(
@@ -130,7 +132,7 @@ public final class KodaVersionWheel {
         recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(RecyclerView rv, int dx, int dy) {
-                applyWheelTransform(rv, itemHeight);
+                adapter.transform(rv);
             }
 
             @Override
@@ -151,7 +153,7 @@ public final class KodaVersionWheel {
                 float delta = target.getY() + target.getHeight() / 2f - recyclerView.getHeight() / 2f;
                 recyclerView.scrollBy(0, Math.round(delta));
             }
-            applyWheelTransform(recyclerView, itemHeight);
+            adapter.transform(recyclerView);
         });
 
         sheet.setContentView(content);
@@ -174,11 +176,15 @@ public final class KodaVersionWheel {
         KodaSheet.applyInsets(content, 24);
         SheetFix.apply(sheet);
         sheet.show();
-        if (sheet.getWindow() != null) {
-            sheet.getWindow().setNavigationBarColor(0xFF241C18);
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                sheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
+        if (light || Material3ThemeHelper.isM3Enabled(activity) || MonoSkinHelper.isMonoEnabled(activity))
+            ThemeHelper.apply(sheet);
+        int surface = SheetFix.fill(content);
+        if (android.graphics.Color.alpha(surface) == 255) {
+            int clear = surface & 0x00FFFFFF;
+            if (fadeTop.getBackground().mutate() instanceof android.graphics.drawable.GradientDrawable top)
+                top.setColors(new int[]{surface, clear});
+            if (fadeBottom.getBackground().mutate() instanceof android.graphics.drawable.GradientDrawable bottom)
+                bottom.setColors(new int[]{clear, surface});
         }
         HapticUtil.applyHapticsToView(content, activity);
         content.post(() -> KodaSheetMotion.reveal(content));
@@ -187,23 +193,6 @@ public final class KodaVersionWheel {
     private static String describe(Map<String, String> descriptions, String version, Activity activity) {
         if (descriptions != null && descriptions.containsKey(version)) return descriptions.get(version);
         return activity.getString(R.string.version_desc_generic);
-    }
-
-    /** items scale and fade with their distance to the centre, the middle one is orange. */
-    private static void applyWheelTransform(RecyclerView rv, int itemHeight) {
-        int center = rv.getHeight() / 2;
-        for (int i = 0; i < rv.getChildCount(); i++) {
-            View child = rv.getChildAt(i);
-            if (!(child instanceof TextView)) continue;
-            TextView tv = (TextView) child;
-            float childCenter = child.getY() + child.getHeight() / 2f;
-            float dist = Math.abs(center - childCenter);
-            float t = Math.min(1f, dist / (rv.getHeight() * 0.6f));
-            tv.setScaleX(1.25f - 0.35f * t);
-            tv.setScaleY(1.25f - 0.35f * t);
-            tv.setAlpha(1f - 0.72f * t);
-            tv.setTextColor(dist < itemHeight * 0.5f ? 0xFFFF6B00 : 0xFFF0F0F0);
-        }
     }
 
     /** position of the item closest to the centre, -1 when there is none. */
@@ -232,7 +221,29 @@ public final class KodaVersionWheel {
         private final int itemHeightPx;
         private final OnItemClickListener clickListener;
 
-        WheelAdapter(List<String> versions, int itemHeightPx, OnItemClickListener clickListener) {
+        private final int selected, normal;
+
+        /** items scale and fade with their distance to the centre, the middle one is orange. */
+        void transform(RecyclerView rv) {
+            int center = rv.getHeight() / 2;
+            for (int i = 0; i < rv.getChildCount(); i++) {
+                View child = rv.getChildAt(i);
+                if (!(child instanceof TextView)) continue;
+                TextView tv = (TextView) child;
+                float childCenter = child.getY() + child.getHeight() / 2f;
+                float dist = Math.abs(center - childCenter);
+                float t = Math.min(1f, dist / (rv.getHeight() * 0.6f));
+                tv.setScaleX(1.25f - 0.35f * t);
+                tv.setScaleY(1.25f - 0.35f * t);
+                tv.setAlpha(1f - 0.72f * t);
+                tv.setTextColor(dist < itemHeightPx * 0.5f ? selected : normal);
+            }
+        }
+
+        WheelAdapter(List<String> versions, int itemHeightPx, OnItemClickListener clickListener,
+                     int selected, int normal) {
+            this.selected = selected;
+            this.normal = normal;
             this.versions = versions;
             this.itemHeightPx = itemHeightPx;
             this.clickListener = clickListener;
@@ -242,7 +253,7 @@ public final class KodaVersionWheel {
         public VH onCreateViewHolder(ViewGroup parent, int viewType) {
             TextView tv = new TextView(parent.getContext());
             tv.setGravity(android.view.Gravity.CENTER);
-            tv.setTextColor(0xFFF0F0F0);
+            tv.setTextColor(normal);
             tv.setTextSize(22);
             tv.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
                     parent.getContext(), R.font.font_koda));

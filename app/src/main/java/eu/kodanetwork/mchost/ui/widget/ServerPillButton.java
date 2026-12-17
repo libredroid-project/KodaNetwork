@@ -230,7 +230,7 @@ public class ServerPillButton extends View {
                 return light ? 0xFFFFE6E0 : 0xFF40211D;
             case KIND_RESTART:
             default:
-                return light ? 0xFFEEEEEE : 0xFF2B2420;
+                return light ? 0xFFEEEEEE : getContext().getColor(R.color.card_control);
         }
     }
 
@@ -246,7 +246,7 @@ public class ServerPillButton extends View {
                 return light ? 0xFF982D21 : 0xFFFFACA0;
             case KIND_RESTART:
             default:
-                return light ? 0xFF2A2A2A : 0xFFE8E2D6;
+                return light ? 0xFF2A2A2A : getContext().getColor(R.color.txt_primary);
         }
     }
 

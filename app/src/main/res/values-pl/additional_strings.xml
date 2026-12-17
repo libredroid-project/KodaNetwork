@@ -1,0 +1,48 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="mao_brand_subtitle">Serwery na telefonie</string>
+    <string name="crisis_title">Nie musisz przez to przechodzić w pojedynkę</string>
+    <string name="crisis_subtitle">Są ludzie, którym na Tobie zależy &lt;3</string>
+    <string name="crisis_love_headline">Cześć, tu libredroid. To ja tworzę tę aplikację. Zależy mi na Tobie.</string>
+    <string name="crisis_love_text">To, co teraz czujesz, jest prawdziwe i trudne. Z czasem może się zmienić. Nie musisz mierzyć się z tym w pojedynkę. Serwer może poczekać. Jesteś kimś niezastąpionym. ❤</string>
+    <string name="crisis_help_title">Tutaj znajdziesz pomoc</string>
+    <string name="crisis_hotlines">W Niemczech możesz bezpłatnie zadzwonić przez całą dobę pod 0800 111 0 111 lub 0800 111 0 222.\nTelefon dla młodzieży w Niemczech — 116 111\nCzat dla osób poniżej 25 lat — krisenchat.de\nPomoc w Twoim kraju — findahelpline.com\nW bezpośrednim zagrożeniu zadzwoń pod lokalny numer alarmowy (112 w UE).</string>
+    <string name="crisis_call">Zadzwoń pod 0800 111 0 111 (bezpłatnie, całą dobę)</string>
+    <string name="crisis_call_number">08001110111</string>
+    <string name="crisis_krisenchat">Napisz do krisenchat (poniżej 25 lat)</string>
+    <string name="crisis_findhelp">Znajdź telefon zaufania w swoim kraju</string>
+    <string name="crisis_discord">Porozmawiaj ze społecznością na Discordzie</string>
+    <string name="crisis_support">Napisz do mnie bezpośrednio przez pomoc techniczną</string>
+    <string name="crisis_countdown">Dalej za %1$d s</string>
+    <string name="crisis_continue">Dalej</string>
+    <string name="crisis_rename_hint">Nazwę serwera możesz zmienić w dowolnej chwili.</string>
+    <string name="crisis_safe_text">Ten ekran nie powoduje blokady ani usunięcia serwera. Nie musisz niczego wyjaśniać. &lt;3</string>
+    <string name="personal_chat_title">libredroid &lt;3</string>
+    <string name="personal_chat_subtitle">Słucham i odpowiadam z sercem</string>
+    <string name="personal_chat_empty">Cześć &lt;3\n\nNapisz, co Ci leży na sercu. Nie ma tu dobrych ani złych odpowiedzi.</string>
+    <string name="personal_chat_hint">Zacznij pisać…</string>
+    <string name="personal_chat_send_failed">Nie udało się wysłać wiadomości. Za chwilę spróbuję ponownie.</string>
+    <string name="personal_chat_opening">Otwieranie…</string>
+    <string name="personal_chat_open_failed">Nie udało się otworzyć rozmowy. Spróbuj ponownie.</string>
+    <string name="personal_chat_ticket_title">Wiadomość osobista</string>
+    <string name="personal_chat_locked">Zaszyfrowana wiadomość (klucz nie pasuje)</string>
+    <string name="welcome_legal_summary">Serwer działa na tym telefonie. KodaHosting przetwarza dane urządzenia i połączenia, aby świadczyć usługę i zapobiegać nadużyciom. Jeśli masz konto, przechowujemy też e-mail i profil. Możesz poprosić o eksport lub usunięcie danych. Niektóre zapisy, zgłoszenia i załączniki mogą pozostać.&lt;br&gt;&lt;br&gt;&lt;a href=\"tos.txt\"&gt;Regulamin&lt;/a&gt; · &lt;a href=\"privacy.txt\"&gt;Polityka prywatności&lt;/a&gt;</string>
+    <string name="ext_themes_title">Motywy</string>
+    <string name="ext_themes_row">Motywy</string>
+    <string name="ext_theme_standard">Domyślny (kolory aplikacji)</string>
+    <string name="ext_themes_hint">Motywy z zainstalowanych rozszerzeń.</string>
+    <string name="ext_themes_empty">Żadne włączone rozszerzenie nie udostępnia jeszcze motywu.</string>
+    <string name="license_overview">Ta aplikacja jest wolnym oprogramowaniem na licencji GNU General Public License w wersji 3 (GPLv3). Możesz jej używać, modyfikować ją i rozpowszechniać. Rozpowszechniając zmodyfikowaną wersję, przestrzegaj warunków GPLv3. Pełny tekst znajdziesz w aplikacji i w repozytorium kodu.</string>
+    <string name="license_gpl">GNU General Public License w wersji 3\n\nGPLv3 zezwala na użytek prywatny i komercyjny, modyfikowanie i rozpowszechnianie. Jeśli rozpowszechniasz zmienioną wersję, musisz udostępnić ją na licencji GPLv3 i zapewnić dostęp do odpowiedniego kodu źródłowego zgodnie z jej warunkami.\n\nhttps://www.gnu.org/licenses/gpl-3.0.html</string>
+    <string name="license_source">Kod źródłowy\n\nhttps://github.com/libredroid-project/KodaNetwork\n\nPełna treść GPLv3 znajduje się w pliku LICENSE w repozytorium i w aplikacji.</string>
+    <string name="license_donate">Wsparcie projektu\n\nAplikacja jest bezpłatna. Dobrowolne wpłaty nie odblokowują dodatkowych funkcji ani nie dają pierwszeństwa. Dziękujemy za wsparcie.\n\nhttps://ko-fi.com/kodahosting</string>
+    <string name="license_libs">Biblioteki\n\nUżyte biblioteki zachowują własne licencje, w tym Apache 2.0 i MIT. Listę znajdziesz w sekcji z informacjami prawnymi i licencjami.</string>
+    <string name="license_disclaimer">Wyłączenie odpowiedzialności\n\nW zakresie dopuszczonym prawem aplikacja jest dostarczana bez gwarancji. Twórca odpowiada za szkody wynikające z użytkowania w zakresie wymaganym przez prawo. Nie gwarantuje bezbłędnego działania ani przydatności do określonego celu.</string>
+    <string name="license_contact">Kontakt\n\nW sprawach licencji, darowizn i błędów napisz na support@kodaserv.eu lub skontaktuj się przez GitHub z libredroid-project.</string>
+    <plurals name="overload_since">
+        <item quantity="one">Przeciążenie trwa %d minutę</item>
+        <item quantity="few">Przeciążenie trwa %d minuty</item>
+        <item quantity="many">Przeciążenie trwa %d minut</item>
+        <item quantity="other">Przeciążenie trwa %d minuty</item>
+    </plurals>
+</resources>

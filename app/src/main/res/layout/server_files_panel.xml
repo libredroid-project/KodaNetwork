@@ -1,0 +1,54 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/panel_files" android:layout_width="match_parent" android:layout_height="0dp"
+    android:layout_weight="1" android:orientation="vertical" android:visibility="gone" android:paddingHorizontal="12dp">
+    <LinearLayout android:id="@+id/files_path_container" android:layout_width="match_parent" android:layout_height="56dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageButton android:id="@+id/files_up" style="@style/EditorTool"
+            android:src="@drawable/ic_back_custom" android:contentDescription="@string/sd_files_parent"/>
+        <TextView android:id="@+id/tv_files_root" style="@style/EditorLabel" android:layout_weight="1"
+            android:layout_width="0dp" android:paddingStart="6dp" android:paddingEnd="4dp" android:ellipsize="start"
+            android:textSize="15sp" android:textColor="@color/txt_primary"/>
+        <ImageButton android:id="@+id/files_find" style="@style/EditorTool"
+            android:src="@drawable/ic_editor_search" android:contentDescription="@string/ft_search"/>
+        <ImageButton android:id="@+id/files_select" style="@style/EditorTool"
+            android:src="@drawable/ic_files_select" android:contentDescription="@string/ft_select"/>
+        <ImageButton android:id="@+id/btn_files_trash" style="@style/EditorTool"
+            android:src="@drawable/ic_tool_trash" android:contentDescription="@string/trash_title"/>
+        <ImageButton android:id="@+id/btn_import_file" style="@style/EditorTool"
+            android:src="@drawable/ic_files_plus" android:contentDescription="@string/ft_add"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/files_selection" android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+        <ImageButton android:id="@+id/files_done" style="@style/EditorTool"
+            android:src="@drawable/ic_close_custom" android:contentDescription="@string/addon_source_done"/>
+        <TextView android:id="@+id/files_count" style="@style/EditorLabel" android:textSize="15sp"
+            android:layout_width="0dp" android:layout_weight="1" android:ellipsize="end" android:textColor="@color/txt_primary"/>
+        <TextView android:id="@+id/files_all" style="@style/EditorAction" android:text="@string/fe_all"/>
+        <ImageButton android:id="@+id/files_actions" style="@style/EditorTool"
+            android:src="@drawable/ic_website_more" android:contentDescription="@string/website_more"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/files_filter" android:layout_width="match_parent" android:layout_height="52dp"
+        android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+        <EditText android:id="@+id/files_query" style="@style/EditorInput" android:hint="@string/ft_search" android:imeOptions="actionDone"/>
+        <ImageButton android:id="@+id/files_close" style="@style/EditorTool"
+            android:src="@drawable/ic_close_custom" android:contentDescription="@string/fe_close"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/files_clip" android:layout_width="match_parent" android:layout_height="48dp"
+        android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+        <TextView android:id="@+id/files_paste" style="@style/EditorAction" android:textSize="14sp"
+            android:layout_width="0dp" android:layout_weight="1" android:gravity="start|center_vertical"/>
+        <ImageButton android:id="@+id/files_cancel" style="@style/EditorTool" android:src="@drawable/ic_close_custom"
+            android:contentDescription="@string/sd_action_cancel"/>
+    </LinearLayout>
+    <View android:id="@+id/files_divider" android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/card_divider"/>
+    <ProgressBar android:id="@+id/files_progress" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="4dp" android:indeterminate="true" android:visibility="gone"/>
+    <LinearLayout android:id="@+id/layout_files" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical"/>
+    <TextView android:id="@+id/files_empty" style="@style/EditorLabel" android:layout_width="match_parent"
+        android:textSize="14sp" android:gravity="center" android:paddingVertical="40dp" android:maxLines="4" android:visibility="gone"/>
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/files_list" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:scrollbars="vertical" android:paddingBottom="16dp"
+        android:clipToPadding="false"/>
+</LinearLayout>

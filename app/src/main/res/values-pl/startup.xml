@@ -29,4 +29,9 @@
     <string name="preview_security">Ostrzeżenie dotyczące bezpieczeństwa</string>
     <string name="preview_overload">Przeciążenie infrastruktury</string>
     <string name="preview_version">Zmiana wersji serwera</string>
+    <string name="update_ready">Aktualizacja gotowa</string>
+    <string name="update_restart_info">Instalacja uruchomi KodaHosting ponownie. Najpierw zatrzymaj serwery.</string>
+    <string name="update_install">Zainstaluj i uruchom ponownie</string>
+    <string name="update_stop_servers">Zatrzymaj wszystkie serwery i zaczekaj na zakończenie konfiguracji.</string>
+    <string name="update_store_missing">Nie udało się otworzyć Google Play.</string>
 </resources>

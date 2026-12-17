@@ -35,7 +35,7 @@ public final class KodaUndo {
     public static void show(View anyViewInHierarchy, CharSequence message, Runnable undo) {
         if (anyViewInHierarchy == null) return;
         Snackbar bar = Snackbar.make(anyViewInHierarchy, message, 6000);
-        bar.setBackgroundTint(0xFF241C18);
+        bar.setBackgroundTint(anyViewInHierarchy.getContext().getColor(R.color.card_surface));
         bar.setTextColor(0xFFF0F0F0);
         bar.setActionTextColor(0xFFFF6B00);
         bar.setAction(anyViewInHierarchy.getContext().getString(R.string.undo_action), v -> {

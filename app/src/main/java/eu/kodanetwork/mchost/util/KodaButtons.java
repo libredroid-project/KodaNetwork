@@ -18,6 +18,8 @@
  */
 package eu.kodanetwork.mchost.util;
 
+import eu.kodanetwork.mchost.R;
+
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 
@@ -50,6 +52,6 @@ public class KodaButtons {
 
     /** dark card button, white text. */
     public static com.google.android.material.button.MaterialButton dark(Context c, String text) {
-        return make(c, text, 0xFF241C18, 0xFFF0F0F0);
+        return make(c, text, c.getColor(R.color.card_control), 0xFFF0F0F0);
     }
 }

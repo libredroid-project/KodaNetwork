@@ -73,7 +73,7 @@ public final class DevicesSheet {
 
     public static void show(Activity activity, Runnable onClose) {
         if (!OnlineFeatures.available(activity)) return;
-        BottomSheetDialog sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
+        BottomSheetDialog sheet = SheetFix.create(activity);
         View content = activity.getLayoutInflater().inflate(R.layout.sheet_devices, null);
         sheet.setContentView(content);
         KodaSheet.styleWindow(sheet.getWindow());
@@ -82,12 +82,6 @@ public final class DevicesSheet {
         OnlineFeatures.dismissOffline(sheet);
         sheet.show();
         eu.kodanetwork.mchost.util.MonoSkinHelper.applyToSheet(activity, sheet);
-        if (sheet.getWindow() != null) {
-            sheet.getWindow().setNavigationBarColor(0xFF241C18);
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                sheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
 
         View bottom = (View) content.getParent();
         // the dialog wraps its sheet around the content by default, which left a
@@ -191,9 +185,9 @@ public final class DevicesSheet {
                 dp(activity, 16), dp(activity, 16));
 
         GradientDrawable background = new GradientDrawable();
-        background.setColor(0xFF241C18);
+        background.setColor(activity.getColor(R.color.card_surface));
         background.setCornerRadius(dp(activity, 12));
-        background.setStroke(Math.max(1, dp(activity, 1)), 0xFF2A2226);
+        background.setStroke(Math.max(1, dp(activity, 1)), activity.getColor(R.color.card_divider));
         card.setBackground(background);
 
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
@@ -404,7 +398,7 @@ public final class DevicesSheet {
         TextView badge = label(text, color, 10, true);
         badge.setPadding(dp(activity, 8), dp(activity, 3), dp(activity, 8), dp(activity, 3));
         GradientDrawable background = new GradientDrawable();
-        background.setColor(0xFF2A2226);
+        background.setColor(activity.getColor(R.color.card_divider));
         background.setCornerRadius(dp(activity, 20));
         badge.setBackground(background);
         return badge;

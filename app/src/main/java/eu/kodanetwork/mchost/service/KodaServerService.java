@@ -916,16 +916,8 @@ public class KodaServerService extends Service {
                 File pDir = new File(dir, "plugins");
                 pDir.mkdirs();
 
-                if (srv.isBedrockSupport()) {
-                    File geyserTarget = new File(pDir, "Geyser.jar");
-                    if (!downloadFromGeyserCdn(id, "geyser", geyserTarget, srv)) {
-                        downloadFromModrinth(id, "geyser", srv, geyserTarget);
-                    }
-                    File floodgateTarget = new File(pDir, "Floodgate.jar");
-                    if (!downloadFromGeyserCdn(id, "floodgate", floodgateTarget, srv)) {
-                        downloadFromModrinth(id, "floodgate", srv, floodgateTarget);
-                    }
-                } else {
+                // The normal start path installs the verified plugin pair before launching Java.
+                if (!srv.isBedrockSupport()) {
                     new File(pDir, "Geyser.jar").delete();
                     new File(pDir, "Geyser-Spigot.jar").delete();
                     new File(pDir, "Floodgate.jar").delete();
@@ -1063,10 +1055,10 @@ public class KodaServerService extends Service {
     }
 
     private void setExecutableRecursive(File dir) {
-        if (dir == null || !dir.exists()) return;
-        dir.setExecutable(true, false);
-        dir.setReadable(true, false);
-        dir.setWritable(true, false);
+        if (dir == null || !dir.exists() || java.nio.file.Files.isSymbolicLink(dir.toPath())) return;
+        dir.setExecutable(true, true);
+        dir.setReadable(true, true);
+        dir.setWritable(true, true);
         if (dir.isDirectory()) {
             File[] children = dir.listFiles();
             if (children != null) {
@@ -1290,7 +1282,7 @@ public class KodaServerService extends Service {
      * software and launcher are kept if they already fit.
      */
     private void repairMisdetectedType(ServerInstance srv, File dir) {
-        if (srv.getType() != ServerInstance.Type.VANILLA) return;
+        if (srv.getType() != ServerInstance.Type.VANILLA || srv.isImportTypeConfirmed()) return;
         try {
             eu.kodanetwork.mchost.util.ServerImportInspector.Inspection ins =
                     eu.kodanetwork.mchost.util.ServerImportInspector.inspect(dir);
@@ -4657,44 +4649,21 @@ public class KodaServerService extends Service {
             }
         }
 
-        boolean isModded = srv.getType() == ServerInstance.Type.FABRIC || srv.getType() == ServerInstance.Type.FORGE || srv.getType() == ServerInstance.Type.NEOFORGE;
-
-        if (!isModded) {
-            if (srv.isBedrockSupport()) {
-                File geyserJar = new File(pDir, "Geyser.jar");
-                File floodgateJar = new File(pDir, "Floodgate.jar");
-                // existing installs may still carry a pre-NetherNet Geyser jar. the marker
-                // records the build our Android native was generated against, so those
-                // servers get a fresh download instead of failing silently.
-                File marker = new File(srv.getServerDir(), "plugins/KodaDash/geyser-native.txt");
-                String pinned = "2.12.1/1317";
-                boolean currentNative = false;
-                if (marker.isFile()) {
-                    try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(marker))) {
-                        String line = reader.readLine();
-                        currentNative = line != null && pinned.equals(line.trim());
-                    } catch (Exception ignored) {}
-                }
-                if (!geyserJar.exists() || !floodgateJar.exists() || !currentNative) {
+        if (srv.isBedrockSupport() && srv.supportsGeyser()) {
+            try {
+                boolean installed = BedrockBridge.install(pDir, (path, target) -> {
                     log(srv.getId(), getString(R.string.con_bedrock_download));
-                    if (!downloadFromGeyserCdn(srv.getId(), "geyser", geyserJar, srv)) {
-                        downloadFromModrinth(srv.getId(), "geyser", srv, geyserJar);
-                    }
-                    stripNativeLibsFromJar(geyserJar);
-                    if (!downloadFromGeyserCdn(srv.getId(), "floodgate", floodgateJar, srv)) {
-                        downloadFromModrinth(srv.getId(), "floodgate", srv, floodgateJar);
-                    }
-                    stripNativeLibsFromJar(floodgateJar);
-                    if (geyserJar.isFile() && floodgateJar.isFile()) {
-                        try {
-                            marker.getParentFile().mkdirs();
-                            write(marker, pinned + "\n");
-                        } catch (Exception ignored) {}
-                    }
+                    BedrockBridge.download(path, target);
+                });
+                if (installed) {
+                    srv.pluginSources.put("Geyser.jar", "download.geysermc.org");
+                    srv.pluginSources.put("Floodgate.jar", "download.geysermc.org");
                     log(srv.getId(), getString(R.string.con_bedrock_download_done));
                 }
+            } catch (Exception failure) {
+                Log.w(TAG, "Bedrock plugin verification or installation failed", failure);
+                log(srv.getId(), getString(R.string.bedrock_download_failed));
             }
-
         }
 
         // voice chat is a plugin on Paper and a mod on Fabric/Forge, so it is installed
@@ -4753,32 +4722,31 @@ public class KodaServerService extends Service {
         return key;
     }
 
-    /**
-     * Geyser's NetherNet transport needs a native libdatachannel build for the phone.
-     * The jar only carries desktop natives, so we ship our own arm64 build in the assets
-     * and extract it once per app version. The path is handed to the JVM through
-     * libdatachannel.native.datachannel-java.path, which the library loads before it
-     * tries System.loadLibrary.
-     */
-    private File ensureNetherNetNative() {
+    /** Never load the new JNI library into a cached pre-update Geyser plugin. */
+    private synchronized File ensureNetherNetNative(ServerInstance server) {
         try {
+            File jar = new File(server.getServerDir(), "plugins/Geyser.jar");
+            String expected = BedrockBridge.nativeFor(jar);
             File dir = new File(getFilesDir(), "nethernet");
-            File out = new File(dir, "libdatachannel-java.so");
-            int version = eu.kodanetwork.mchost.BuildConfig.VERSION_CODE;
-            boolean stale = getSharedPreferences("koda_prefs", MODE_PRIVATE)
-                    .getInt("nethernet_native_version", 0) != version;
-            if (!out.isFile() || out.length() < 1024 * 1024 || stale) {
-                dir.mkdirs();
-                try (java.io.InputStream in = getAssets().open("nethernet/arm64-v8a/libdatachannel-java.so");
-                     java.io.FileOutputStream os = new java.io.FileOutputStream(out)) {
-                    byte[] buf = new byte[16384];
-                    int n;
-                    while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+            if (BedrockBridge.OLD_NATIVE_SHA.equals(expected)) {
+                File cached = new File(dir, "libdatachannel-java.so");
+                return BedrockBridge.matches(cached, expected) ? cached : null;
+            }
+            if (!BedrockBridge.NATIVE_SHA.equals(expected)) return null;
+            java.nio.file.Files.createDirectories(dir.toPath());
+            File out = new File(dir, "libdatachannel-" + expected.substring(0, 16) + ".so");
+            if (!BedrockBridge.matches(out, expected)) {
+                File temp = File.createTempFile("nethernet-", ".part", dir);
+                try {
+                    try (java.io.InputStream in = getAssets().open("nethernet/arm64-v8a/libdatachannel-java.so")) {
+                        java.nio.file.Files.copy(in, temp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    if (!BedrockBridge.matches(temp, expected)) throw new IOException("NetherNet checksum mismatch");
+                    temp.setExecutable(true, true);
+                    BedrockBridge.replace(temp.toPath(), out.toPath());
+                } finally {
+                    temp.delete();
                 }
-                out.setReadable(true, false);
-                out.setExecutable(true, false);
-                getSharedPreferences("koda_prefs", MODE_PRIVATE).edit()
-                        .putInt("nethernet_native_version", version).apply();
             }
             return out;
         } catch (Exception e) {
@@ -4787,14 +4755,9 @@ public class KodaServerService extends Service {
         }
     }
 
-    /**
-     * the JVM flags that make Geyser use our Android libdatachannel build. libc=glibc is
-     * only the selector name for the linux-aarch64 slot; the actual file is the Android
-     * build above. geyserTransport pins the transport even on older config files.
-     */
     private String netherNetJvmArgs(ServerInstance srv, String id) {
-        if (!srv.isBedrockSupport()) return "";
-        File nativeLib = ensureNetherNetNative();
+        if (!srv.isBedrockSupport() || !srv.supportsGeyser()) return "";
+        File nativeLib = ensureNetherNetNative(srv);
         if (nativeLib == null) {
             log(id, getString(R.string.con_nethernet_native_missing));
             return "";
@@ -4969,107 +4932,6 @@ public class KodaServerService extends Service {
      * Paper vs Fabric) and renames it to the name the rest of the code expects
      * (writeDynamicPluginConfigs and friends). true on success.
      */
-    /**
-     * geyser and floodgate come from the geysermc cdn: modrinth only carries their mod builds,
-     * the spigot jars a paper server needs live on download.geysermc.org. the newest version
-     * plus the spigot artifact works across server versions.
-     */
-    private boolean downloadFromGeyserCdn(String id, String project, File target, ServerInstance srv) {
-        try {
-            java.net.HttpURLConnection list = (java.net.HttpURLConnection)
-                    new java.net.URL("https://download.geysermc.org/v2/projects/" + project).openConnection();
-            list.setRequestProperty("User-Agent", "KodaNetwork/3.0");
-            if (list.getResponseCode() != 200) return false;
-            String body = new java.util.Scanner(list.getInputStream()).useDelimiter("\\A").next();
-            org.json.JSONArray versions = new org.json.JSONObject(body).optJSONArray("versions");
-            if (versions == null || versions.length() == 0) return false;
-            String newest = versions.getString(versions.length() - 1);
-            // our shipped NetherNet native matches the 2.12.1 JNI interface. a newer Geyser
-            // can change those methods, so stay on the pinned version until the native is rebuilt.
-            if ("geyser".equals(project)) {
-                for (int i = versions.length() - 1; i >= 0; i--) {
-                    if ("2.12.1".equals(versions.getString(i))) {
-                        newest = "2.12.1";
-                        break;
-                    }
-                }
-            }
-
-            // the newest build number, its metadata carries the sha256 of the artifact
-            String base = "https://download.geysermc.org/v2/projects/" + project + "/versions/" + newest;
-            org.json.JSONArray builds = new org.json.JSONObject(fetchText(base + "/builds")).optJSONArray("builds");
-            if (builds == null || builds.length() == 0) return false;
-            int buildNumber = builds.getJSONObject(builds.length() - 1).getInt("build");
-            // build 1317 is the one our Android libdatachannel interface was generated
-            // against; a later build may rename or add JNI methods and break NetherNet.
-            if ("geyser".equals(project)) {
-                boolean pinnedFound = false;
-                for (int i = builds.length() - 1; i >= 0; i--) {
-                    if (builds.getJSONObject(i).optInt("build", 0) == 1317) {
-                        buildNumber = 1317;
-                        pinnedFound = true;
-                        break;
-                    }
-                }
-                if (!pinnedFound) {
-                    log(id, "Geyser 2.12.1 build 1317 is not available, keeping the installed jar");
-                    return false;
-                }
-            }
-            String sha256 = "";
-            try {
-                org.json.JSONObject meta = new org.json.JSONObject(fetchText(base + "/builds/" + buildNumber));
-                org.json.JSONObject spigot = meta.optJSONObject("downloads") != null
-                        ? meta.getJSONObject("downloads").optJSONObject("spigot") : null;
-                if (spigot != null) {
-                    String sha = spigot.optString("sha256", "");
-                    if (sha.matches("[0-9a-fA-F]{64}")) sha256 = sha;
-                }
-            } catch (Exception ignored) { /* download still runs, just unverified */ }
-
-            String url = base + "/builds/" + buildNumber + "/downloads/spigot";
-            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
-            c.setRequestProperty("User-Agent", "KodaNetwork/3.0");
-            if (c.getResponseCode() != 200) return false;
-            target.getParentFile().mkdirs();
-            try (java.io.InputStream in = c.getInputStream();
-                 java.io.FileOutputStream out = new java.io.FileOutputStream(target)) {
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            }
-            if (target.length() > 100000) {
-                if (!sha256.isEmpty()) {
-                    String actual = eu.kodanetwork.mchost.util.DownloadVerifier.hashHex(target, "SHA-256");
-                    if (!eu.kodanetwork.mchost.util.DownloadVerifier.matches(sha256, actual)) {
-                        //noinspection ResultOfMethodCallIgnored
-                        target.delete();
-                        log(id, getString(R.string.con_checksum_mismatch));
-                        return false;
-                    }
-                    log(id, getString(R.string.con_checksum_verified, "SHA-256"));
-                }
-                srv.pluginSources.put(target.getName(), "download.geysermc.org");
-                log(id, getString(R.string.con_downloaded_from_geyser, target.getName()));
-                return true;
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "GeyserMC download failed for " + project + ": " + e.getMessage());
-        }
-        return false;
-    }
-
-    /** small text fetch for the geyser cdn metadata. */
-    private static String fetchText(String url) throws IOException {
-        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
-        c.setRequestProperty("User-Agent", "KodaNetwork/3.0");
-        try (java.io.InputStream is = c.getInputStream()) {
-            return new java.util.Scanner(is).useDelimiter("\\A").next();
-        } finally {
-            c.disconnect();
-        }
-    }
-
     private boolean downloadFromModrinth(String id, String slug, ServerInstance srv, File target) {
         try {
             File downloaded = eu.kodanetwork.mchost.util.ModrinthHelper.autoDownloadSync(slug, srv);

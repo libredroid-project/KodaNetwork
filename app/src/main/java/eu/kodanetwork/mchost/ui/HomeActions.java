@@ -28,6 +28,8 @@ final class HomeActions {
     }
 
     static void bindWebsite(Activity host, Runnable closePanel) {
+        bindPanelAction(host, R.id.btn_import, closePanel,
+                () -> host.startActivity(new Intent(host, ImportServerActivity.class)));
         bindPanelAction(host, R.id.test_menu, closePanel, () -> TestServers.show(host));
         bindPanelAction(host, R.id.btn_support_main, closePanel, () -> SupportSheets.show(host));
         bindPanelAction(host, R.id.btn_donate_main, closePanel, () -> donate(host));
@@ -52,6 +54,8 @@ final class HomeActions {
 
     static void show(Activity host) {
         KodaSheet menu = KodaSheet.menu(host, host.getString(R.string.website_more), null).compactRows();
+        online(menu, R.id.btn_import, R.drawable.sleek_ic_folder, R.string.iw_title,
+                () -> host.startActivity(new Intent(host, ImportServerActivity.class)));
         menu.row(R.drawable.ic_tool_test,host.getString(R.string.test_servers),null,false,v -> {
             menu.sheet.dismiss();
             TestServers.show(host);
@@ -86,7 +90,7 @@ final class HomeActions {
         android.widget.ImageView coffee = new android.widget.ImageView(host);
         coffee.setId(R.id.tool_row_icon);
         coffee.setImageResource(R.drawable.ic_lucide_coffee);
-        coffee.setColorFilter(ThemeHelper.isLightMode(host) ? 0xFFAB4700 : 0xFFFFA35C);
+        coffee.setColorFilter(host.getColor(ThemeHelper.isLightMode(host) ? R.color.card_icon_light : R.color.card_icon));
         coffee.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         sheet.accessory(coffee);
         sheet.primary(host.getString(R.string.home_open_kofi), v -> {

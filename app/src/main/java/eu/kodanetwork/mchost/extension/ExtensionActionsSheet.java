@@ -46,7 +46,7 @@ public final class ExtensionActionsSheet {
         if (activity == null || ext == null) return;
         final float d = activity.getResources().getDisplayMetrics().density;
 
-        final BottomSheetDialog sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
+        final BottomSheetDialog sheet = eu.kodanetwork.mchost.util.SheetFix.create(activity);
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * d);
@@ -61,7 +61,7 @@ public final class ExtensionActionsSheet {
         root.addView(title);
         TextView version = new TextView(activity);
         version.setText("v" + ext.version);
-        version.setTextColor(0xFFFF6B00);
+        version.setTextColor(version.getContext().getColor(R.color.card_icon));
         version.setTextSize(12);
         root.addView(version);
 
@@ -125,7 +125,7 @@ public final class ExtensionActionsSheet {
     private static TextView sectionLabel(Activity a, String text, float d) {
         TextView tv = new TextView(a);
         tv.setText(text);
-        tv.setTextColor(0xFFFF6B00);
+        tv.setTextColor(a.getColor(R.color.card_label));
         tv.setTextSize(11);
         tv.setLetterSpacing(0.1f);
         tv.setPadding(0, (int) (18 * d), 0, (int) (6 * d));

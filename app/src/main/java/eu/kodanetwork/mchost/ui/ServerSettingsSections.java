@@ -73,7 +73,7 @@ final class ServerSettingsSections {
         button.setMinHeight(px*4);
         button.setGravity(Gravity.CENTER_VERTICAL);
         button.setPadding(px,px,px,px);
-        button.setTextColor(ThemeHelper.isLightMode(host)?0xFF984000:0xFFFFA35C);
+        button.setTextColor(host.getColor(ThemeHelper.isLightMode(host) ? R.color.card_icon_light : R.color.card_label));
         button.setTextSize(15);
         button.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(host,R.font.font_koda));
         button.setCompoundDrawablePadding(px);

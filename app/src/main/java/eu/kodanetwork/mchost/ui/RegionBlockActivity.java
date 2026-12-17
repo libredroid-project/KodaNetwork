@@ -40,6 +40,11 @@ public class RegionBlockActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                if (simulation) finish();
+            }
+        });
         if (!eu.kodanetwork.mchost.util.RegionGuard.isBlocked(this)) {
             finish();
             return;
@@ -74,9 +79,5 @@ public class RegionBlockActivity extends AppCompatActivity {
         if (hwid != null) hwid.setVisibility(View.GONE);
     }
 
-    @Override
-    public void onBackPressed() {
-        // the real notice stays until the app is closed, the dev simulation can be left
-        if (simulation) finish();
-    }
+
 }

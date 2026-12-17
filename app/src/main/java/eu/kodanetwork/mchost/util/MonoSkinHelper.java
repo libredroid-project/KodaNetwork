@@ -18,6 +18,7 @@
  */
 package eu.kodanetwork.mchost.util;
 
+import eu.kodanetwork.mchost.ui.widget.SegmentedSlider;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -178,7 +179,7 @@ public class MonoSkinHelper {
     /** paint a bottom sheet after show(), including its window bars. */
     public static void applyToSheet(Context ctx, android.app.Dialog sheet) {
         if (sheet == null || ctx == null || !isMonoEnabled(ctx)) return;
-        View root = sheet.findViewById(android.R.id.content);
+        View root = SheetFix.content(sheet);
         if (root != null) {
             applyToView(ctx, root, true);
             ButtonMetrics.trim(root, ctx.getResources().getDisplayMetrics().density);
@@ -194,6 +195,7 @@ public class MonoSkinHelper {
                 controller.setAppearanceLightNavigationBars(!p.dark);
             }
         }
+        SheetFix.syncSurface(sheet);
     }
 
     private static void paint(Context ctx, Palette p, Typeface sans, View root, boolean surface) {
@@ -213,6 +215,7 @@ public class MonoSkinHelper {
             int depth = depthBox == null ? 0 : depthBox;
             boolean monoZone = zoneBox != null && zoneBox;
             visited++;
+            if (v instanceof SegmentedSlider || v instanceof eu.kodanetwork.mchost.ui.widget.KodaSeekBar) continue;
 
             String id = idName(v);
             boolean chrome = isChrome(id);
@@ -242,7 +245,8 @@ public class MonoSkinHelper {
                 card.setRadius(dp(ctx, 14));
                 card.setCardElevation(0f);
                 card.setMaxCardElevation(0f);
-            } else if (isCard(id)) {
+            } else if (isCard(id) || (v instanceof TextView
+                    && backgroundColour(v) == ctx.getColor(R.color.card_surface))) {
                 v.setBackgroundTintList(null);
                 paintCardBackground(ctx, v, p);
             } else if (depth == 0) {
@@ -251,12 +255,6 @@ public class MonoSkinHelper {
                 // the badge is just a dot and a label, no second pill around it
                 v.setBackground(null);
                 v.setBackgroundTintList(null);
-            } else if (isPillTrack(ctx, v, id)) {
-                v.setBackgroundTintList(null);
-                tintShape(ctx, v, p.track, 999f, 0, 0);
-            } else if (id.startsWith("pill_")) {
-                v.setBackgroundTintList(null);
-                tintShape(ctx, v, p.pill, 999f, 0, 0);
             } else if (isChip(id)) {
                 v.setBackgroundTintList(null);
                 int current = backgroundColour(v);
@@ -273,7 +271,7 @@ public class MonoSkinHelper {
                 // every rounded panel inside a sheet (stats grid, inventory slots, rows)
                 v.setBackgroundTintList(null);
                 tintWrapped(v.getBackground(), p.fill, 0, 0, 0);
-            } else if (v instanceof ViewGroup && isWarmPanel(backgroundColour(v))) {
+            } else if (v instanceof ViewGroup && isClassicPanel(ctx, backgroundColour(v))) {
                 // the classic theme's brown boxes (console input, inner rows) turn neutral
                 v.setBackgroundTintList(null);
                 tintShape(ctx, v, p.fill, 0f, 0, 0);
@@ -289,13 +287,15 @@ public class MonoSkinHelper {
                 EditText et = (EditText) v;
                 et.setTextColor(p.text);
                 et.setHintTextColor(p.textFaint);
-                tintShape(ctx, et, p.surface, 10f, dp(ctx, 1), p.line);
+                tintShape(ctx, et, p.surface, 10f, 0, 0);
             }
 
             if (v instanceof TextView) {
                 int bgColour = backgroundColour(v);
                 boolean inverseChip = bgColour == p.accent || looksLikeBrand(bgColour);
                 paintText(p, sans, (TextView) v, monoZone, id);
+                if (!p.dark && ((TextView) v).getCompoundDrawableTintList() != null)
+                    ThemeHelper.applyLightText((TextView) v);
                 // small orange badges (BETA, counts) become an inverse mono chip
                 if (inverseChip) {
                     tintShape(ctx, v, p.accent, 999f, 0, 0);
@@ -725,7 +725,7 @@ public class MonoSkinHelper {
             return;
         }
         if (bg instanceof GradientDrawable) {
-            GradientDrawable g = (GradientDrawable) bg;
+            GradientDrawable g = (GradientDrawable) bg.mutate();
             g.setColor(p.card);
             g.setCornerRadius(dp(ctx, 14));
             g.setStroke(0, 0);
@@ -779,6 +779,10 @@ public class MonoSkinHelper {
         if (bg == null) return;
         if (bg instanceof StateListDrawable) {
             StateListDrawable states = (StateListDrawable) bg;
+            if (android.os.Build.VERSION.SDK_INT < 29) {
+                tintWrapped(states.getCurrent(), colour, radiusPx, strokeWidthPx, strokeColour);
+                return;
+            }
             for (int i = 0; i < states.getStateCount(); i++) {
                 tintWrapped(states.getStateDrawable(i), colour, radiusPx, strokeWidthPx, strokeColour);
             }
@@ -790,7 +794,7 @@ public class MonoSkinHelper {
         } else if (bg instanceof InsetDrawable) {
             tintWrapped(((InsetDrawable) bg).getDrawable(), colour, radiusPx, strokeWidthPx, strokeColour);
         } else if (bg instanceof GradientDrawable) {
-            GradientDrawable g = (GradientDrawable) bg;
+            GradientDrawable g = (GradientDrawable) bg.mutate();
             g.setColor(colour);
             if (radiusPx > 0) g.setCornerRadius(radiusPx);
             if (strokeWidthPx > 0) g.setStroke(strokeWidthPx, strokeColour);
@@ -840,16 +844,6 @@ public class MonoSkinHelper {
         return id.contains("chip");
     }
 
-    private static boolean isPillTrack(Context ctx, View v, String id) {
-        if (v instanceof MaterialCardView) return false;
-        // only the real segmented controls, not every container that happens to be short
-        boolean segmented = id.equals("container_theme") || id.equals("container_style")
-                || id.equals("container_timeout") || id.equals("container_m3_color_mode");
-        if (!segmented) return false;
-        int h = v.getLayoutParams() == null ? 0 : v.getLayoutParams().height;
-        return h > 0 && h <= dp(ctx, 56);
-    }
-
     private static int backgroundColour(View v) {
         Drawable bg = v.getBackground();
         if (bg instanceof ColorDrawable) {
@@ -871,8 +865,10 @@ public class MonoSkinHelper {
         return r > 170 && g > 50 && g < 190 && b < 110;
     }
 
-    /** the warm brown surfaces of the classic theme (console input, inner cards). */
-    private static boolean isWarmPanel(int colour) {
+    /** Include classic inner cards and fields, including older layouts from extensions. */
+    private static boolean isClassicPanel(Context ctx, int colour) {
+        if (colour == ctx.getColor(R.color.card_surface) || colour == ctx.getColor(R.color.card_inset)
+                || colour == ctx.getColor(R.color.card_control)) return true;
         if (colour == 0 || looksLikeBrand(colour) || isSemantic(colour)) return false;
         int r = (colour >> 16) & 0xFF;
         int g = (colour >> 8) & 0xFF;
@@ -975,11 +971,6 @@ public class MonoSkinHelper {
                 || id.contains("header") || id.contains("nav_bar");
     }
 
-    public static int sheetNavBarColor(Context ctx, int fallback) {
-        if (!isMonoEnabled(ctx)) return fallback;
-        return palette(ctx).canvas;
-    }
-
     // ─── palette ─────────────────────────────────────────────────────
 
     private static Palette palette(Context ctx) {
@@ -995,8 +986,6 @@ public class MonoSkinHelper {
             p.textFaint = ContextCompat.getColor(ctx, R.color.mono_text_faint_dark);
             p.line = ContextCompat.getColor(ctx, R.color.mono_line_dark);
             p.fill = ContextCompat.getColor(ctx, R.color.mono_fill_dark);
-            p.track = ContextCompat.getColor(ctx, R.color.mono_track_dark);
-            p.pill = ContextCompat.getColor(ctx, R.color.mono_pill_dark);
             p.press = ContextCompat.getColor(ctx, R.color.mono_press_dark);
             p.accent = ContextCompat.getColor(ctx, R.color.mono_accent_dark);
             p.onAccent = ContextCompat.getColor(ctx, R.color.mono_on_accent_dark);
@@ -1013,8 +1002,6 @@ public class MonoSkinHelper {
             p.textFaint = ContextCompat.getColor(ctx, R.color.mono_text_faint_light);
             p.line = ContextCompat.getColor(ctx, R.color.mono_line_light);
             p.fill = ContextCompat.getColor(ctx, R.color.mono_fill_light);
-            p.track = ContextCompat.getColor(ctx, R.color.mono_track_light);
-            p.pill = ContextCompat.getColor(ctx, R.color.mono_pill_light);
             p.press = ContextCompat.getColor(ctx, R.color.mono_press_light);
             p.accent = ContextCompat.getColor(ctx, R.color.mono_accent_light);
             p.onAccent = ContextCompat.getColor(ctx, R.color.mono_on_accent_light);
@@ -1027,7 +1014,7 @@ public class MonoSkinHelper {
 
     private static class Palette {
         boolean dark;
-        int canvas, chrome, surface, card, text, textMuted, textFaint, line, fill, track, pill, press;
+        int canvas, chrome, surface, card, text, textMuted, textFaint, line, fill, press;
         int accent, onAccent, success, warning, error;
     }
 }

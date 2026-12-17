@@ -72,11 +72,8 @@
     <string name="tool_retry">Ponów</string>
     <string name="tool_consent">Wysłanie wiadomości przekazuje do OpenRouter ostatnie wiadomości, dane serwera i urządzenia oraz dołączone logi awarii. Historia jest zapisana lokalnie. Przekazanie kopii pomocy wymaga potwierdzenia.</string>
     <string name="tool_ai_local">Historia jest na urządzeniu. OpenRouter przetwarza wiadomości, aby wygenerować odpowiedź AI. Pomoc otrzyma kopię tylko po potwierdzeniu.</string>
-    <string name="tool_picker">Wybierz zdjęcia lub filmy</string>
-    <string name="tool_picker_info">Możesz wybrać pojedyncze pliki bez dostępu do całej galerii.</string>
-    <string name="tool_open_settings">Otwórz ustawienia aplikacji</string>
-    <string name="tool_voice_host">Adres czatu głosowego</string>
-    <string name="tool_voice_hint">Wpisz host wskazujący na serwer czatu głosowego. Puste pole przywraca adres domyślny. Zmiana nastąpi po restarcie i nie zmienia DNS.</string>
+    <string name="tool_voice_host">Własny host przekaźnika (opcjonalnie)</string>
+    <string name="tool_voice_hint">Włącz Simple Voice Chat i uruchom serwer ponownie. KodaHosting sam skonfiguruje port UDP. Gracze potrzebują odpowiedniego moda w grze.</string>
     <string name="tool_voice_invalid">Podaj samą nazwę hosta bez portu i adresu URL.</string>
     <string name="tool_enable_voice">Włącz czat głosowy</string>
     <string name="tool_disable_voice">Wyłącz czat głosowy</string>

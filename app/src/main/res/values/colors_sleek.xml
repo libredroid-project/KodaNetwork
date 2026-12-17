@@ -18,14 +18,14 @@
   SPDX-License-Identifier: GPL-3.0-only
 -->
 <resources>
-    <!-- sleek design system: warm premium dark -->
-    <color name="sleek_bg">#1C1917</color>
-    <color name="sleek_surface">#2E2A26</color>
-    <color name="sleek_surface_2">#3A3632</color>
-    <color name="sleek_surface_3">#45403B</color>
-    <color name="sleek_cream">#F2EFE9</color>
-    <color name="sleek_cream_2">#E8E3DA</color>
-    <color name="sleek_cream_3">#DDD6CB</color>
+    <!-- sleek design system: neutral dark surfaces -->
+    <color name="sleek_bg">#161618</color>
+    <color name="sleek_surface">#232326</color>
+    <color name="sleek_surface_2">#303035</color>
+    <color name="sleek_surface_3">#404046</color>
+    <color name="sleek_cream">#F4F4F5</color>
+    <color name="sleek_cream_2">#E6E6E9</color>
+    <color name="sleek_cream_3">#DADADF</color>
 
     <color name="sleek_accent">#F0762B</color>
     <color name="sleek_accent_dim">#C85E1E</color>
@@ -33,10 +33,10 @@
     <color name="sleek_accent_glow">#FF9A5C</color>
 
     <color name="sleek_on_dark">#FFFFFF</color>
-    <color name="sleek_on_dark_muted">#9C968F</color>
-    <color name="sleek_on_dark_faint">#5C5852</color>
-    <color name="sleek_on_cream">#2B2825</color>
-    <color name="sleek_on_cream_muted">#8A857D</color>
+    <color name="sleek_on_dark_muted">#A8A8B1</color>
+    <color name="sleek_on_dark_faint">#62626B</color>
+    <color name="sleek_on_cream">#27272A</color>
+    <color name="sleek_on_cream_muted">#707078</color>
 
     <color name="sleek_stroke">#14FFFFFF</color>
     <color name="sleek_stroke_strong">#28FFFFFF</color>

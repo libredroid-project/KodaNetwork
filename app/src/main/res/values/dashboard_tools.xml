@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="player_time">Play time</string>
     <string name="player_no_stats">No readable statistics yet. Check again after the world is saved.</string>
     <string name="player_snapshot_missing">No readable inventory yet. The server saves it with the player data.</string>

@@ -57,14 +57,14 @@
                 android:layout_height="2dp"
                 android:layout_marginTop="14dp"
                 android:layout_marginBottom="24dp"
-                android:background="#FF6B00" />
+                android:background="@color/card_divider" />
 
             <TextView
                 android:id="@+id/tv_transfer_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/transfer_status_preparing"
-                android:textColor="#C9BFB8"
+                android:textColor="@color/card_label"
                 android:textSize="13sp"
                 android:lineSpacingMultiplier="1.35"
                 android:fontFamily="@font/font_koda" />
@@ -89,7 +89,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="@string/transfer_target_label"
-                    android:textColor="#FF6B00"
+                    android:textColor="@color/card_label"
                     android:textSize="11sp"
                     android:letterSpacing="0.1"
                     android:fontFamily="@font/font_koda" />
@@ -99,7 +99,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="@string/transfer_status_pick_target"
-                    android:textColor="#C9BFB8"
+                    android:textColor="@color/card_label"
                     android:textSize="13sp"
                     android:lineSpacingMultiplier="1.35"
                     android:fontFamily="@font/font_koda" />
@@ -136,7 +136,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="@string/transfer_code_label"
-                    android:textColor="#FF6B00"
+                    android:textColor="@color/card_label"
                     android:textSize="11sp"
                     android:letterSpacing="0.1"
                     android:fontFamily="@font/font_koda" />
@@ -179,7 +179,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
                     android:text="@string/transfer_code_hint"
-                    android:textColor="#C9BFB8"
+                    android:textColor="@color/card_label"
                     android:textSize="13sp"
                     android:lineSpacingMultiplier="1.4"
                     android:fontFamily="@font/font_koda" />
@@ -208,7 +208,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:textColor="#C9BFB8"
+                    android:textColor="@color/card_label"
                     android:textSize="13sp"
                     android:lineSpacingMultiplier="1.4"
                     android:fontFamily="@font/font_koda" />

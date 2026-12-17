@@ -182,7 +182,7 @@ public class CrashFixer {
         return new FixResult(true, "Java set to Auto (Java " + autoVer + ")");
     }
 
-    /** read and write for everyone under the server directory. */
+    /** Restore access for the server process, which runs under the app UID. */
     private static FixResult fixPermissions(ServerInstance srv) {
         File dir = new File(srv.getServerDir());
         if (!dir.exists()) return new FixResult(false, "Server directory not found");
@@ -191,18 +191,19 @@ public class CrashFixer {
     }
 
     private static int fixPermsRecursive(File f, int count) {
+        if (java.nio.file.Files.isSymbolicLink(f.toPath())) return count;
         if (f.isDirectory()) {
-            f.setReadable(true, false);
-            f.setWritable(true, false);
-            f.setExecutable(true, false);
+            f.setReadable(true, true);
+            f.setWritable(true, true);
+            f.setExecutable(true, true);
             count++;
             File[] children = f.listFiles();
             if (children != null) {
                 for (File c : children) count = fixPermsRecursive(c, count);
             }
         } else {
-            f.setReadable(true, false);
-            f.setWritable(true, false);
+            f.setReadable(true, true);
+            f.setWritable(true, true);
             count++;
         }
         return count;

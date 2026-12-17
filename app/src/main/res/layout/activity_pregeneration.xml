@@ -23,11 +23,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:fitsSystemWindows="true"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="#0A0807">
+    android:orientation="vertical" android:background="@color/bg_void">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
         android:orientation="horizontal" android:gravity="center_vertical"
-        android:background="#0A0807" android:paddingStart="16dp" android:paddingEnd="16dp">
+        android:background="@color/bg_void" android:paddingStart="16dp" android:paddingEnd="16dp">
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_pregen_back" style="@style/KodaButton.Outline"
             android:layout_width="wrap_content" android:layout_height="32dp"
@@ -41,12 +41,12 @@
         <View android:layout_width="70dp" android:layout_height="1dp"/>
     </LinearLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#FF6B00"/>
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/card_divider"/>
 
     <!-- before the task runs the boot animation sits here, then the world map takes
          over and grows with chunky -->
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:background="#0A0807">
+        android:layout_weight="1" android:background="@color/bg_void">
 
         <com.airbnb.lottie.LottieAnimationView
             android:id="@+id/lottie_pregen_wait"
@@ -71,13 +71,13 @@
 
         <TextView android:id="@+id/tv_pregen_state"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textColor="#F2EFE9" android:textSize="15sp"
+            android:textColor="@color/txt_primary" android:textSize="15sp"
             android:fontFamily="@font/font_koda" android:textStyle="bold"/>
 
         <ProgressBar android:id="@+id/pb_pregen" style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent" android:layout_height="8dp"
             android:layout_marginTop="10dp" android:max="100"
-            android:progressTint="#FF6B00" android:progressBackgroundTint="#241C18"/>
+            android:progressTint="#FF6B00" android:progressBackgroundTint="@color/card_surface"/>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="8dp" android:orientation="horizontal" android:gravity="center_vertical">
@@ -87,13 +87,13 @@
                 android:fontFamily="@font/font_koda" android:textStyle="bold"/>
             <TextView android:id="@+id/tv_pregen_eta"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textColor="#B7AE9F" android:textSize="12sp"
+                android:textColor="@color/card_icon" android:textSize="12sp"
                 android:fontFamily="@font/font_koda"/>
         </LinearLayout>
 
         <TextView android:id="@+id/tv_pregen_stats"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="6dp" android:textColor="#B7AE9F"
+            android:layout_marginTop="6dp" android:textColor="@color/card_icon"
             android:textSize="11sp" android:fontFamily="@font/font_koda"/>
 
         <com.google.android.material.button.MaterialButton
@@ -103,7 +103,7 @@
 
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="10dp" android:text="@string/pregen_background_hint"
-            android:textColor="#B7AE9F" android:textSize="11sp"
+            android:textColor="@color/card_icon" android:textSize="11sp"
             android:fontFamily="@font/font_koda" android:lineSpacingMultiplier="1.15"/>
 
     </LinearLayout>
@@ -120,7 +120,7 @@
         android:paddingBottom="8dp">
 
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="LOG" android:textColor="#F2EFE9" android:textSize="11sp"
+            android:text="LOG" android:textColor="@color/txt_primary" android:textSize="11sp"
             android:fontFamily="@font/font_koda" android:letterSpacing="0.1"
             android:layout_marginBottom="6dp"/>
 

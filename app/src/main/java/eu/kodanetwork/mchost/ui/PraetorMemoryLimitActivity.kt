@@ -74,7 +74,7 @@ class PraetorMemoryLimitActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawable(ColorDrawable(0x00000000))
-        window.setNavigationBarColor(0xFF241C18.toInt())
+        window.setNavigationBarColor(getColor(R.color.card_surface))
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             window.setNavigationBarContrastEnforced(false)
         }

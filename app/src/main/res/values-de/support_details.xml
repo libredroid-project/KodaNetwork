@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="voice_host_default">Leer lassen für das Standard-Relay</string>
+    <string name="voice_udp_port">Zugewiesener UDP-Port · %1$d</string>
+    <string name="voice_port_unavailable">Aktuell ist kein Sprachchat-Port frei. Versuche es später erneut.</string>
+    <string name="ticket_include_diagnostics">Geräte- und App-Infos mitsenden\n%1$s</string>
+    <string name="ticket_without_diagnostics">Fehlerbericht gesendet. Die Geräteinfos konnten nicht angehängt werden.</string>
+</resources>

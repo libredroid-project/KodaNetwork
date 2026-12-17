@@ -53,7 +53,13 @@ public class InfraOverloadActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                // This screen has its own exit flow.
+            }
+        });
         setContentView(R.layout.activity_infra_overload);
+        eu.kodanetwork.mchost.util.ThemeHelper.applyIfLight(this);
 
         // same wordmark as the other P.R.A.E.T.O.R. screens, letter colours and font included
         TextView title = findViewById(R.id.praetorTitle);
@@ -90,10 +96,7 @@ public class InfraOverloadActivity extends AppCompatActivity {
     }
 
     /** blocked on purpose: back must not lead back into the app while the network is overloaded. */
-    @Override
-    public void onBackPressed() {
-        // intentionally empty
-    }
+
 
     /** reads one threshold from app_settings.vps_limits (cached across the screen's lifetime). */
     private static org.json.JSONObject cachedLimits = null;

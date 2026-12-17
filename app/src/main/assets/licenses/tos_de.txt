@@ -1,7 +1,7 @@
 Nutzungsbedingungen
-Letzte Aktualisierung: Dezember 2026
+Letzte Aktualisierung: 17. Dezember 2026
 
-Mit dem Herunterladen, Installieren oder Nutzen der KodaHosting-App, des Web-Dashboards und der zugehörigen Dienste stimmst du zu, diese Nutzungsbedingungen einzuhalten und dich daran gebunden zu halten. Wenn du diesen Bedingungen nicht zustimmst, musst du die App deinstallieren und unsere Dienste sofort nicht mehr nutzen.
+Diese Bedingungen gelten für die Online-Dienste von KodaHosting, insbesondere für Konten, Tunnel und das Web-Dashboard. Lies sie vor der Verbindung. Die Datenschutzerklärung erläutert die Datenverarbeitung. Erforderliche Einwilligungen holen wir gesondert ein.
 
 Zulässigkeit und Altersanforderung
 
@@ -9,7 +9,7 @@ Wenn du unter 16 bist, hole vor der Nutzung des Dienstes die Zustimmung eines El
 
 1. Leistungsbeschreibung
 
-KodaHosting stellt eine mobile Umgebung und Netzwerkinfrastruktur bereit, mit der du Minecraft-Server direkt auf deinem Android-Gerät hosten kannst. Wir stellen die Netzwerktunnel bereit, um eingehende Spielerverbindungen sicher an dein Gerät weiterzuleiten. Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden. Nutzer müssen beim Betrieb von Servern die offizielle Minecraft-EULA einhalten.
+KodaHosting betreibt Minecraft-Server und unterstützte Datenbanken auf deinem Android-Gerät. Der Tunnel leitet Verbindungen an dein Gerät weiter. Schütze deine Zugangsdaten und nutze, wenn möglich, verschlüsselte Verbindungen. KodaHosting ist ein unabhängiges Projekt. Es ist kein offizielles Minecraft-Produkt und wird weder von Mojang noch von Microsoft genehmigt oder unterstützt. Beachte beim Betrieb eines Minecraft-Servers die Minecraft-EULA.
 
 Fernzugriff und Automatisierung
 
@@ -31,71 +31,52 @@ KodaHosting kann Inhalte von Modrinth und CurseForge suchen und herunterladen. A
 
 2. Zulässige Nutzung
 
-Du erklärst dich einverstanden, KodaHosting ausschließlich für den vorgesehenen Zweck zu nutzen: das Hosting persönlicher Spiele-Server. Du bist vollständig verantwortlich für die Inhalte, Welten und Plugins, die auf deine Server geladen werden.
+Nutze die Online-Dienste für die unterstützten Server-, Datenbank- und Verwaltungsfunktionen. Achte auf die Rechte der Spieler und der Urheber.
 
-Strenge Verbote
+Folgende Nutzungen unserer Infrastruktur sind untersagt.
 
-Die folgenden Handlungen sind streng verboten und führen ohne Vorwarnung zu einem sofortigen, dauerhaften Ausschluss von den KodaHosting-Diensten:
-
-- Reverse Engineering: Du darfst proprietäre Komponenten der KodaHosting-App, unsere offiziellen Plugins oder unsere Netzwerk-Binärdateien nicht dekompilieren, zurückentwickeln, entschlüsseln oder auf andere Weise versuchen, deren Quellcode zu extrahieren. Dieses Verbot beschränkt nicht die Rechte, die dir durch die freien Open-Source-Lizenzen eingeräumt werden, die für mit der App vertriebene oder von ihr genutzte Open-Source-Komponenten gelten (einschließlich der GNU General Public License); für diese Komponenten gelten die Bedingungen der jeweiligen Lizenzen.
-
-- Unautorisierte Tunnel: Du darfst die KodaHosting-Netzwerkinfrastruktur nicht für unautorisierte Tunnel, VPNs, Proxies oder anderen Datenverkehr nutzen, der keine standardmäßigen Minecraft-Spieldaten ist.
+- Zugriff auf fremde Konten, Server oder nicht öffentliche Systeme ohne Berechtigung.
+- Betrieb eines nicht genehmigten VPN, Proxys oder zweckfremden Tunnels.
 
 - Bösartige Aktivitäten und Passwortdiebstahl: Du darfst unsere Dienste nicht nutzen, um Schadsoftware zu hosten, Phishing-Kampagnen durchzuführen oder zu versuchen, Passwörter, Session-Tokens oder personenbezogene Daten von beigetretenen Spielern oder anderen Nutzern zu stehlen.
 
 - Umgehung des Server-Limits: Du darfst keine mehreren Konten erstellen, Konten teilen oder andere Methoden verwenden, um das Maximum von sechs Servern pro Nutzer zu umgehen.
 
-3. Nutzerpflichten und Freistellung
+3. Deine Verantwortung
 
-Du allein bist verantwortlich für alle Aktivitäten, die unter deinem Konto stattfinden, und für alle Inhalte, die auf deinen Servern gehostet werden. Du verpflichtest dich, den Entwickler, dessen gesetzliche Vertreter und verbundene Parteien von allen Ansprüchen, Schäden, Verlusten, Haftung, Kosten oder Aufwendungen (einschließlich angemessener Anwaltskosten) freizustellen, zu verteidigen und schadlos zu halten, die sich ergeben aus oder im Zusammenhang stehen mit:
-
-- Deiner Nutzung oder Nichtnutzbarkeit des Dienstes;
-- Deinem Verstoß gegen diese Bedingungen oder die Richtlinie zur zulässigen Nutzung;
-- Deiner Verletzung von Rechten Dritter, einschließlich der Minecraft-EULA, Urheberrechten oder Privatsphärerechten;
-- Inhalten, Welten, Plugins oder Konfigurationen, die du auf deine Server hochlädst oder dort hostest;
-- Schäden an deinem eigenen Gerät, den Geräten anderer Nutzer oder Systemen Dritter durch deine Nutzung des Dienstes.
-
-Diese Freistellungspflicht besteht über die Beendigung deines Kontos oder dieser Bedingungen hinaus fort.
+Verwende nur Inhalte, die du hosten oder teilen darfst. Schütze deinen Kontozugang, informiere Spieler über relevante Protokolle und prüfe Plugin-Berechtigungen. Melde vermuteten Missbrauch dem Support. Sichere Welten und Konfigurationen außerhalb der App, insbesondere vor Importen, Updates oder der Deinstallation.
 
 4. Dienstzuverlässigkeit und Verfügbarkeit
 
 Da die Server auf deiner eigenen Hardware laufen, hängt die Verfügbarkeit direkt vom Energiezustand und der Netzwerkverbindung deines Geräts ab. KodaHosting garantiert keine 100%-ige Verfügbarkeit der zentralen Proxy-Routing-Infrastruktur, strebt aber maximale Zuverlässigkeit an. Der Dienst wird auf Best-Effort-Basis ohne Verfügbarkeitszusage bereitgestellt. Wir behalten uns vor, den Zugriff während Wartungsarbeiten, Infrastrukturänderungen oder bei Verdacht auf Missbrauch vorübergehend einzuschränken oder auszusetzen.
 
-5. Kontobeendigung
+5. Nutzungsende, Sperren und Einspruch
 
-Wir behalten uns vor, dein Konto und den Zugriff auf die KodaHosting-Proxy-Infrastruktur jederzeit aus beliebigem Grund zu sperren oder zu beenden, insbesondere bei Verstoß gegen die Richtlinie zur zulässigen Nutzung. Eine Sperre gilt für das Gerät und das Konto, das sie verursacht hat, und kann über den In-App-Einspruch angefochten werden. Wird ein Einspruch abgelehnt, kann erst nach 7 Tagen ein neuer geöffnet werden. Bei schwerem Missbrauch können wir die Ticketerstellung für ein Konto vollständig schließen. Dauert eine Sperre 14 Tage oder länger, werden die lokalen Server dieses Geräts in den Ruhezustand versetzt; während der Sperre kann ein Server nur heruntergeladen (exportiert) werden, und nach Aufhebung der Sperre kann er wieder gestartet werden. Serverdatensätze bleiben als Vertragsunterlagen für die in der Datenschutzerklärung genannte gesetzliche Aufbewahrungsfrist erhalten. Wir können auch Konten löschen, die über einen längeren Zeitraum inaktiv waren.
+Du kannst die Nutzung jederzeit beenden und die Kontolöschung in der App oder per E-Mail beantragen. Exportiere vorher deine Dateien. Die Datenschutzerklärung beschreibt, welche Daten verbleiben.
 
-6. Gewährleistungsausschluss
+Bei Sicherheitsrisiken, Verstößen gegen diese Bedingungen oder rechtlichen Verpflichtungen können wir den Zugang verhältnismäßig einschränken. Soweit zulässig, teilen wir den Grund mit und geben dir Gelegenheit zur Abhilfe, wenn dies erforderlich ist. Bei akuten Risiken kann sofortiges Handeln nötig sein. Das gesetzliche Recht beider Seiten zur Kündigung aus wichtigem Grund bleibt bestehen.
 
-DER DIENST WIRD AUF „WIE BESEHEN"- UND „WIE VERFÜGBAR"-BASIS BEREITGESTELLT. WIR SCHLIESSEN AUSDRÜCKLICH JEDE GEWÄHRLEISTUNG JEGLICHER ART AUS, OB AUSDRÜCKLICH ODER STILLSCHWEIGEND, EINSCHLIESSLICH, ABER NICHT BESCHRÄNKT AUF DIE STILLSCHWEIGENDE GEWÄHRLEISTUNG DER MARKTGÄNGIGKEIT, DER EIGNUNG FÜR EINEN BESTIMMTEN ZWECK UND DER NICHTVERLETZUNG VON RECHTEN DRITTER. Wir garantieren nicht, dass der Dienst unterbrechungsfrei, sicher oder fehlerfrei sein wird, noch die Sicherheit deiner Gerätedaten.
+Du kannst in der App Einspruch einlegen. Nach einer Ablehnung ist dies nach sieben Tagen erneut möglich. Bei Sperren ab 14 Tagen wechseln die Server des betroffenen Geräts in den Ruhezustand. Du kannst sie während der Sperre exportieren und danach wieder starten. Bei eingeschränktem Ticketzugang erreichst du uns weiterhin per E-Mail.
 
-Der Dienst ist ein Hobbyprojekt eines einzelnen Entwicklers. Er ist kein kommerzielles Produkt und erfüllt nicht die Standards professioneller, unternehmensfähiger Hosting-Dienste. Die Nutzung erfolgt auf eigenes Risiko.
+6. Qualität des Dienstes
 
-7. Haftungsbeschränkung
+KodaHosting ist ein kostenloses Hobbyprojekt. Gerät, Speicherplatz, Netzwerk und installierte Plugins beeinflussen den Betrieb. Sichere wichtige Daten regelmäßig. Deine gesetzlichen Rechte bei Mängeln bleiben bestehen.
 
-Soweit gesetzlich zulässig, haften der Entwickler, dessen gesetzliche Vertreter oder verbundene Parteien in keinem Fall für indirekte, zufällige, besondere, Folge- oder Strafschäden oder für Gewinn- oder Umsatzverluste, ob direkt oder indirekt entstanden, oder für Datenverluste (einschließlich Server-Welten oder -Konfigurationen), Nutzungsverluste, Goodwill oder andere immaterielle Verluste, resultierend aus:
+7. Haftung
 
-- Deiner Nutzung oder Nichtnutzbarkeit des Dienstes;
-- Jedem unbefugten Zugriff auf oder unbefugter Veränderung deiner Daten;
-- Schäden an deinem Gerät, einschließlich Überhitzung, Akkuverschleiß oder Hardwareausfall durch intensive Nutzung;
-- Handlungen oder Inhalten Dritter, einschließlich Plugins, Mods oder Software, die über den Dienst oder für dessen Nutzung heruntergeladen wurden;
-- Jeder Unterbrechung oder Einstellung von Übertragungen zum oder vom Dienst.
-
-Diese Haftungsbeschränkung gilt unabhängig von dem geltend gemachten Rechtsgrund und unabhängig davon, ob der Entwickler auf die Möglichkeit solcher Schäden hingewiesen wurde. Sie gilt im weitestgehend zulässigen Umfang, einschließlich der Grenzen der der §§ 276, 309 BGB und des deutschen Digitale-Dienste-Gesetzes (DDG).
-
-Nichts in diesen Bedingungen schließt die Haftung für Tod oder Personenschäden durch Fahrlässigkeit, Betrug, arglistige Täuschung oder jede andere Haftung aus, die nach anwendbarem Recht nicht ausgeschlossen oder beschränkt werden kann.
+Es gelten die gesetzlichen Haftungsregeln. Das gilt insbesondere für Vorsatz, grobe Fahrlässigkeit und Verletzungen von Leben, Körper oder Gesundheit.
 
 8. Keine Vertretung, Partnerschaft oder Anstellung
 
 Nichts in diesen Bedingungen ist als Begründung einer Vertretung, Partnerschaft, eines Joint Ventures oder einer anderen Form gemeinsamen Unternehmens, eines Beschäftigungs- oder Treuhandverhältnisses zwischen dir und dem Entwickler auszulegen. Du bestätigst, dass der Dienst von einer Einzelperson und nicht von einem Unternehmen oder einer Organisation bereitgestellt wird.
 
-9. Status des Entwicklers
+9. Kontakt
 
-Der Entwickler von KodaHosting ist nach deutschem Recht minderjährig. Die Rechtsgeschäfte im Zusammenhang mit dem Betrieb dieses Dienstes, einschließlich dieser Nutzungsbedingungen, werden mit der Zustimmung der gesetzlichen Vertreter des Entwicklers gemäß §§ 107, 108 BGB getätigt. Die gesetzlichen Vertreter tragen die rechtliche Verantwortung für den Dienst mit. Rechtliche Hinweise und Ansprüche sind an die Kontaktdaten im unten stehenden Impressum zu richten.
+Bei Fragen zu diesen Bedingungen oder zum Betrieb des Dienstes nutze die Kontaktdaten in Abschnitt 15.
 
 10. Salvatorische Klausel
 
-Sollte eine Bestimmung dieser Bedingungen von einem zuständigen Gericht für ungültig, rechtswidrig oder nicht durchsetzbar erklärt werden, ist diese Bestimmung in dem minimal erforderlichen Umfang zu ändern, um sie durchsetzbar zu machen, oder, falls eine Änderung nicht möglich ist, von diesen Bedingungen zu trennen. Die übrigen Bestimmungen bleiben in vollem Umfang in Kraft. Die Ungültigkeit einer Bestimmung berührt die Gültigkeit der anderen nicht.
+Ist eine Bestimmung unwirksam, richten sich die Folgen nach dem anwendbaren Recht.
 
 11. Kein Verzicht
 
@@ -113,11 +94,11 @@ Der Dienst wird aus Deutschland betrieben und ist nicht für den Betrieb in jede
 
 13. Anwendbares Recht und Gerichtsstand
 
-Diese Bedingungen unterliegen dem Recht der Bundesrepublik Deutschland unter Ausschluss der Kollisionsnormen. Gerichtsstand für alle Streitigkeiten aus oder im Zusammenhang mit diesen Bedingungen ist, soweit gesetzlich zulässig, Paderborn, Deutschland. Unbeschadet dessen kannst du Ansprüche in deinem lokalen Gerichtsstand geltend machen, wenn dies nach zwingendem Verbraucherschutzrecht erforderlich ist.
+Es gilt deutsches Recht. Zwingende Schutzvorschriften des Staates deines gewöhnlichen Aufenthalts bleiben unberührt. Die Zuständigkeit der Gerichte richtet sich nach dem Gesetz.
 
 14. Änderungen der Bedingungen
 
-Wir behalten uns vor, diese Nutzungsbedingungen jederzeit zu ändern. Die fortgesetzte Nutzung der App nach solchen Änderungen gilt als Zustimmung zu diesen. Wesentliche Änderungen werden über die App oder auf dieser Website mitgeteilt. Wir empfehlen, diese Bedingungen regelmäßig zu prüfen.
+Über wesentliche Änderungen informieren wir vorab und erklären ihre Auswirkungen. Soweit deine Zustimmung erforderlich ist, fragen wir ausdrücklich danach. Die weitere Nutzung allein gilt nicht als Zustimmung. Gesetzliche Informations- und Kündigungsrechte bleiben bestehen.
 
 15. Impressum
 
@@ -126,5 +107,3 @@ Verantwortlich für den Inhalt dieser App und Website:
 Karol Brzostowski
 Deutschland, Fixberg 17, 33106 Paderborn-Wewer
 E-Mail: support@kodaserv.eu
-
-In rechtlichen Angelegenheiten, die den Status des Entwicklers als Minderjährigen betreffen, sind die gesetzlichen Vertreter über dieselbe E-Mail-Adresse erreichbar.

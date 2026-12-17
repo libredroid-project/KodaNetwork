@@ -21,13 +21,13 @@
     android:id="@+id/settings_root"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="#1B1613">
+    android:orientation="vertical" android:background="@color/bg_void">
 
     <!-- top bar -->
     <LinearLayout android:id="@+id/settings_top_bar"
         android:layout_width="match_parent" android:layout_height="56dp"
         android:orientation="horizontal" android:gravity="center_vertical"
-        android:background="#1B1613"
+        android:background="@color/bg_void"
         android:paddingStart="16dp" android:paddingEnd="16dp">
         <TextView android:id="@+id/btn_back"
             android:layout_width="40dp" android:layout_height="40dp"
@@ -50,7 +50,7 @@
             android:textSize="11sp" android:fontFamily="@font/font_koda"/>
     </LinearLayout>
     
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#241C18"/>
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/card_divider"/>
 
     <ScrollView android:id="@+id/settings_scroll"
         android:layout_width="match_parent" android:layout_height="match_parent"
@@ -64,14 +64,14 @@
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
                 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="16dp">
                     
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/minecraft_account" android:textColor="#FF6B00"
+                        android:text="@string/minecraft_account" android:textColor="@color/card_label"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
                         android:letterSpacing="0.1" android:layout_marginBottom="6dp"/>
                         
@@ -115,14 +115,14 @@
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="16dp">
 
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/appearance" android:textColor="#FF6B00"
+                        android:text="@string/appearance" android:textColor="@color/card_label"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
                         android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
 
@@ -132,35 +132,25 @@
                         android:layout_marginBottom="8dp"/>
 
                     <!-- theme mode slider -->
-                    <FrameLayout android:id="@+id/container_theme"
-                        android:layout_width="match_parent" android:layout_height="40dp"
-                        android:layout_marginBottom="16dp"
-                        android:background="@drawable/theme_switch_bg" android:padding="4dp">
-                        
-                        <!-- the pill that slides under the picked mode -->
-                        <View android:id="@+id/pill_theme"
+                    <eu.kodanetwork.mchost.ui.widget.SegmentedSlider android:id="@+id/container_theme"
+                        android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height"
+                        android:layout_marginBottom="16dp">
+                        <TextView android:id="@+id/btn_theme_dark"
                             android:layout_width="0dp" android:layout_height="match_parent"
-                            android:background="@drawable/pill_bg" />
-
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:orientation="horizontal">
-                            <TextView android:id="@+id/btn_theme_dark"
-                                android:layout_width="0dp" android:layout_height="match_parent"
-                                android:layout_weight="1" android:text="@string/theme_dark"
-                                android:gravity="center" android:textSize="13sp"
-                                android:textColor="#FFFFFF" android:fontFamily="@font/font_koda" />
-                            <TextView android:id="@+id/btn_theme_light"
-                                android:layout_width="0dp" android:layout_height="match_parent"
-                                android:layout_weight="1" android:text="@string/theme_light"
-                                android:gravity="center" android:textSize="13sp"
-                                android:textColor="#888899" android:fontFamily="@font/font_koda" />
-                            <TextView android:id="@+id/btn_theme_auto"
-                                android:layout_width="0dp" android:layout_height="match_parent"
-                                android:layout_weight="1" android:text="@string/theme_auto"
-                                android:gravity="center" android:textSize="13sp"
-                                android:textColor="#888899" android:fontFamily="@font/font_koda" />
-                        </LinearLayout>
-                    </FrameLayout>
+                            android:layout_weight="1" android:text="@string/theme_dark"
+                            android:gravity="center" android:textSize="13sp"
+                            android:textColor="#FFFFFF" android:fontFamily="@font/font_koda" />
+                        <TextView android:id="@+id/btn_theme_light"
+                            android:layout_width="0dp" android:layout_height="match_parent"
+                            android:layout_weight="1" android:text="@string/theme_light"
+                            android:gravity="center" android:textSize="13sp"
+                            android:textColor="#888899" android:fontFamily="@font/font_koda" />
+                        <TextView android:id="@+id/btn_theme_auto"
+                            android:layout_width="0dp" android:layout_height="match_parent"
+                            android:layout_weight="1" android:text="@string/theme_auto"
+                            android:gravity="center" android:textSize="13sp"
+                            android:textColor="#888899" android:fontFamily="@font/font_koda" />
+                    </eu.kodanetwork.mchost.ui.widget.SegmentedSlider>
 
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="@string/language" android:textColor="#FFFFFF"
@@ -174,7 +164,7 @@
                         android:text="Language: System Default"
                         android:textAllCaps="false" android:textSize="13sp"
                         android:textColor="#FFFFFF" android:fontFamily="@font/font_koda"
-                        app:backgroundTint="#332A24" app:cornerRadius="@dimen/koda_control_radius"
+                        app:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                         app:rippleColor="#22FFFFFF" android:layout_marginBottom="8dp" />
 
                     <LinearLayout android:id="@+id/row_haptics"
@@ -197,7 +187,7 @@
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#332A24"/>
+                        android:background="@color/card_divider"/>
 
                     <LinearLayout android:id="@+id/row_animations"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -224,14 +214,14 @@
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="16dp">
 
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/screensaver" android:textColor="#FF6B00"
+                        android:text="@string/screensaver" android:textColor="@color/card_label"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
                         android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
 
@@ -240,67 +230,49 @@
                         android:textSize="13sp" android:fontFamily="@font/font_koda"
                         android:layout_marginBottom="8dp"/>
 
-                    <FrameLayout android:id="@+id/container_style"
-                        android:layout_width="match_parent" android:layout_height="40dp"
-                        android:layout_marginBottom="16dp"
-                        android:background="@drawable/theme_switch_bg" android:padding="4dp">
-                        
-                        <View android:id="@+id/pill_style"
+                    <eu.kodanetwork.mchost.ui.widget.SegmentedSlider android:id="@+id/container_style"
+                        android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height"
+                        android:layout_marginBottom="16dp">
+                        <TextView android:id="@+id/btn_style_squares"
                             android:layout_width="0dp" android:layout_height="match_parent"
-                            android:background="@drawable/pill_bg" />
-
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:orientation="horizontal">
-                            <TextView android:id="@+id/btn_style_squares"
-                                android:layout_width="0dp" android:layout_height="match_parent"
-                                android:layout_weight="1" android:text="@string/squares"
-                                android:gravity="center" android:textSize="13sp"
-                                android:textColor="#FFFFFF" android:fontFamily="@font/font_koda" />
-                            <TextView android:id="@+id/btn_style_black"
-                                android:layout_width="0dp" android:layout_height="match_parent"
-                                android:layout_weight="1" android:text="@string/black"
-                                android:gravity="center" android:textSize="13sp"
-                                android:textColor="#888899" android:fontFamily="@font/font_koda" />
-                            <TextView android:id="@+id/btn_style_off"
-                                android:layout_width="0dp" android:layout_height="match_parent"
-                                android:layout_weight="1" android:text="@string/off"
-                                android:gravity="center" android:textSize="13sp"
-                                android:textColor="#888899" android:fontFamily="@font/font_koda" />
-                        </LinearLayout>
-                    </FrameLayout>
+                            android:layout_weight="1" android:text="@string/squares"
+                            android:gravity="center" android:textSize="13sp"
+                            android:textColor="#FFFFFF" android:fontFamily="@font/font_koda" />
+                        <TextView android:id="@+id/btn_style_black"
+                            android:layout_width="0dp" android:layout_height="match_parent"
+                            android:layout_weight="1" android:text="@string/black"
+                            android:gravity="center" android:textSize="13sp"
+                            android:textColor="#888899" android:fontFamily="@font/font_koda" />
+                        <TextView android:id="@+id/btn_style_off"
+                            android:layout_width="0dp" android:layout_height="match_parent"
+                            android:layout_weight="1" android:text="@string/off"
+                            android:gravity="center" android:textSize="13sp"
+                            android:textColor="#888899" android:fontFamily="@font/font_koda" />
+                    </eu.kodanetwork.mchost.ui.widget.SegmentedSlider>
 
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="@string/afk_timeout" android:textColor="#FFFFFF"
                         android:textSize="13sp" android:fontFamily="@font/font_koda"
                         android:layout_marginBottom="8dp"/>
 
-                    <FrameLayout android:id="@+id/container_timeout"
-                        android:layout_width="match_parent" android:layout_height="40dp"
-                        android:background="@drawable/theme_switch_bg" android:padding="4dp">
-                        
-                        <View android:id="@+id/pill_timeout"
+                    <eu.kodanetwork.mchost.ui.widget.SegmentedSlider android:id="@+id/container_timeout"
+                        android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height">
+                        <TextView android:id="@+id/btn_timeout_1m"
                             android:layout_width="0dp" android:layout_height="match_parent"
-                            android:background="@drawable/pill_bg" />
-
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:orientation="horizontal">
-                            <TextView android:id="@+id/btn_timeout_1m"
-                                android:layout_width="0dp" android:layout_height="match_parent"
-                                android:layout_weight="1" android:text="@string/min_1"
-                                android:gravity="center" android:textSize="13sp"
-                                android:textColor="#FFFFFF" android:fontFamily="@font/font_koda" />
-                            <TextView android:id="@+id/btn_timeout_2m"
-                                android:layout_width="0dp" android:layout_height="match_parent"
-                                android:layout_weight="1" android:text="@string/min_2"
-                                android:gravity="center" android:textSize="13sp"
-                                android:textColor="#888899" android:fontFamily="@font/font_koda" />
-                            <TextView android:id="@+id/btn_timeout_5m"
-                                android:layout_width="0dp" android:layout_height="match_parent"
-                                android:layout_weight="1" android:text="@string/min_5"
-                                android:gravity="center" android:textSize="13sp"
-                                android:textColor="#888899" android:fontFamily="@font/font_koda" />
-                        </LinearLayout>
-                    </FrameLayout>
+                            android:layout_weight="1" android:text="@string/min_1"
+                            android:gravity="center" android:textSize="13sp"
+                            android:textColor="#FFFFFF" android:fontFamily="@font/font_koda" />
+                        <TextView android:id="@+id/btn_timeout_2m"
+                            android:layout_width="0dp" android:layout_height="match_parent"
+                            android:layout_weight="1" android:text="@string/min_2"
+                            android:gravity="center" android:textSize="13sp"
+                            android:textColor="#888899" android:fontFamily="@font/font_koda" />
+                        <TextView android:id="@+id/btn_timeout_5m"
+                            android:layout_width="0dp" android:layout_height="match_parent"
+                            android:layout_weight="1" android:text="@string/min_5"
+                            android:gravity="center" android:textSize="13sp"
+                            android:textColor="#888899" android:fontFamily="@font/font_koda" />
+                    </eu.kodanetwork.mchost.ui.widget.SegmentedSlider>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
@@ -308,14 +280,14 @@
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="16dp">
 
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/network_security" android:textColor="#FF6B00"
+                        android:text="@string/network_security" android:textColor="@color/card_label"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
                         android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
 
@@ -339,7 +311,7 @@
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#332A24"/>
+                        android:background="@color/card_divider"/>
 
                     <LinearLayout android:id="@+id/row_lobby_remote"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -389,7 +361,7 @@
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#332A24" android:layout_marginBottom="16dp"/>
+                        android:background="@color/card_divider" android:layout_marginBottom="16dp"/>
 
                     <TextView android:id="@+id/tv_2fa_status"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -406,7 +378,7 @@
                         android:text="@string/enable_2fa"
                         android:maxLines="2" android:textAllCaps="false" android:textSize="11sp"
                         android:textColor="#FFFFFF" android:fontFamily="@font/font_koda"
-                        app:backgroundTint="#332A24" app:cornerRadius="@dimen/koda_control_radius"
+                        app:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                         app:rippleColor="#22FFFFFF"
                         android:insetTop="0dp" android:insetBottom="0dp"
                         app:strokeWidth="0dp" />
@@ -417,17 +389,17 @@
                         android:text="@string/set_2fa_password"
                         android:maxLines="2" android:textAllCaps="false" android:textSize="11sp"
                         android:textColor="#FFFFFF" android:fontFamily="@font/font_koda"
-                        app:backgroundTint="#332A24" app:cornerRadius="@dimen/koda_control_radius"
+                        app:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                         app:rippleColor="#22FFFFFF"
                         android:insetTop="0dp" android:insetBottom="0dp"
                         app:strokeWidth="0dp" android:visibility="gone" />
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#332A24" android:layout_marginBottom="16dp"/>
+                        android:background="@color/card_divider" android:layout_marginBottom="16dp"/>
 
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/biometrics" android:textColor="#FF6B00"
+                        android:text="@string/biometrics" android:textColor="@color/card_label"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
                         android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
 
@@ -485,14 +457,14 @@
                 android:layout_marginBottom="16dp"
                 android:clickable="true" android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="16dp">
 
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/account" android:textColor="#FF6B00"
+                        android:text="@string/account" android:textColor="@color/card_label"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
                         android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
 
@@ -552,14 +524,14 @@
             <!-- support -->
             <androidx.cardview.widget.CardView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="16dp">
 
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/support" android:textColor="#FF6B00"
+                        android:text="@string/support" android:textColor="@color/card_label"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
                         android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
 
@@ -583,7 +555,7 @@
                             android:textAllCaps="false"
                             android:textColor="#FFFFFF"
                             android:fontFamily="@font/font_koda"
-                            app:backgroundTint="#302621" app:cornerRadius="@dimen/koda_control_radius"
+                            app:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             app:rippleColor="#22FFFFFF" />
 
                         <com.google.android.material.button.MaterialButton android:id="@+id/btn_report_server"
@@ -594,7 +566,7 @@
                             android:textAllCaps="false"
                             android:textColor="#FFFFFF"
                             android:fontFamily="@font/font_koda"
-                            app:backgroundTint="#302621" app:cornerRadius="@dimen/koda_control_radius"
+                            app:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             app:rippleColor="#22FFFFFF" />
 
                         <com.google.android.material.button.MaterialButton android:id="@+id/btn_my_tickets"
@@ -603,7 +575,7 @@
                             android:text="@string/my_tickets" android:textAllCaps="false"
                             android:textColor="#FFFFFF"
                             android:fontFamily="@font/font_koda"
-                            app:backgroundTint="#302621" app:cornerRadius="@dimen/koda_control_radius"
+                            app:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             app:rippleColor="#22FFFFFF" />
                     </LinearLayout>
 
@@ -612,9 +584,9 @@
                         android:layout_marginTop="6dp"
                         android:maxLines="1" android:textSize="13sp"
                         android:text="@string/ai_ask_button" android:textAllCaps="false"
-                        android:textColor="#FF8C38"
+                        android:textColor="@color/txt_primary"
                         android:fontFamily="@font/font_koda"
-                        app:backgroundTint="#302621" app:cornerRadius="@dimen/koda_control_radius"
+                        app:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                         app:rippleColor="#22FFFFFF" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
@@ -623,7 +595,7 @@
             <androidx.cardview.widget.CardView android:id="@+id/layout_gemini_settings"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -635,7 +607,7 @@
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                             android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                android:text="Gemini AI" android:textColor="#FF6B00"
+                                android:text="Gemini AI" android:textColor="@color/card_label"
                                 android:textSize="11sp" android:fontFamily="@font/font_koda"
                                 android:letterSpacing="0.1"/>
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -644,9 +616,9 @@
                                 android:layout_marginTop="2dp"/>
                         </LinearLayout>
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Beta" android:textColor="#FFFFFF" android:textSize="9sp"
+                            android:text="Beta" android:textColor="@color/card_label" android:textSize="9sp"
                             android:fontFamily="@font/font_koda" android:letterSpacing="0.1"
-                            android:background="#FF6B00" android:paddingStart="6dp" android:paddingEnd="6dp"
+                            android:background="@color/card_control" android:paddingStart="6dp" android:paddingEnd="6dp"
                             android:paddingTop="3dp" android:paddingBottom="3dp"/>
                     </LinearLayout>
 
@@ -679,7 +651,7 @@
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -691,7 +663,7 @@
                         android:background="@drawable/bg_row_press">
                         <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/device_info" android:textColor="#FF6B00"
+                            android:text="@string/device_info" android:textColor="@color/card_label"
                             android:textSize="11sp" android:fontFamily="@font/font_koda"
                             android:letterSpacing="0.1"/>
                         <TextView android:id="@+id/tv_info_icon"
@@ -719,7 +691,7 @@
                 android:layout_marginBottom="16dp"
                 android:clickable="true" android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -746,7 +718,7 @@
                 android:layout_marginBottom="16dp"
                 android:clickable="true" android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -768,7 +740,7 @@
                         android:text="@string/github_open_source" android:textColor="#FFFFFF"
                         android:textAllCaps="false" android:textSize="13sp"
                         android:fontFamily="@font/font_koda"
-                        android:backgroundTint="#332A24"
+                        android:backgroundTint="@color/card_control"
                         app:cornerRadius="@dimen/koda_control_radius"/>
 
                 </LinearLayout>
@@ -781,7 +753,7 @@
                 android:layout_marginBottom="16dp"
                 android:clickable="true" android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -803,7 +775,7 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
                 android:visibility="gone"
-                app:cardBackgroundColor="#1A0D2A"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -851,7 +823,7 @@
                         android:fontFamily="@font/font_koda" android:layout_marginBottom="8dp"/>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#332A24" android:layout_marginTop="8dp" android:layout_marginBottom="12dp"/>
+                        android:background="@color/card_divider" android:layout_marginTop="8dp" android:layout_marginBottom="12dp"/>
 
                     <!-- ─── Practical Developer Tools ─── -->
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -872,7 +844,7 @@
                             android:paddingTop="6dp"
                             android:text="Export logs to Downloads" android:textColor="#F0F0F0" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                         <com.google.android.material.button.MaterialButton android:id="@+id/btn_dev_clear_cache"
                             android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp"
@@ -881,7 +853,7 @@
                             android:paddingTop="6dp"
                             android:text="Clear app cache" android:textColor="#F0F0F0" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                     </LinearLayout>
                     <LinearLayout
@@ -894,7 +866,7 @@
                             android:paddingTop="6dp"
                             android:text="Reset first-run setup" android:textColor="#F0F0F0" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                         <com.google.android.material.button.MaterialButton android:id="@+id/btn_dev_hw_stats"
                             android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp"
@@ -903,7 +875,7 @@
                             android:paddingTop="6dp"
                             android:text="Hardware and memory stats" android:textColor="#F0F0F0" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                     </LinearLayout>
                     <LinearLayout
@@ -915,7 +887,7 @@
                             android:paddingTop="6dp"
                             android:text="@string/dev_reset_first_server" android:textColor="#F0F0F0" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                     </LinearLayout>
                     <LinearLayout
@@ -928,7 +900,7 @@
                             android:paddingTop="6dp"
                             android:text="StrictMode thread checks" android:textColor="#F0F0F0" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                         <com.google.android.material.button.MaterialButton android:id="@+id/btn_dev_force_crash"
                             android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp"
@@ -937,7 +909,7 @@
                             android:paddingTop="6dp"
                             android:text="Force a test crash" android:textColor="#FF6B6B" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                     </LinearLayout>
                     <LinearLayout
@@ -950,7 +922,7 @@
                             android:paddingTop="6dp"
                             android:text="Server type dial: top view" android:textColor="#F0F0F0" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                         <com.google.android.material.button.MaterialButton android:id="@+id/btn_cluster_dashboard"
                             android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp"
@@ -959,7 +931,7 @@
                             android:paddingTop="6dp"
                             android:text="Open cluster dashboard" android:textColor="#F0F0F0" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                     </LinearLayout>
                     <LinearLayout
@@ -970,9 +942,9 @@
                             android:layout_marginEnd="4dp"
                             android:maxLines="2" android:gravity="top|center_horizontal" android:ellipsize="end"
                             android:paddingTop="6dp"
-                            android:text="Simulate China for 60 s" android:textColor="#FFA45C" android:textSize="10sp"
+                            android:text="Simulate China for 60 s" android:textColor="@color/txt_primary" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                         <com.google.android.material.button.MaterialButton android:id="@+id/btn_dev_nick_sync"
                             android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp"
@@ -981,7 +953,7 @@
                             android:paddingTop="6dp"
                             android:text="Force nickname sync" android:textColor="#F0F0F0" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                     </LinearLayout>
                     <LinearLayout
@@ -994,7 +966,7 @@
                             android:paddingTop="6dp"
                             android:text="Delete all servers and data" android:textColor="#FF6B6B" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                         <com.google.android.material.button.MaterialButton android:id="@+id/btn_dev_wipe_jvms"
                             android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp"
@@ -1003,14 +975,14 @@
                             android:paddingTop="6dp"
                             android:text="Delete JVM runtimes" android:textColor="#FF6B6B" android:textSize="10sp"
                             android:fontFamily="@font/font_koda"
-                            android:backgroundTint="#2E2A26" app:cornerRadius="@dimen/koda_control_radius"
+                            android:backgroundTint="@color/card_control" app:cornerRadius="@dimen/koda_control_radius"
                             android:insetTop="0dp" android:insetBottom="0dp" android:textAllCaps="false"/>
                     </LinearLayout>
                     </LinearLayout>
 
                     <!-- ─── Material Design 3 ─── -->
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#332A24" android:layout_marginTop="8dp" android:layout_marginBottom="12dp"/>
+                        android:background="@color/card_divider" android:layout_marginTop="8dp" android:layout_marginBottom="12dp"/>
 
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Material Design 3" android:textColor="@color/dev_purple"
@@ -1314,29 +1286,20 @@
                             android:textSize="13sp" android:fontFamily="@font/font_koda"
                             android:layout_marginBottom="8dp"/>
 
-                        <FrameLayout android:id="@+id/container_m3_color_mode"
-                            android:layout_width="match_parent" android:layout_height="40dp"
-                            android:layout_marginBottom="12dp"
-                            android:background="@drawable/theme_switch_bg" android:padding="4dp">
-
-                            <View android:id="@+id/pill_m3_color_mode"
+                        <eu.kodanetwork.mchost.ui.widget.SegmentedSlider android:id="@+id/container_m3_color_mode"
+                            android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height"
+                            android:layout_marginBottom="12dp">
+                            <TextView android:id="@+id/btn_m3_dynamic"
                                 android:layout_width="0dp" android:layout_height="match_parent"
-                                android:background="@drawable/pill_bg"/>
-
-                            <LinearLayout android:layout_width="match_parent"
-                                android:layout_height="match_parent" android:orientation="horizontal">
-                                <TextView android:id="@+id/btn_m3_dynamic"
-                                    android:layout_width="0dp" android:layout_height="match_parent"
-                                    android:layout_weight="1" android:text="Dynamic"
-                                    android:gravity="center" android:textSize="13sp"
-                                    android:textColor="#FFFFFF" android:fontFamily="@font/font_koda"/>
-                                <TextView android:id="@+id/btn_m3_custom"
-                                    android:layout_width="0dp" android:layout_height="match_parent"
-                                    android:layout_weight="1" android:text="Custom"
-                                    android:gravity="center" android:textSize="13sp"
-                                    android:textColor="#888899" android:fontFamily="@font/font_koda"/>
-                            </LinearLayout>
-                        </FrameLayout>
+                                android:layout_weight="1" android:text="Dynamic"
+                                android:gravity="center" android:textSize="13sp"
+                                android:textColor="#FFFFFF" android:fontFamily="@font/font_koda"/>
+                            <TextView android:id="@+id/btn_m3_custom"
+                                android:layout_width="0dp" android:layout_height="match_parent"
+                                android:layout_weight="1" android:text="Custom"
+                                android:gravity="center" android:textSize="13sp"
+                                android:textColor="#888899" android:fontFamily="@font/font_koda"/>
+                        </eu.kodanetwork.mchost.ui.widget.SegmentedSlider>
 
                         <!-- custom presets, only while "Custom" is picked -->
                         <LinearLayout android:id="@+id/ll_m3_custom_color"
@@ -1367,7 +1330,7 @@
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -1385,7 +1348,7 @@
                         android:layout_marginTop="4dp"/>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#2A2226" android:layout_marginTop="14dp"/>
+                        android:background="@color/card_divider" android:layout_marginTop="14dp"/>
 
                     <LinearLayout android:id="@+id/btn_delete_servers"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -1408,7 +1371,7 @@
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#2A2226"/>
+                        android:background="@color/card_divider"/>
 
                     <LinearLayout android:id="@+id/btn_revoke_tos"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -1439,7 +1402,7 @@
                 android:layout_marginBottom="16dp"
                 android:clickable="true" android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -1465,7 +1428,7 @@
                 android:layout_marginBottom="16dp"
                 android:clickable="true" android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="@dimen/koda_corner_radius" app:cardElevation="0dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"

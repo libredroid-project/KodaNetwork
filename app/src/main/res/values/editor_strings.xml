@@ -1,0 +1,41 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="fe_tools">Editor tools</string>
+    <string name="fe_find">Find</string>
+    <string name="fe_previous">Previous match</string>
+    <string name="fe_next">Next match</string>
+    <string name="fe_close">Close search</string>
+    <string name="fe_case">Match case</string>
+    <string name="fe_with">Replace with</string>
+    <string name="fe_replace">Replace</string>
+    <string name="fe_all">All</string>
+    <string name="fe_redo">Redo</string>
+    <string name="fe_indent">Indent</string>
+    <string name="fe_outdent">Outdent</string>
+    <string name="fe_position">Ln %1$d · Col %2$d</string>
+    <string name="fe_goto">Go to line</string>
+    <string name="fe_range">Line 1–%1$d</string>
+    <string name="fe_go">Go</string>
+    <string name="fe_modified">Unsaved</string>
+    <string name="fe_discard_title">Save changes to %1$s?</string>
+    <string name="fe_discard">Discard changes</string>
+    <string name="fe_continue">Keep editing</string>
+    <string name="fe_conflict">File changed on disk</string>
+    <string name="fe_conflict_hint">Your draft is still open. Copy it before reloading %1$s. Reloading discards this draft.</string>
+    <string name="fe_reload">Reload file</string>
+    <string name="fe_copy">Copy text</string>
+    <string name="fe_copied">Text copied</string>
+    <string name="fe_copy_limit">Select a smaller section to copy.</string>
+    <string name="fe_duplicate">Duplicate line</string>
+    <string name="fe_format">Format JSON</string>
+    <string name="fe_invalid_json">Invalid JSON. The text was left unchanged.</string>
+    <string name="fe_valid_json">JSON is already formatted</string>
+    <string name="fe_size">Text size</string>
+    <string name="fe_readonly">Read only</string>
+    <string name="fe_tail">Last 512 KiB · Read only</string>
+    <string name="fe_limit">The editor supports up to 2 MiB of text. Larger logs open as a read-only preview.</string>
+    <string name="fe_unsupported">This file is binary or uses an unsupported text encoding.</string>
+    <string name="fe_encoding">This encoding cannot store all characters. The original file is unchanged.</string>
+    <string name="fe_invalid_props">Check the escape sequences and the managed server-port and server-ip entries.</string>
+    <string name="fe_nbt_error">Unable to read this NBT file.</string>
+</resources>

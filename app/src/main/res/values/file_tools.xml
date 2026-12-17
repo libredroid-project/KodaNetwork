@@ -1,0 +1,30 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="fe_edit_nbt">Edit NBT</string>
+    <string name="fe_invalid_nbt">Check the values, number ranges and structure. Keep keys, key order and list lengths unchanged.</string>
+    <string name="fe_nbt_warning">Changes to %1$s can corrupt world or player data. Stop the server first. Edit values only. Keep keys, order and list lengths unchanged. Each save creates a .bak copy in this folder.</string>
+    <string name="fe_nbt_accept">Enable editing</string>
+    <string name="fe_nbt_saved">Saved. Backup in this folder · %1$s</string>
+    <string name="ft_import_rar">Import RAR</string>
+    <string name="ft_import_archive">Extract ZIP or RAR</string>
+    <string name="ft_browse">Archive missing? Browse all files</string>
+    <string name="ft_rar_encrypted">Password-protected RAR files are not supported. Choose an unencrypted copy.</string>
+    <string name="ft_rar_error">Cannot extract this RAR file. Choose an intact, single-volume archive without links.</string>
+    <string name="ft_no_space">There is not enough free space to extract this archive.</string>
+    <string name="ft_archive_error">Cannot unpack this archive. Check for damage, encryption or unsupported entries.</string>
+    <string name="ft_add">Add to folder</string>
+    <string name="ft_selected">Selected · %1$d</string>
+    <string name="ft_select">Select items</string>
+    <string name="ft_none">Deselect all</string>
+    <string name="ft_name">Name</string>
+    <string name="ft_search">Search this folder</string>
+    <string name="ft_no_match">No matching items</string>
+    <string name="ft_trash">Move to trash</string>
+    <string name="ft_removed">Moved to trash · %1$d</string>
+    <string name="ft_export_zip">Export as ZIP</string>
+    <string name="ft_error">Could not finish the operation. Check the names, destination and free space.</string>
+    <string name="ft_busy">A file operation is still in progress.</string>
+    <string name="ft_clipboard">Choose a destination and tap Paste · %1$d</string>
+    <string name="ft_paste">Paste · %1$d</string>
+    <string name="ft_folder">Folder</string>
+</resources>

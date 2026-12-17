@@ -17,7 +17,7 @@
   SPDX-FileCopyrightText: 2026 KodaHosting
   SPDX-License-Identifier: GPL-3.0-only
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -60,7 +60,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="server.kodanetwork.eu"
-        android:textColor="@color/sleek_accent"
+        android:textColor="@color/sleek_on_dark"
         android:textSize="12sp"
         android:fontFamily="@font/font_koda_mono"
         android:layout_marginTop="4dp" />
@@ -83,7 +83,7 @@
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/sleek_ic_server"
-                android:tint="@color/sleek_on_dark_faint"
+                app:tint="@color/sleek_on_dark_faint"
                 android:padding="2dp" />
 
             <TextView

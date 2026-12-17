@@ -221,7 +221,7 @@
         android:max="100"
         android:progress="0"
         android:progressBackgroundTint="#1FFFFFFF"
-        android:progressTint="#FF8C38" />
+        android:progressTint="@color/card_icon" />
 
     <TextView
         android:id="@+id/tv_meta"

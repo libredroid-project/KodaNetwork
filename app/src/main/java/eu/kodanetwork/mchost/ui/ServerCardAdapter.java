@@ -240,14 +240,14 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             float d = ctx.getResources().getDisplayMetrics().density;
             android.widget.TextView av = new android.widget.TextView(ctx);
             av.setText(label);
-            av.setTextColor(isLight ? 0xFFFFFFFF : 0xFFF7F3EB);
+            av.setTextColor(isLight ? 0xFFFFFFFF : ctx.getColor(R.color.txt_primary));
             av.setTextSize(10);
             av.setTypeface(null, android.graphics.Typeface.BOLD);
             av.setGravity(android.view.Gravity.CENTER);
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
             bg.setColor(bgColor);
-            bg.setStroke((int) d, isLight ? 0xFFFFFFFF : 0xFFF7F3EB); // ring in the card colour, so overlapping circles separate
+            bg.setStroke((int) d, isLight ? 0xFFFFFFFF : ctx.getColor(R.color.card_surface)); // ring in the card colour, so overlapping circles separate
             av.setBackground(bg);
             int size = (int) (28 * d);
             android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(size, size);
@@ -258,8 +258,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
         }
 
         /** Start / Restart / Stop pills copied from the website design: press bounce + spinner. */
-        private void bindPillActions(ServerInstance s, ServerInstance.State st,
-                                     boolean isLight, int themeColor) {
+        private void bindPillActions(ServerInstance s, ServerInstance.State st) {
             boolean online = st == ServerInstance.State.ONLINE;
             boolean starting = st == ServerInstance.State.STARTING
                     || st == ServerInstance.State.INSTALLING
@@ -279,9 +278,9 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             setPillEnabled(restartAction, restartEnabled);
             setPillEnabled(stopAction, stopEnabled);
 
-            setPillLoading(startAction, startSpin, starting, 0xFFFFFFFF);
-            setPillLoading(restartAction, restartSpin, restarting, 0xFFA1A1AA);
-            setPillLoading(stopAction, stopSpin, stopping, 0xFFF87171);
+            ServerActionStyle.setLoading(startAction, startSpin, starting);
+            ServerActionStyle.setLoading(restartAction, restartSpin, restarting);
+            ServerActionStyle.setLoading(stopAction, stopSpin, stopping);
 
             startAction.setOnClickListener(v -> {
                 eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(v.getContext(), 40);
@@ -328,12 +327,6 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             label.setAlpha(enabled ? 1f : 0.45f);
         }
 
-        private void setPillLoading(TextView label, android.widget.ProgressBar spinner,
-                                    boolean loading, int normalColor) {
-            if (label == null) return;
-            label.setTextColor(loading ? 0x00000000 : normalColor);
-            if (spinner != null) spinner.setVisibility(loading ? View.VISIBLE : View.GONE);
-        }
 
         private void showPendingPill(ServerInstance s, String statusLabel, int color,
                                      TextView activeLabel, android.widget.ProgressBar activeSpinner) {
@@ -342,10 +335,10 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 statusFrame.setState(color, true);
             }
             if (statusLine != null) statusLine.setBackgroundColor(color);
-            setPillLoading(startAction, startSpin, false, 0xFFFFFFFF);
-            setPillLoading(restartAction, restartSpin, false, 0xFFA1A1AA);
-            setPillLoading(stopAction, stopSpin, false, 0xFFF87171);
-            setPillLoading(activeLabel, activeSpinner, true, 0xFFFFFFFF);
+            ServerActionStyle.setLoading(startAction, startSpin, false);
+            ServerActionStyle.setLoading(restartAction, restartSpin, false);
+            ServerActionStyle.setLoading(stopAction, stopSpin, false);
+            ServerActionStyle.setLoading(activeLabel, activeSpinner, true);
             setPillEnabled(startAction, false);
             setPillEnabled(restartAction, false);
             setPillEnabled(stopAction, false);
@@ -375,68 +368,50 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             statusLine.setBackgroundColor(statusColor);
         }
 
-        /** round legacy icon: real server-icon.png or the orange server glyph like the website cards. */
-        private void bindServerIcon(ServerInstance s) {
+        /** Only the placeholder is tinted. A user-supplied icon retains its own colors. */
+        private void bindServerIcon(ServerInstance s, boolean isLight) {
             if (ivServerIcon == null) return;
-            if (statusFrame != null) {
-                ivServerIcon.setVisibility(View.VISIBLE);
-                java.io.File iconFile = s.getServerDir() == null ? null : new java.io.File(s.getServerDir(), "server-icon.png");
-                float d = ctx.getResources().getDisplayMetrics().density;
-                if (iconFile != null && iconFile.exists()) {
-                    ivServerIcon.setPadding(0, 0, 0, 0);
-                    ivServerIcon.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-                    ivServerIcon.clearColorFilter();
-                    String path = iconFile.getAbsolutePath();
-                    if (iconCache.containsKey(path)) {
-                        ivServerIcon.setImageBitmap(iconCache.get(path));
-                        ivServerIcon.setTag(null);
-                    } else {
-                        ivServerIcon.setTag(path);
-                        new Thread(() -> {
-                            android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(path);
-                            if (bitmap != null) iconCache.put(path, bitmap);
-                            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                                if (path.equals(ivServerIcon.getTag())) {
-                                    ivServerIcon.setImageBitmap(bitmap);
-                                }
-                            });
-                        }).start();
-                    }
-                } else {
-                    ivServerIcon.setTag(null);
-                    ivServerIcon.setImageResource(R.drawable.ic_server_simple);
-                    ivServerIcon.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-                    int pad = Math.round(10f * d);
-                    ivServerIcon.setPadding(pad, pad, pad, pad);
-                    ivServerIcon.setColorFilter(0xFFFF8C38);
-                }
+            ivServerIcon.setVisibility(View.VISIBLE);
+            java.io.File file = s.getServerDir() == null ? null : new java.io.File(s.getServerDir(), "server-icon.png");
+            String path = file != null && file.isFile() ? file.getAbsolutePath() : null;
+            ivServerIcon.setTag(path);
+            android.graphics.Bitmap cached = path == null ? null : iconCache.get(path);
+            if (cached != null) {
+                showServerIcon(cached);
                 return;
             }
-            java.io.File iconFile = s.getServerDir() == null ? null : new java.io.File(s.getServerDir(), "server-icon.png");
-            if (iconFile != null && iconFile.exists()) {
-                String path = iconFile.getAbsolutePath();
-                if (iconCache.containsKey(path)) {
-                    ivServerIcon.setImageBitmap(iconCache.get(path));
-                    ivServerIcon.setTag(null);
-                } else {
-                    ivServerIcon.setTag(path);
-                    new Thread(() -> {
-                        android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(path);
-                        if (bitmap != null) iconCache.put(path, bitmap);
-                        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                            if (path.equals(ivServerIcon.getTag())) {
-                                ivServerIcon.setImageBitmap(bitmap);
-                            }
-                        });
-                    }).start();
-                }
-            } else {
-                ivServerIcon.setImageResource(R.mipmap.ic_launcher);
-                ivServerIcon.clearColorFilter();
-            }
+            int pad = Math.round(10f * ctx.getResources().getDisplayMetrics().density);
+            ivServerIcon.setPadding(pad, pad, pad, pad);
+            ivServerIcon.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            ivServerIcon.setImageResource(R.drawable.ic_server_simple);
+            ivServerIcon.setColorFilter(ctx.getColor(isLight ? R.color.card_icon_light : R.color.card_icon));
+            if (path == null) return;
+            new Thread(() -> {
+                android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(path);
+                if (bitmap == null) return;
+                iconCache.put(path, bitmap);
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    if (path.equals(ivServerIcon.getTag())) showServerIcon(bitmap);
+                });
+            }).start();
         }
 
-        /** state ring around the round legacy icon; busy states spin the arc like the website design. */
+        private void showServerIcon(android.graphics.Bitmap bitmap) {
+            ivServerIcon.setPadding(0, 0, 0, 0);
+            ivServerIcon.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            ivServerIcon.clearColorFilter();
+            ivServerIcon.setImageBitmap(bitmap);
+        }
+
+        private void stylePowerAction(boolean running, boolean light) {
+            int fill = running ? (light ? 0xFFFFE6E0 : 0xFF40211D)
+                    : (light ? 0xFFE5E5EA : ctx.getColor(R.color.card_control));
+            int ink = running ? (light ? 0xFF982D21 : 0xFFFFACA0)
+                    : (light ? 0xFF1A1A1A : ctx.getColor(R.color.txt_primary));
+            btnAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(fill));
+            btnAction.setTextColor(ink);
+        }
+
         private void bindStatusRing(ServerInstance s, ServerInstance.State st, boolean banned) {
             if (statusFrame == null) return;
             String label;
@@ -595,7 +570,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             if (s.isDatabase()) {
                 // MC-specific bits get hidden; the legacy round status frame stays as the status carrier
                 if (statusFrame != null) {
-                    bindServerIcon(s);
+                    bindServerIcon(s, isLight);
                 } else if (ivServerIcon != null) {
                     ivServerIcon.setVisibility(View.GONE);
                 }
@@ -657,26 +632,14 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 // start/stop button
                 if (btnAction != null) {
                     btnAction.setTag(R.id.tag_themed, "BLOCKED");
-                    if (st == ServerInstance.State.ONLINE || st == ServerInstance.State.STARTING) {
-                        btnAction.setText(ctx.getString(R.string.stop));
-                        if (eu.kodanetwork.mchost.App.getPrefs(ctx).getBoolean("dev_terminal_enabled", false)) {
-                            btnAction.setBackgroundResource(R.drawable.bg_mc_button_red);
-                            btnAction.setBackgroundTintList(null);
-                            btnAction.setTextColor(0xFF000000);
-                        } else {
-                            btnAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFFF5252));
-                            btnAction.setTextColor(0xFF111111);
-                        }
+                    boolean running = st == ServerInstance.State.ONLINE || st == ServerInstance.State.STARTING;
+                    btnAction.setText(running ? R.string.stop : R.string.start);
+                    if (prefs.getBoolean("dev_terminal_enabled", false)) {
+                        btnAction.setBackgroundResource(running ? R.drawable.bg_mc_button_red : R.drawable.bg_mc_button_dark);
+                        btnAction.setBackgroundTintList(null);
+                        btnAction.setTextColor(running ? Color.BLACK : Color.WHITE);
                     } else {
-                        btnAction.setText(ctx.getString(R.string.start));
-                        if (eu.kodanetwork.mchost.App.getPrefs(ctx).getBoolean("dev_terminal_enabled", false)) {
-                            btnAction.setBackgroundResource(R.drawable.bg_mc_button_orange);
-                            btnAction.setBackgroundTintList(null);
-                            btnAction.setTextColor(0xFF000000);
-                        } else {
-                            btnAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFFF6B00));
-                            btnAction.setTextColor(0xFF111111);
-                        }
+                        stylePowerAction(running, isLight);
                     }
                     btnAction.setOnClickListener(v -> {
                         eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(v.getContext(), 50);
@@ -698,7 +661,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                     });
                 }
 
-                if (startAction != null) bindPillActions(s, st, isLight, themeColor);
+                if (startAction != null) bindPillActions(s, st);
 
                 View.OnClickListener cardClick = v -> {
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(v.getContext(), 40);
@@ -752,7 +715,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
             }
 
             // server icon
-            bindServerIcon(s);
+            bindServerIcon(s, isLight);
 
             addr.setText(OnlineFeatures.address(ctx, s));
 
@@ -762,23 +725,20 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                     chipVersion.setText((s.getTypeDisplayName() + " " + shortVer).trim());
                     chipVersion.setTag(R.id.tag_themed, "BLOCKED");
                     chipVersion.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                            isLight ? 0xFFEEEEEE : 0xFF26221E));
-                    chipVersion.setTextColor(isLight ? 0xFF444444 : 0xFFB7AE9F);
+                            isLight ? 0xFFEEEEEE : ctx.getColor(R.color.card_control)));
+                    chipVersion.setTextColor(isLight ? 0xFF444444 : ctx.getColor(R.color.card_icon));
                 if (cardFace != null) {
-                    // keep the espresso elements out of ThemeHelper's BFS recoloring and
-                    // tint the card face per mode ourselves
+                    // The adapter sets both variants when a recycled card is bound.
                     cardFace.setTag(R.id.tag_themed, "BLOCKED");
                     android.graphics.drawable.GradientDrawable face = new android.graphics.drawable.GradientDrawable();
                     face.setCornerRadius(ctx.getResources().getDimension(R.dimen.koda_corner_radius));
-                    face.setColor(isLight ? 0xFFFFFFFF : 0xFF1D1714);
-                    face.setStroke((int)(ctx.getResources().getDisplayMetrics().density + 0.5f),
-                            isLight ? 0xFFE0E0E0 : 0xFF2A2A30);
+                    face.setColor(isLight ? 0xFFFFFFFF : ctx.getColor(R.color.card_surface));
                     cardFace.setBackground(face);
                 }
                 if (statusPill != null) {
                     statusPill.setTag(R.id.tag_themed, "BLOCKED");
                     statusPill.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                            isLight ? 0xFFEEEEEE : 0xFF26221E));
+                            isLight ? 0xFFEEEEEE : ctx.getColor(R.color.card_control)));
                 }
                 View tileTps = itemView.findViewById(R.id.tile_tps);
                 View tileRam = itemView.findViewById(R.id.tile_ram);
@@ -787,14 +747,14 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 if (chartTps != null) {
                     chartTps.setTag(R.id.tag_themed, "BLOCKED");
                     chartTps.configure(eu.kodanetwork.mchost.util.MiniChartView.MODE_BARS, 20f,
-                            0xFFF2EFE9, isLight ? 0xFF69781D : 0xFFFF6B00);
+                            ctx.getColor(R.color.txt_primary), ctx.getColor(R.color.card_icon));
                     float tps = s.state == ServerInstance.State.ONLINE ? s.currentTps : 0f;
                     chartTps.push(s.getId(), Math.max(0f, Math.min(1f, tps / 20f)));
                 }
                 if (chartRam != null) {
                     chartRam.setTag(R.id.tag_themed, "BLOCKED");
                     chartRam.configure(eu.kodanetwork.mchost.util.MiniChartView.MODE_LINE, 1f,
-                            0xFFF2EFE9, isLight ? 0xFF69781D : 0xFFFF6B00);
+                            ctx.getColor(R.color.txt_primary), ctx.getColor(R.color.card_icon));
                     float used = s.getRamMB() > 0
                             ? (s.state == ServerInstance.State.ONLINE ? s.ramUsageMB : 0) / (float) s.getRamMB()
                             : 0f;
@@ -805,14 +765,14 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                     layoutAvatars.removeAllViews();
                     java.util.List<String> names = s.state == ServerInstance.State.ONLINE && s.onlinePlayerNames != null
                             ? s.onlinePlayerNames : java.util.Collections.emptyList();
-                    int[] palette = {0xFFE8913A, 0xFF69781D, 0xFFC96F1E, 0xFF8A9BCE};
+                    int[] palette = {0xFF50535C, 0xFF34363F, 0xFF626571, 0xFF42444E};
                     int shown = Math.min(3, names.size());
                     for (int ai = 0; ai < shown; ai++) {
                         String letter = names.get(ai).isEmpty() ? "?" : names.get(ai).substring(0, 1).toUpperCase();
                         layoutAvatars.addView(makeAvatar(letter, palette[ai % palette.length], false, isLight));
                     }
                     if (names.size() > 3) {
-                        layoutAvatars.addView(makeAvatar("+" + (names.size() - 3), 0xFF241207, true, isLight));
+                        layoutAvatars.addView(makeAvatar("+" + (names.size() - 3), ctx.getColor(R.color.card_control), true, isLight));
                     }
                     if (names.isEmpty()) {
                         TextView none = new TextView(ctx);
@@ -873,10 +833,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                 boolean running = st == ServerInstance.State.ONLINE || st == ServerInstance.State.STARTING;
                 btnAction.setText(st == ServerInstance.State.HIBERNATED ? R.string.wake_up
                         : running ? R.string.stop : R.string.start);
-                int fill = running ? (isLight ? 0xFFFFE6E0 : 0xFF40211D) : 0xFFFF6B00;
-                int ink = running ? (isLight ? 0xFF982D21 : 0xFFFFACA0) : 0xFF1A0F00;
-                btnAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(fill));
-                btnAction.setTextColor(ink);
+                stylePowerAction(running, isLight);
                 btnAction.setOnClickListener(v -> {
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(v.getContext(), 50);
                     if (st == ServerInstance.State.HIBERNATED) {
@@ -901,7 +858,7 @@ public class ServerCardAdapter extends RecyclerView.Adapter<ServerCardAdapter.VH
                     }
                 });
             }
-            if (startAction != null) bindPillActions(s, st, isLight, themeColor);
+            if (startAction != null) bindPillActions(s, st);
 
             dot.setBackground(ctx.getDrawable(dotDrw));
             

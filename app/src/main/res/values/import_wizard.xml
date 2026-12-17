@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="iw_title">Import server</string>
+    <string name="iw_files_title">Import files</string>
+    <string name="iw_source">Source</string>
+    <string name="iw_options">Settings</string>
+    <string name="iw_review">Review</string>
+    <string name="iw_pick">Choose a folder or file</string>
+    <string name="iw_pick_hint">Choose a folder, ZIP or RAR backup. KodaHosting checks a private copy and leaves the original unchanged.</string>
+    <string name="iw_setup_hint">Check the detected software, Minecraft version and startup file. You can change each one.</string>
+    <string name="iw_review_hint">Check the address and startup settings. The server stays offline after import.</string>
+    <string name="iw_import">Import</string>
+    <string name="iw_launcher">Startup file</string>
+    <string name="iw_auto">Automatic</string>
+    <string name="iw_choose">Choose…</string>
+    <string name="iw_reading">Checking files…</string>
+    <string name="iw_saving">Importing…</string>
+    <string name="iw_size">Files %1$d · %2$s</string>
+    <string name="iw_contents">Worlds %1$d · Mods %2$d · Plugins %3$d</string>
+    <string name="iw_target">Destination · %1$s</string>
+    <string name="iw_matches">Existing files with the same name · %1$d</string>
+    <string name="iw_replace">Replace matching files</string>
+    <string name="iw_skip">Keep existing files</string>
+    <string name="iw_plugins_hint">Keep the bundled plugins or check Modrinth for compatible updates during import.</string>
+    <string name="iw_plugins">Update plugins on import</string>
+    <string name="iw_merge">Files with matching paths will be replaced. Other files in the destination will be kept.</string>
+    <string name="iw_no_jar">With automatic selection, a missing server file may need to be downloaded at first start.</string>
+    <string name="iw_eula">This backup has no accepted Minecraft EULA.</string>
+    <string name="iw_detected">Detected in the backup</string>
+    <string name="iw_confirm">Import %1$s with %2$s %3$s?\n\nStartup file · %4$s</string>
+    <string name="iw_incomplete">Enter a name and choose the software and version.</string>
+    <string name="iw_all_exist">All files already exist. Choose different files or enable replacement.</string>
+    <string name="iw_read_error">No readable files found. Check the source, permissions and free space, then try again.</string>
+    <string name="iw_install_error">Import failed. Check your connection, storage and destination before retrying.</string>
+    <string name="iw_transfer_error">Some files could not be copied. Check the destination before retrying.</string>
+    <string name="iw_transferred">Imported files · %1$d</string>
+    <string name="iw_adopt_error">Could not restore server ownership. Check your connection and try again.</string>
+    <string name="iw_domain_paused">This domain is unavailable for new servers. Choose another domain.</string>
+    <string name="iw_taken">This address is taken. Change the name or domain.</string>
+    <string name="iw_zip_required">Choose a ZIP or RAR backup. For a server folder, use Import folder.</string>
+</resources>

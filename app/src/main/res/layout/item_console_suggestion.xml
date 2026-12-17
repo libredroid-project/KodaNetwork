@@ -32,7 +32,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:text="&gt;"
-        android:textColor="#FF6B00"
+        android:textColor="@color/card_label"
         android:textSize="14sp"
         android:fontFamily="@font/font_koda"/>
 

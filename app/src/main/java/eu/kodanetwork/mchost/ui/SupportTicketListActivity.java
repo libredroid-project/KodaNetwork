@@ -61,9 +61,9 @@ public class SupportTicketListActivity extends AppCompatActivity implements Onli
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
-        ThemeHelper.apply(this);
         setContentView(eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
                 ? R.layout.activity_support_tickets_m3 : R.layout.activity_support_tickets);
+        ThemeHelper.apply(this);
 
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
 
@@ -171,6 +171,7 @@ public class SupportTicketListActivity extends AppCompatActivity implements Onli
         @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_support_ticket, parent, false);
+            ThemeHelper.applyIfLight(view);
             return new ViewHolder(view);
         }
 
@@ -195,6 +196,8 @@ public class SupportTicketListActivity extends AppCompatActivity implements Onli
                 } else {
                     holder.tvStatus.setTextColor(0xFFFF8C38); // koda orange
                 }
+
+                if (ThemeHelper.isLightMode(holder.itemView.getContext())) ThemeHelper.applyLightText(holder.tvStatus);
 
                 boolean ai = "QUESTION".equals(ticket.optString("ticket_type"))
                         && (title.equals("AI help") || title.startsWith("AI help: "));

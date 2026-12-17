@@ -33,7 +33,7 @@
         android:gravity="center_vertical"
         android:paddingStart="12dp"
         android:paddingEnd="16dp"
-        android:background="#1D1714">
+        android:background="@color/bg_void">
 
         <ImageButton
             android:id="@+id/btn_personal_back"

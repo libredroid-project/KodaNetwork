@@ -69,7 +69,7 @@ public final class ExtensionStoreSheet {
         if (activity == null || ext == null) return;
         final float d = activity.getResources().getDisplayMetrics().density;
 
-        final BottomSheetDialog sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
+        final BottomSheetDialog sheet = SheetFix.create(activity);
 
         ScrollView scroll = new ScrollView(activity);
         LinearLayout root = new LinearLayout(activity);
@@ -102,7 +102,7 @@ public final class ExtensionStoreSheet {
         String author = ext.author == null || ext.author.isEmpty() ? "" : "  \u00B7  " + ext.author;
         String version = ext.latest != null && !ext.latest.version.isEmpty() ? "v" + ext.latest.version : "";
         meta.setText(version + author);
-        meta.setTextColor(0xFFFF6B00);
+        meta.setTextColor(activity.getColor(R.color.card_icon));
         meta.setTextSize(12);
         titles.addView(meta);
         TextView downloads = new TextView(activity);
@@ -139,7 +139,7 @@ public final class ExtensionStoreSheet {
                 lp.setMarginEnd((int) (8 * d));
                 img.setLayoutParams(lp);
                 img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                img.setBackgroundColor(0xFF26221E);
+                img.setBackgroundColor(activity.getColor(R.color.card_control));
                 try {
                     Glide.with(activity).load(url).into(img);
                 } catch (Throwable ignored) {}
@@ -240,7 +240,7 @@ public final class ExtensionStoreSheet {
     }
 
     private static TextView sectionLabel(Activity activity, String value, float d) {
-        TextView tv = text(activity, value, 0xFFFF6B00, 11, d, (int) (18 * d));
+        TextView tv = text(activity, value, activity.getColor(R.color.card_label), 11, d, (int) (18 * d));
         tv.setLetterSpacing(0.08f);
         tv.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(activity, R.font.font_koda), Typeface.BOLD);
         return tv;

@@ -18,7 +18,7 @@
   SPDX-License-Identifier: GPL-3.0-only
 -->
 <!-- extension hub in m3: same top bar as activity_debug_log_m3.xml, same ids as the classic layout -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:android="http://schemas.android.com/apk/res/android"
     android:fitsSystemWindows="true"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:background="?attr/colorSurface">
@@ -30,7 +30,7 @@
             android:layout_width="40dp" android:layout_height="40dp"
             android:src="@android:drawable/ic_media_previous"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:tint="?attr/colorPrimary"/>
+            app:tint="?attr/colorOnSurfaceVariant"/>
         <TextView
             android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:text="@string/ext_title"
@@ -40,11 +40,11 @@
             android:layout_width="40dp" android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_input_add"
-            android:tint="?attr/colorPrimary"
+            app:tint="?attr/colorPrimary"
             android:contentDescription="@string/ext_add_file"/>
     </LinearLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorPrimary"/>
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant"/>
 
     <LinearLayout android:id="@+id/ll_ext_content"
         android:layout_width="match_parent" android:layout_height="0dp"

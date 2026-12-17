@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="voice_host_default">Zostaw puste dla domyślnego przekaźnika</string>
+    <string name="voice_udp_port">Przydzielony port UDP · %1$d</string>
+    <string name="voice_port_unavailable">Brak wolnych portów czatu głosowego. Spróbuj ponownie później.</string>
+    <string name="ticket_include_diagnostics">Dołącz informacje o urządzeniu i aplikacji\n%1$s</string>
+    <string name="ticket_without_diagnostics">Zgłoszenie wysłane. Nie udało się dołączyć danych urządzenia.</string>
+</resources>

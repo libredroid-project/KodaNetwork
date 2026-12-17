@@ -18,6 +18,8 @@
  */
 package eu.kodanetwork.mchost.cluster;
 
+import eu.kodanetwork.mchost.R;
+
 import android.app.Dialog;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -56,20 +58,20 @@ public class ClusterActivity extends AppCompatActivity implements ClusterBus.Lis
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF1D1714);
+        root.setBackgroundColor(getColor(R.color.bg_void));
         int pad = dp(16);
         root.setPadding(pad, dp(24), pad, pad);
 
         TextView title = new TextView(this);
         title.setText(de ? "GERÄTE-CLUSTER" : "DEVICE CLUSTER");
-        title.setTextColor(0xFFFF6B00);
+        title.setTextColor(getColor(R.color.card_label));
         title.setTextSize(20);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setLetterSpacing(0.06f);
         root.addView(title);
 
         tvHeader = new TextView(this);
-        tvHeader.setTextColor(0xFFB7AE9F);
+        tvHeader.setTextColor(getColor(R.color.card_icon));
         tvHeader.setTextSize(12);
         tvHeader.setPadding(0, dp(4), 0, dp(12));
         root.addView(tvHeader);
@@ -77,7 +79,7 @@ public class ClusterActivity extends AppCompatActivity implements ClusterBus.Lis
         Button btnScan = new Button(this);
         btnScan.setText(de ? "Geräte suchen" : "Scan devices");
         btnScan.setTextColor(0xFFF0F0F0);
-        btnScan.setBackgroundColor(0xFF26221E);
+        btnScan.setBackgroundColor(getColor(R.color.card_control));
         btnScan.setOnClickListener(v -> {
             ClusterMaster.get(this).scan();
             Toast.makeText(this, de ? "Suche…" : "Scanning…", Toast.LENGTH_SHORT).show();
@@ -169,7 +171,7 @@ public class ClusterActivity extends AppCompatActivity implements ClusterBus.Lis
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(14), dp(14), dp(14));
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xFF241C18);
+        bg.setColor(getColor(R.color.card_surface));
         bg.setCornerRadius(dp(12));
         bg.setStroke(1, s.linkUp ? 0xFF69781D : 0xFFE8442E);
         card.setBackground(bg);
@@ -203,7 +205,7 @@ public class ClusterActivity extends AppCompatActivity implements ClusterBus.Lis
         tvSpecs.setText("RAM " + (s.freeRamMb / 1024) + "/" + (s.totalRamMb / 1024) + " GB " + (de ? "frei" : "free")
                 + " (" + ramPct + "%)" + (s.battery >= 0 ? " · 🔋 " + s.battery + "%" + (s.charging ? " ⚡" : "") : "")
                 + " · " + s.cores + (de ? " Kerne" : " cores"));
-        tvSpecs.setTextColor(0xFFB7AE9F);
+        tvSpecs.setTextColor(getColor(R.color.card_icon));
         tvSpecs.setTextSize(12);
         tvSpecs.setPadding(0, dp(6), 0, dp(4));
         card.addView(tvSpecs);
@@ -222,7 +224,7 @@ public class ClusterActivity extends AppCompatActivity implements ClusterBus.Lis
         if (!s.servers.isEmpty()) {
             TextView tvSrvTitle = new TextView(this);
             tvSrvTitle.setText(de ? "SERVER AUF DIESEM GERÄT" : "SERVERS ON THIS DEVICE");
-            tvSrvTitle.setTextColor(0xFFFF6B00);
+            tvSrvTitle.setTextColor(getColor(R.color.card_label));
             tvSrvTitle.setTextSize(10);
             tvSrvTitle.setLetterSpacing(0.08f);
             tvSrvTitle.setPadding(0, dp(12), 0, dp(4));
@@ -292,7 +294,7 @@ public class ClusterActivity extends AppCompatActivity implements ClusterBus.Lis
         btnLog.setTextSize(11);
         btnLog.setTypeface(null, android.graphics.Typeface.BOLD);
         android.graphics.drawable.GradientDrawable lb = new android.graphics.drawable.GradientDrawable();
-        lb.setColor(0xFF26221E);
+        lb.setColor(getColor(R.color.card_control));
         lb.setCornerRadius(dp(8));
         btnLog.setBackground(lb);
         btnLog.setPadding(dp(12), dp(8), dp(12), dp(8));
@@ -315,11 +317,11 @@ public class ClusterActivity extends AppCompatActivity implements ClusterBus.Lis
         Dialog d = eu.kodanetwork.mchost.ui.ActionMotion.track(new Dialog(this));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF1D1714);
+        root.setBackgroundColor(getColor(R.color.bg_void));
         root.setPadding(dp(16), dp(16), dp(16), dp(16));
         TextView tvTitle = new TextView(this);
         tvTitle.setText((de ? "KONSOLE — " : "CONSOLE — ") + sid.substring(0, Math.min(8, sid.length())));
-        tvTitle.setTextColor(0xFFFF6B00);
+        tvTitle.setTextColor(getColor(R.color.card_label));
         tvTitle.setTextSize(14);
         tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
         root.addView(tvTitle);

@@ -74,7 +74,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/minecraft_account"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="16dp"
                 android:paddingHorizontal="8dp"/>
@@ -127,7 +127,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/appearance"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -159,49 +159,36 @@
                             android:textColor="?attr/colorOnSurface"
                             android:layout_marginBottom="12dp"/>
                             
-                        <FrameLayout
-                            android:id="@+id/container_theme"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:background="?attr/colorSecondaryContainer">
-                            <View
-                                android:id="@+id/pill_theme"
-                                android:layout_width="100dp"
+                        <eu.kodanetwork.mchost.ui.widget.SegmentedSlider android:id="@+id/container_theme"
+                            android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height">
+                            <TextView
+                                android:id="@+id/btn_theme_dark"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="match_parent"
-                                android:background="?attr/colorPrimary"/>
-                            <LinearLayout
-                                android:layout_width="match_parent"
+                                android:gravity="center"
+                                android:text="Dark"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSecondaryContainer"/>
+                            <TextView
+                                android:id="@+id/btn_theme_light"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="match_parent"
-                                android:orientation="horizontal">
-                                <TextView
-                                    android:id="@+id/btn_theme_dark"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
-                                    android:layout_height="match_parent"
-                                    android:gravity="center"
-                                    android:text="Dark"
-                                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                                    android:textColor="?attr/colorOnSecondaryContainer"/>
-                                <TextView
-                                    android:id="@+id/btn_theme_light"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
-                                    android:layout_height="match_parent"
-                                    android:gravity="center"
-                                    android:text="Light"
-                                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                                    android:textColor="?attr/colorOnSecondaryContainer"/>
-                                <TextView
-                                    android:id="@+id/btn_theme_auto"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
-                                    android:layout_height="match_parent"
-                                    android:gravity="center"
-                                    android:text="Auto"
-                                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                                    android:textColor="?attr/colorOnSecondaryContainer"/>
-                            </LinearLayout>
-                        </FrameLayout>
+                                android:gravity="center"
+                                android:text="Light"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSecondaryContainer"/>
+                            <TextView
+                                android:id="@+id/btn_theme_auto"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="match_parent"
+                                android:gravity="center"
+                                android:text="Auto"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSecondaryContainer"/>
+                        </eu.kodanetwork.mchost.ui.widget.SegmentedSlider>
                     </LinearLayout>
                     
                     <com.google.android.material.divider.MaterialDivider
@@ -287,7 +274,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/screensaver"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -318,49 +305,36 @@
                             android:textColor="?attr/colorOnSurface"
                             android:layout_marginBottom="12dp"/>
                             
-                        <FrameLayout
-                            android:id="@+id/container_style"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:background="?attr/colorSecondaryContainer">
-                            <View
-                                android:id="@+id/pill_style"
-                                android:layout_width="100dp"
+                        <eu.kodanetwork.mchost.ui.widget.SegmentedSlider android:id="@+id/container_style"
+                            android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height">
+                            <TextView
+                                android:id="@+id/btn_style_squares"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="match_parent"
-                                android:background="?attr/colorPrimary"/>
-                            <LinearLayout
-                                android:layout_width="match_parent"
+                                android:gravity="center"
+                                android:text="Squares"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSecondaryContainer"/>
+                            <TextView
+                                android:id="@+id/btn_style_black"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="match_parent"
-                                android:orientation="horizontal">
-                                <TextView
-                                    android:id="@+id/btn_style_squares"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
-                                    android:layout_height="match_parent"
-                                    android:gravity="center"
-                                    android:text="Squares"
-                                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                                    android:textColor="?attr/colorOnSecondaryContainer"/>
-                                <TextView
-                                    android:id="@+id/btn_style_black"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
-                                    android:layout_height="match_parent"
-                                    android:gravity="center"
-                                    android:text="Black"
-                                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                                    android:textColor="?attr/colorOnSecondaryContainer"/>
-                                <TextView
-                                    android:id="@+id/btn_style_off"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
-                                    android:layout_height="match_parent"
-                                    android:gravity="center"
-                                    android:text="Off"
-                                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                                    android:textColor="?attr/colorOnSecondaryContainer"/>
-                            </LinearLayout>
-                        </FrameLayout>
+                                android:gravity="center"
+                                android:text="Black"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSecondaryContainer"/>
+                            <TextView
+                                android:id="@+id/btn_style_off"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="match_parent"
+                                android:gravity="center"
+                                android:text="Off"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSecondaryContainer"/>
+                        </eu.kodanetwork.mchost.ui.widget.SegmentedSlider>
                     </LinearLayout>
 
                     <com.google.android.material.divider.MaterialDivider
@@ -381,52 +355,36 @@
                             android:textColor="?attr/colorOnSurface"
                             android:layout_marginBottom="12dp"/>
                             
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/container_timeout"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            app:cardBackgroundColor="?attr/colorSecondaryContainer"
-                            app:cardCornerRadius="24dp"
-                            app:cardElevation="0dp"
-        app:strokeWidth="0dp">
-                            <View
-                                android:id="@+id/pill_timeout"
-                                android:layout_width="100dp"
+                        <eu.kodanetwork.mchost.ui.widget.SegmentedSlider android:id="@+id/container_timeout"
+                            android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height">
+                            <TextView
+                                android:id="@+id/btn_timeout_1m"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="match_parent"
-                                android:background="?attr/colorPrimary"/>
-                            <LinearLayout
-                                android:layout_width="match_parent"
+                                android:gravity="center"
+                                android:text="1m"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSecondaryContainer"/>
+                            <TextView
+                                android:id="@+id/btn_timeout_2m"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="match_parent"
-                                android:orientation="horizontal">
-                                <TextView
-                                    android:id="@+id/btn_timeout_1m"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
-                                    android:layout_height="match_parent"
-                                    android:gravity="center"
-                                    android:text="1m"
-                                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                                    android:textColor="?attr/colorOnSecondaryContainer"/>
-                                <TextView
-                                    android:id="@+id/btn_timeout_2m"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
-                                    android:layout_height="match_parent"
-                                    android:gravity="center"
-                                    android:text="2m"
-                                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                                    android:textColor="?attr/colorOnSecondaryContainer"/>
-                                <TextView
-                                    android:id="@+id/btn_timeout_5m"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
-                                    android:layout_height="match_parent"
-                                    android:gravity="center"
-                                    android:text="5m"
-                                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                                    android:textColor="?attr/colorOnSecondaryContainer"/>
-                            </LinearLayout>
-                        </com.google.android.material.card.MaterialCardView>
+                                android:gravity="center"
+                                android:text="2m"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSecondaryContainer"/>
+                            <TextView
+                                android:id="@+id/btn_timeout_5m"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="match_parent"
+                                android:gravity="center"
+                                android:text="5m"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSecondaryContainer"/>
+                        </eu.kodanetwork.mchost.ui.widget.SegmentedSlider>
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -437,7 +395,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/network_security"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -619,7 +577,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/biometrics"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -702,7 +660,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/account"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -736,7 +694,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/support"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -802,7 +760,7 @@
                 android:layout_height="wrap_content"
                 android:text="GEMINI AI"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -822,7 +780,7 @@
                     android:padding="16dp"
                     android:orientation="vertical">
                     
-                    <EditText
+                    <EditText android:background="@drawable/input_field"
                         android:id="@+id/et_gemini_api_key"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -846,7 +804,7 @@
                 android:layout_height="wrap_content"
                 android:text="DEVICE INFO"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -910,7 +868,7 @@
                 android:layout_height="wrap_content"
                 android:text="LEGAL"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -979,7 +937,7 @@
                 android:layout_height="wrap_content"
                 android:text="APP INFO"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -1013,7 +971,7 @@
                 android:layout_height="wrap_content"
                 android:text="UUID"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -1047,7 +1005,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/ext_title"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -1082,7 +1040,7 @@
                 android:layout_height="wrap_content"
                 android:text="DEVELOPER OPTIONS"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -1091,7 +1049,7 @@
                 android:id="@+id/card_developer_options"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/colorTertiaryContainer"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
         app:strokeWidth="0dp">
@@ -1106,7 +1064,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="48dp"
-                        android:textColor="?attr/colorOnTertiaryContainer"
+                        android:textColor="?attr/colorOnSurface"
                         android:textAllCaps="false"
                         android:text="@string/preview_blocks" />
 
@@ -1122,7 +1080,7 @@
                             android:layout_weight="1"
                             android:text="Liquid Glass Mode"
                             android:textAppearance="?attr/textAppearanceBodyLarge"
-                            android:textColor="?attr/colorOnTertiaryContainer"/>
+                            android:textColor="?attr/colorOnSurface"/>
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switch_dev_liquid_glass"
                             android:layout_width="wrap_content"
@@ -1147,7 +1105,7 @@
                             android:layout_weight="1"
                             android:text="Old App Icon"
                             android:textAppearance="?attr/textAppearanceBodyLarge"
-                            android:textColor="?attr/colorOnTertiaryContainer"/>
+                            android:textColor="?attr/colorOnSurface"/>
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switch_dev_old_icon"
                             android:layout_width="wrap_content"
@@ -1171,7 +1129,7 @@
                             android:layout_weight="1"
                             android:text="Material 3 Features"
                             android:textAppearance="?attr/textAppearanceBodyLarge"
-                            android:textColor="?attr/colorOnTertiaryContainer"/>
+                            android:textColor="?attr/colorOnSurface"/>
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switch_dev_material3"
                             android:layout_width="wrap_content"
@@ -1187,41 +1145,28 @@
                         android:visibility="gone"
                         tools:visibility="visible">
                         
-                        <FrameLayout
-                            android:id="@+id/container_m3_color_mode"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:background="?attr/colorSecondaryContainer"
+                        <eu.kodanetwork.mchost.ui.widget.SegmentedSlider android:id="@+id/container_m3_color_mode"
+                            android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height"
                             android:layout_marginBottom="12dp">
-                            <View
-                                android:id="@+id/pill_m3_color_mode"
-                                android:layout_width="150dp"
+                            <TextView
+                                android:id="@+id/btn_m3_dynamic"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="match_parent"
-                                android:background="?attr/colorPrimary"/>
-                            <LinearLayout
-                                android:layout_width="match_parent"
+                                android:gravity="center"
+                                android:text="Dynamic"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSecondaryContainer"/>
+                            <TextView
+                                android:id="@+id/btn_m3_custom"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="match_parent"
-                                android:orientation="horizontal">
-                                <TextView
-                                    android:id="@+id/btn_m3_dynamic"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
-                                    android:layout_height="match_parent"
-                                    android:gravity="center"
-                                    android:text="Dynamic"
-                                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                                    android:textColor="?attr/colorOnSecondaryContainer"/>
-                                <TextView
-                                    android:id="@+id/btn_m3_custom"
-                                    android:layout_width="0dp"
-                                    android:layout_weight="1"
-                                    android:layout_height="match_parent"
-                                    android:gravity="center"
-                                    android:text="Custom"
-                                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                                    android:textColor="?attr/colorOnSecondaryContainer"/>
-                            </LinearLayout>
-                        </FrameLayout>
+                                android:gravity="center"
+                                android:text="Custom"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSecondaryContainer"/>
+                        </eu.kodanetwork.mchost.ui.widget.SegmentedSlider>
 
                         <LinearLayout
                             android:id="@+id/ll_m3_custom_color"
@@ -1265,13 +1210,13 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/dev_website_design"
                                 android:textAppearance="?attr/textAppearanceBodyLarge"
-                                android:textColor="?attr/colorOnTertiaryContainer"/>
+                                android:textColor="?attr/colorOnSurface"/>
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/dev_website_design_desc"
                                 android:textAppearance="?attr/textAppearanceBodySmall"
-                                android:textColor="?attr/colorOnTertiaryContainer"
+                                android:textColor="?attr/colorOnSurface"
                                 android:alpha="0.7"/>
                         </LinearLayout>
                         <com.google.android.material.switchmaterial.SwitchMaterial
@@ -1303,13 +1248,13 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/dev_mono_skin"
                                 android:textAppearance="?attr/textAppearanceBodyLarge"
-                                android:textColor="?attr/colorOnTertiaryContainer"/>
+                                android:textColor="?attr/colorOnSurface"/>
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/dev_mono_skin_hint"
                                 android:textAppearance="?attr/textAppearanceBodySmall"
-                                android:textColor="?attr/colorOnTertiaryContainer"
+                                android:textColor="?attr/colorOnSurface"
                                 android:alpha="0.7"/>
                         </LinearLayout>
                         <com.google.android.material.switchmaterial.SwitchMaterial
@@ -1326,7 +1271,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/danger_zone"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="8dp"/>
@@ -1334,7 +1279,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/colorErrorContainer"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 android:layout_marginBottom="32dp"

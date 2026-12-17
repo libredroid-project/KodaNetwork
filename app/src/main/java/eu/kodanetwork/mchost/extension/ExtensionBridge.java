@@ -18,6 +18,8 @@
  */
 package eu.kodanetwork.mchost.extension;
 
+import eu.kodanetwork.mchost.R;
+
 import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
@@ -232,7 +234,7 @@ public class ExtensionBridge {
         r.put("bg", "#080808");
         r.put("panel", "#12121A");
         r.put("cell", "#1A1A24");
-        r.put("card", "#241C18");
+        r.put("card", String.format(java.util.Locale.ROOT, "#%06X", activity.getColor(R.color.card_surface) & 0xFFFFFF));
         r.put("text", "#F0F0F0");
         r.put("textDim", "#8A8A9A");
         r.put("online", "#69781D");

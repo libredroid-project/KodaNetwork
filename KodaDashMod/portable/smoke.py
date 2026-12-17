@@ -21,24 +21,41 @@ COMMANDS = []
 
 class Console(socketserver.StreamRequestHandler):
     def handle(self):
-        for kind in (3, 2):
-            length, = struct.unpack("<i", self.rfile.read(4))
+        session = []
+        self.server.sessions.append(session)
+        authenticated = False
+        while True:
+            header = self.rfile.read(4)
+            if not header:
+                return
+            length, = struct.unpack("<i", header)
             request, actual = struct.unpack("<ii", self.rfile.read(8))
             text = self.rfile.read(length - 8)[:-2].decode()
-            assert actual == kind
-            if kind == 3:
-                assert text == "fixture-only"
+            if not authenticated:
+                assert actual == 3 and text == "fixture-only"
+                authenticated = True
                 reply = ""
             else:
+                assert actual == 2
+                session.append(text)
                 COMMANDS.append(text)
+                if text == "say lost reply":
+                    # Command already executed. Lose the reply to simulate an ambiguous failure.
+                    return
                 reply = {"list": "There are 2/20 players online: Alex, Steve",
                          "time query gametime": "The time is 123"}.get(text, "accepted")
             data = reply.encode()
-            self.wfile.write(struct.pack("<iii", len(data) + 10, request, 2 if kind == 3 else 0) + data + b"\0\0")
+            self.wfile.write(struct.pack("<iii", len(data) + 10, request, 2 if actual == 3 else 0) + data + b"\0\0")
+            if self.server.test_reconnect and len(session) == 4:
+                # The idle connection is gone before the third sample.
+                return
 
 
 def run(home, loader, version, embedded, adapter=None):
-    with tempfile.TemporaryDirectory() as work, socketserver.TCPServer(("127.0.0.1", 0), Console) as rcon:
+    with tempfile.TemporaryDirectory() as work, socketserver.ThreadingTCPServer(("127.0.0.1", 0), Console) as rcon:
+        rcon.sessions = []
+        rcon.test_reconnect = embedded and version == "1.12.2" and not adapter
+        COMMANDS.clear()
         root = Path(work)
         sys = root / ".sys"
         sys.mkdir()
@@ -112,6 +129,8 @@ def run(home, loader, version, embedded, adapter=None):
                     time.sleep(.1)
             else:
                 raise RuntimeError("No dashboard")
+            sample = ["list", "time query gametime"]
+            assert rcon.sessions == [sample], rcon.sessions
             owner = json.loads((dash / "config.json").read_text())["token"]
             if prepared:
                 assert owner == prepared
@@ -127,6 +146,17 @@ def run(home, loader, version, embedded, adapter=None):
             assert request("/api/players/heal", {"player": "Steve"}, owner)["ok"]
             assert COMMANDS[-1].startswith("effect Steve" if version == "1.12.2" else "effect give Steve")
             assert request("/api/console/command", {"command": "say hi"}, owner)["output"] == "accepted"
+            assert rcon.sessions[2] == ["say hi"], rcon.sessions
+            if rcon.test_reconnect:
+                deadline = time.monotonic() + 26
+                while COMMANDS.count("time query gametime") < 3 and time.monotonic() < deadline:
+                    time.sleep(.1)
+                assert rcon.sessions[0] == sample * 2, rcon.sessions
+                assert len(rcon.sessions) == 4 and rcon.sessions[3] == sample, rcon.sessions
+                assert COMMANDS.count("say hi") == 1
+                result = request("/api/console/command", {"command": "say lost reply"}, owner, 502)
+                assert not result["ok"] and COMMANDS.count("say lost reply") == 1
+                print("PASS 3 samples, 2 status connections including forced disconnect, no command replay", flush=True)
             assert "Steve" in request("/api/console/complete?input=tp%20St", token=owner)["suggestions"]
             request("/api/mcp", code=401)
             request("/api/unknown", code=404)

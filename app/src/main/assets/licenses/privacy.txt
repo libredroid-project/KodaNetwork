@@ -1,6 +1,6 @@
 Privacy Policy
 
-Last Updated: December 2026
+Last Updated: 17 December 2026
 
 1. Introduction & Data Controller
 
@@ -11,7 +11,7 @@ Karol Brzostowski
 Fixberg 17, 33106 Paderborn-Wewer, Germany
 Email: support@kodaserv.eu
 
-Note on Legal Capacity: The developer of KodaHosting is a minor under German law (§ 106 BGB, beschränkte Geschäftsfähigkeit). Legal responsibility for the operation of this service, including data protection matters, is jointly held by the legal guardians. Correspondence regarding data protection, including requests under the GDPR, can be addressed to the email above. The legal guardians can be reached via the same address.
+Please send privacy requests to the contact above. Include only the information needed to identify your request. Never send passwords, access tokens or recovery codes.
 
 2. Information We Collect & Process
 
@@ -37,7 +37,7 @@ KodaHosting processes certain data to function correctly:
 
 - AI assistance and crash analysis. With your consent, the app can send your question, relevant log excerpts, device details and server configuration through our Supabase function to OpenRouter and the selected AI model provider. Logs can contain player names, IP addresses, chat and credentials. Review the data before submitting. You can withdraw consent in settings. See the AI notice for examples of providers.
 
-- Support Tickets: If you contact us through the in-app support ticket system, the developer console, or request a password reset or verification code, we process your email address and your message, including diagnostic information attached to the ticket (device model, app version, memory, network type, and the names and status of your hosted servers). Emails are delivered via Resend, a third-party email delivery service. Files attached to support requests are uploaded to storage. Anyone who obtains a public attachment link can view its contents. Remove secrets and personal information before uploading.
+- Support Tickets: If you contact us through the in-app support ticket system, the developer console, or request a password reset or verification code, we process your email address and your message. In the current Android app, you can choose to include your device model, Android version and app version with a bug report. Previous versions also sent device memory, battery, network type, display preferences and hosted server names and status with support requests. Emails are delivered via Resend, a third-party email delivery service. Files attached to support requests are uploaded to storage. Anyone who obtains a public attachment link can view its contents. Remove secrets and personal information before uploading.
 
 - Moderation, Bans and Appeals: If we restrict or ban a device or account, we process the app/device identifier (app UUID and hardware ID), the reason, the time, the appeal messages you send and the decision. This data is used to enforce our terms, prevent abuse and handle appeals. The legal basis is Art. 6(1)(f) GDPR (security and abuse prevention). A rejected appeal starts a 7-day waiting period before another appeal can be opened. For severe abuse we can close ticket creation for an account completely; crisis support remains reachable in that case.
 
@@ -81,18 +81,18 @@ However, no method of transmission over the Internet or method of electronic sto
 
 6. Data Retention
 
-We retain your account information (email address and authentication data) for as long as your account is active. Server management metadata (server names, configurations, status) is stored in the Supabase database. When you delete a server or your account, the active entry is marked as deleted and removed from public listings; the server record itself is kept as a contract record for the statutory retention period described below.
+We store your account information while your account is active. The database holds server management records such as names, settings and status. When a record is marked as deleted, it may still be present in the database.
 
 Server files and local access settings remain until you remove them or the server data. The optional local MCP audit records the time, tool and outcome. The plugin may additionally record the remote address, duration, error and filtered arguments. Each implementation rotates the log at approximately 2 MiB and retains one previous file until it is replaced or deleted. Disabling logging does not erase existing logs. Data copied to external clients is subject to their own retention practices.
 
-Upon account deletion, your profile data (email address, Minecraft link, nickname, two-factor data and device tokens) is removed from our systems within 30 days, except where we are legally required to retain it or where it is stored in backups that are deleted on the normal backup cycle. Server records are retained for the contract retention period, and support tickets (including ban appeals) are retained as security and abuse records in anonymized form.
+Deleting a profile, requesting deletion of all personal data and removing local server files are distinct actions. When a full deletion request is approved, the deletion process removes your active account, marks associated server records as deleted and replaces account identifiers in support tickets and messages. This does not erase the ticket text, files or all records of the request.
 
 The following retention rules apply in addition:
 
-- Extension download statistics are stored for 12 months and then deleted automatically by a daily cleanup job. They are not linked to an account.
-- If you request a full data deletion and it is approved, your account and all personal data that is not legally required are deleted immediately. Records we must retain are moved into a separate, access-restricted retention table and deleted when the legal deadline ends: billing and payment records after 10 years (§ 147 AO, § 257 HGB), contract and server records after 6 years, and security or abuse evidence after 180 days.
+- Extension download events older than 365 days are removed by a daily cleanup job.
+- On full account deletion, the service creates restricted summaries to document service use, resolve disputes and prevent abuse. The configured periods are 2,190 days for contract and server summaries and 180 days for security and support summaries. A daily job removes expired summaries. These periods apply to those separate copies only. They are technical settings, not general statutory deadlines.
 - Data export requests create a ZIP in our storage. The download link is valid for seven days; after that you can request a new export. The export contains the data stored for your account and linked devices, including extension publishing data if you used the developer console.
-- Support tickets, including developer support tickets and ban appeals, are kept while the ticket is open and afterwards as security and abuse records so decisions stay reviewable. When an account is deleted, the reference to the account is removed (the ticket is anonymized); the ticket itself is not deleted. The retention summary for security and abuse evidence is deleted after 180 days.
+- Support messages, appeals and their attachments are kept for case history and abuse review. The summary cleanup does not delete the original records. Message text, screenshots, logs and other attachments may still identify you even after account identifiers have been replaced. Ordinary attachments can remain accessible to anyone with their links. Avoid sending personal data or secrets. You can request a review or removal of specific messages, files or remaining server records via the contact address in section 12. We will assess any continuing need to keep them and explain any limits on deletion.
 - Published extension packages are retained for 365 days. Only the newest approved package is publicly downloadable; support may hand out an older release inside this window for a documented reason, for example a legal request. After 365 days older package files are deleted, while the newest approved package stays available.
 
 7. Your GDPR Rights (User Rights)
@@ -145,5 +145,3 @@ https://www.ldi.nrw.de
 
 If you have any questions or suggestions about our Privacy Policy, or if you wish to exercise your data protection rights, please contact us at:
 Email: support@kodaserv.eu
-
-For matters concerning the developer's status as a minor, the legal guardians can be reached via the same email address.

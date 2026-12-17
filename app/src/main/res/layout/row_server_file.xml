@@ -1,0 +1,15 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
+    android:orientation="horizontal" android:gravity="center_vertical" android:focusable="true" android:clickable="true">
+    <ImageView android:id="@+id/files_icon" style="@style/EditorTool" android:importantForAccessibility="no"/>
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingVertical="9dp" android:paddingHorizontal="4dp">
+        <TextView android:id="@+id/files_name" style="@style/EditorLabel" android:textSize="15sp"
+            android:layout_width="match_parent" android:textColor="@color/txt_primary" android:ellipsize="middle"/>
+        <TextView android:id="@+id/files_detail" style="@style/EditorLabel" android:layout_width="match_parent"
+            android:layout_marginTop="2dp" android:ellipsize="end"/>
+    </LinearLayout>
+    <ImageButton android:id="@+id/files_more" style="@style/EditorTool"
+        android:src="@drawable/ic_website_more" android:contentDescription="@string/website_more"/>
+</LinearLayout>

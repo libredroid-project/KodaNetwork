@@ -32,7 +32,7 @@
             android:layout_width="40dp" android:layout_height="40dp"
             android:src="@android:drawable/ic_media_previous"
             android:background="#111111"
-            android:tint="#FF6B00"/>
+            app:tint="@color/card_icon"/>
         
         <LinearLayout android:id="@+id/layout_header_normal"
             android:layout_width="0dp" android:layout_height="match_parent"
@@ -507,13 +507,13 @@
             
             <LinearLayout android:layout_width="0dp" android:layout_height="64dp"
                 android:layout_weight="1" android:orientation="horizontal"
-                android:gravity="center_vertical" android:background="@drawable/bg_mc_panel"
+                android:gravity="center_vertical" android:background="@drawable/input_console_bg"
                 android:paddingStart="16dp" android:paddingEnd="8dp"
                 android:elevation="8dp">
                 
                 <EditText android:id="@+id/et_cmd"
                     android:layout_width="0dp" android:layout_height="match_parent"
-                    android:layout_weight="1" android:background="@drawable/bg_mc_panel"
+                    android:layout_weight="1" android:background="@null"
                     android:textColor="#FFFFFF" android:textSize="16sp"
                     android:fontFamily="@font/font_koda" android:hint="Enter a command..."
                     android:textColorHint="#555555" android:imeOptions="actionSend"
@@ -529,47 +529,7 @@
     </FrameLayout>
 
     <!-- ══════════ FILES ══════════ -->
-    <LinearLayout android:id="@+id/panel_files"
-        android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:orientation="vertical" android:visibility="gone"
-        android:padding="12dp">
-        <LinearLayout android:id="@+id/files_path_container"
-            android:layout_width="match_parent" android:layout_height="36dp"
-            android:orientation="horizontal" android:gravity="center_vertical"
-            android:background="#111111"
-            android:paddingStart="16dp" android:paddingEnd="8dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="~/servers/" android:textColor="#FFFFFF"
-                android:textSize="12sp" android:fontFamily="@font/font_koda"/>
-            <TextView android:id="@+id/tv_files_root"
-                android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textColor="#FFFFFF" android:textSize="12sp"
-                android:fontFamily="@font/font_koda"         android:ellipsize="middle"/>
-            <ImageButton android:id="@+id/btn_files_trash"
-                android:layout_width="32dp" android:layout_height="32dp"
-                android:layout_marginEnd="4dp"
-                android:src="@android:drawable/ic_menu_delete"
-                android:background="#111111"
-                app:tint="#8A8A9A"/>
-            <ImageButton android:id="@+id/btn_import_file"
-                android:layout_width="32dp" android:layout_height="32dp"
-                android:src="@android:drawable/ic_menu_add"
-                android:background="#111111"
-                app:tint="#FF6B00"/>
-        </LinearLayout>
-        <View android:layout_width="match_parent" android:layout_height="1dp"
-            android:background="#111111"/>
-        <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:background="@drawable/bg_mc_panel">
-            <LinearLayout android:id="@+id/layout_files"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="4dp"/>
-        </ScrollView>
-    </LinearLayout>
+    <include layout="@layout/server_files_panel"/>
     <!-- ══════════ PLUGINS/MODS ══════════ -->
     <LinearLayout android:id="@+id/panel_plugins"
         android:layout_width="match_parent" android:layout_height="0dp"
@@ -581,7 +541,7 @@
             android:padding="4dp">
             <EditText android:id="@+id/et_plugin_search"
                 android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:background="@drawable/bg_mc_panel"
+                android:layout_weight="1" android:background="@drawable/input_field"
                 android:padding="12dp" android:hint="Search Modrinth..."
                 android:textColorHint="#555555" android:textColor="#FFFFFF"
                 android:textSize="14sp" android:fontFamily="@font/font_koda"/>
@@ -589,7 +549,7 @@
                 android:layout_width="48dp" android:layout_height="48dp"
                 android:background="#111111"
                 android:src="@android:drawable/ic_menu_search"
-                app:tint="#FF6B00"/>
+                app:tint="@color/card_icon"/>
         </LinearLayout>
         
         <ProgressBar android:id="@+id/pb_plugins"
@@ -625,16 +585,16 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="DATABASE CONFIG" android:textColor="#FFFFFF"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="12dp"/>
 
                     <!-- database name -->
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="DATABASE NAME" android:textColor="#FFFFFF"
                         android:textSize="10sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="6dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="6dp"/>
                     <EditText android:id="@+id/et_db_name"
                         android:layout_width="match_parent" android:layout_height="52dp"
-                        android:background="@drawable/bg_mc_panel"
+                        android:background="@drawable/input_field"
                         android:textColor="#FFFFFF" android:textSize="15sp"
                         android:fontFamily="@font/font_koda"
                         android:textColorHint="#555555"
@@ -648,10 +608,10 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="USERNAME" android:textColor="#FFFFFF"
                         android:textSize="10sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="6dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="6dp"/>
                     <EditText android:id="@+id/et_db_user"
                         android:layout_width="match_parent" android:layout_height="52dp"
-                        android:background="@drawable/bg_mc_panel"
+                        android:background="@drawable/input_field"
                         android:textColor="#FFFFFF" android:textSize="15sp"
                         android:fontFamily="@font/font_koda"
                         android:textColorHint="#555555"
@@ -662,14 +622,14 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="PASSWORD" android:textColor="#FFFFFF"
                         android:textSize="10sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="6dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="6dp"/>
                     <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
                         android:orientation="horizontal" android:gravity="center_vertical"
                         android:layout_marginBottom="16dp">
                         <EditText android:id="@+id/et_db_pass"
                             android:layout_width="0dp" android:layout_height="match_parent"
                             android:layout_weight="1"
-                            android:background="@drawable/bg_mc_panel"
+                            android:background="@drawable/input_field"
                             android:textColor="#FFFFFF" android:textSize="15sp"
                             android:fontFamily="@font/font_koda"
                             android:textColorHint="#555555"
@@ -699,7 +659,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="@string/server_info" android:textColor="#FFFFFF"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="12dp"/>
                     <TextView android:id="@+id/tv_settings_info"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:textColor="#FFFFFF" android:textSize="12sp"
@@ -835,7 +795,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="@string/ram_allocation" android:textColor="#FFFFFF"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="12dp"/>
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:gravity="center_vertical"
                         android:layout_marginBottom="12dp">
@@ -845,9 +805,8 @@
                         <TextView android:id="@+id/tv_settings_ram" android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="1024MB" android:textColor="#FFFFFF" android:textSize="14sp" android:fontFamily="@font/font_koda" android:textStyle="bold"/>
                     </LinearLayout>
-                    <SeekBar android:id="@+id/seek_settings_ram"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:progressTint="#FF6B00" android:thumbTint="#FF6B00"/>
+                    <eu.kodanetwork.mchost.ui.widget.KodaSeekBar android:id="@+id/seek_settings_ram"
+                        android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height"/>
                     <TextView android:id="@+id/tv_settings_ram_details"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="10dp" android:textColor="#AAAAAA"
@@ -883,7 +842,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="@string/network_automation" android:textColor="#FFFFFF"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="12dp"/>
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:text="@string/network_automation_desc"
                         android:textColor="#FFFFFF" android:textSize="12sp"
@@ -1082,35 +1041,35 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="@string/gameplay_settings" android:textColor="#FFFFFF"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="16dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="16dp"/>
                         
                     <!-- motd -->
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="16dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="MOTD" android:textColor="#FFFFFF" android:textSize="13sp" android:layout_marginBottom="4dp" android:fontFamily="monospace"/>
-                        <EditText android:id="@+id/et_motd" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/bg_mc_panel" android:textColor="#FFFFFF" android:textSize="13sp" android:paddingStart="8dp" android:paddingEnd="8dp" android:hint="A Kodanetwork server" android:fontFamily="monospace"/>
+                        <EditText android:id="@+id/et_motd" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/input_field" android:textColor="#FFFFFF" android:textSize="13sp" android:paddingStart="8dp" android:paddingEnd="8dp" android:hint="A Kodanetwork server" android:fontFamily="monospace"/>
                     </LinearLayout>
 
                     <!-- level name -->
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="16dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Level Name" android:textColor="#FFFFFF" android:textSize="13sp" android:layout_marginBottom="4dp" android:fontFamily="monospace"/>
-                        <EditText android:id="@+id/et_level_name" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/bg_mc_panel" android:textColor="#FFFFFF" android:textSize="13sp" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="world" android:fontFamily="monospace"/>
+                        <EditText android:id="@+id/et_level_name" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/input_field" android:textColor="#FFFFFF" android:textSize="13sp" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="world" android:fontFamily="monospace"/>
                     </LinearLayout>
 
                     <!-- level seed -->
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="16dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Level Seed" android:textColor="#FFFFFF" android:textSize="13sp" android:layout_marginBottom="4dp" android:fontFamily="monospace"/>
-                        <EditText android:id="@+id/et_level_seed" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/bg_mc_panel" android:textColor="#FFFFFF" android:textSize="13sp" android:paddingStart="8dp" android:paddingEnd="8dp" android:hint="Leave empty for random" android:fontFamily="monospace"/>
+                        <EditText android:id="@+id/et_level_seed" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/input_field" android:textColor="#FFFFFF" android:textSize="13sp" android:paddingStart="8dp" android:paddingEnd="8dp" android:hint="Leave empty for random" android:fontFamily="monospace"/>
                     </LinearLayout>
 
                     <!-- max players and spawn protection -->
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:layout_marginBottom="16dp">
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginEnd="8dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/max_players" android:textColor="#FFFFFF" android:textSize="13sp" android:layout_marginBottom="4dp" android:fontFamily="monospace"/>
-                            <EditText android:id="@+id/et_max_players" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/bg_mc_panel" android:textColor="#FFFFFF" android:textSize="13sp" android:inputType="number" android:gravity="center" android:text="20" android:fontFamily="monospace"/>
+                            <EditText android:id="@+id/et_max_players" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/input_field" android:textColor="#FFFFFF" android:textSize="13sp" android:inputType="number" android:gravity="center" android:text="20" android:fontFamily="monospace"/>
                         </LinearLayout>
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="8dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Spawn Protection" android:textColor="#FFFFFF" android:textSize="13sp" android:layout_marginBottom="4dp" android:fontFamily="monospace"/>
-                            <EditText android:id="@+id/et_spawn_protection" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/bg_mc_panel" android:textColor="#FFFFFF" android:textSize="13sp" android:inputType="number" android:gravity="center" android:text="16" android:fontFamily="monospace"/>
+                            <EditText android:id="@+id/et_spawn_protection" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/input_field" android:textColor="#FFFFFF" android:textSize="13sp" android:inputType="number" android:gravity="center" android:text="16" android:fontFamily="monospace"/>
                         </LinearLayout>
                     </LinearLayout>
 
@@ -1118,18 +1077,18 @@
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:layout_marginBottom="16dp">
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginEnd="8dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Max Build Height" android:textColor="#FFFFFF" android:textSize="13sp" android:layout_marginBottom="4dp" android:fontFamily="monospace"/>
-                            <EditText android:id="@+id/et_max_build_height" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/bg_mc_panel" android:textColor="#FFFFFF" android:textSize="13sp" android:inputType="number" android:gravity="center" android:text="256" android:fontFamily="monospace"/>
+                            <EditText android:id="@+id/et_max_build_height" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/input_field" android:textColor="#FFFFFF" android:textSize="13sp" android:inputType="number" android:gravity="center" android:text="256" android:fontFamily="monospace"/>
                         </LinearLayout>
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="8dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Gamemode" android:textColor="#FFFFFF" android:textSize="13sp" android:layout_marginBottom="4dp" android:fontFamily="monospace"/>
-                            <Spinner android:id="@+id/spinner_gamemode" android:layout_width="match_parent" android:layout_height="40dp" android:background="#111111" android:popupBackground="#241C18"/>
+                            <Spinner android:id="@+id/spinner_gamemode" android:layout_width="match_parent" android:layout_height="40dp" android:background="#111111" android:popupBackground="@color/card_surface"/>
                         </LinearLayout>
                     </LinearLayout>
 
                     <!-- difficulty -->
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="16dp">
                         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/difficulty" android:textColor="#FFFFFF" android:textSize="13sp" android:fontFamily="monospace"/>
-                        <Spinner android:id="@+id/spinner_difficulty" android:layout_width="120dp" android:layout_height="40dp" android:background="#111111" android:popupBackground="#241C18" />
+                        <Spinner android:id="@+id/spinner_difficulty" android:layout_width="120dp" android:layout_height="40dp" android:background="#111111" android:popupBackground="@color/card_surface" />
                     </LinearLayout>
 
                     <!-- view distance -->
@@ -1141,7 +1100,7 @@
                             <TextView android:id="@+id/tv_view_distance_val" android:layout_width="wrap_content" android:layout_height="wrap_content"
                                 android:text="10" android:textColor="#FFFFFF" android:textSize="13sp" android:fontFamily="monospace"/>
                         </LinearLayout>
-                        <SeekBar android:id="@+id/sb_view_distance" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        <eu.kodanetwork.mchost.ui.widget.KodaSeekBar android:id="@+id/sb_view_distance" android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height"
                             android:max="27" android:progress="5" android:layout_marginTop="8dp"/>
                     </LinearLayout>
 
@@ -1154,7 +1113,7 @@
                             <TextView android:id="@+id/tv_sim_distance_val" android:layout_width="wrap_content" android:layout_height="wrap_content"
                                 android:text="10" android:textColor="#FFFFFF" android:textSize="13sp" android:fontFamily="monospace"/>
                         </LinearLayout>
-                        <SeekBar android:id="@+id/sb_sim_distance" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        <eu.kodanetwork.mchost.ui.widget.KodaSeekBar android:id="@+id/sb_sim_distance" android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height"
                             android:max="27" android:progress="5" android:layout_marginTop="8dp"/>
                     </LinearLayout>
                     
@@ -1231,7 +1190,7 @@
                     </LinearLayout>
 
                     <!-- resource pack section -->
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Resource Pack" android:textColor="#FFFFFF" android:textSize="11sp" android:fontFamily="@font/font_koda" android:letterSpacing="0.1" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Resource Pack" android:textColor="#FFFFFF" android:textSize="11sp" android:fontFamily="@font/font_koda" android:letterSpacing="0" android:layout_marginBottom="8dp"/>
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="#111111" android:padding="12dp" android:layout_marginBottom="8dp">
                         <TextView android:id="@+id/tv_resource_pack_url" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="No resource pack active." android:textColor="#FFFFFF" android:textSize="12sp" android:layout_marginBottom="12dp" android:maxLines="2" android:ellipsize="end" android:fontFamily="monospace"/>
                         
@@ -1283,7 +1242,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="DANGER ZONE" android:textColor="#FFFFFF"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="12dp"/>
 
                     <com.google.android.material.button.MaterialButton
         android:background="@drawable/bg_mc_button_red"

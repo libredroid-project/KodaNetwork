@@ -194,10 +194,10 @@
     <string name="dns_record_desc">请设置以下 DNS 记录：</string>
     <string name="verify_configuration">验证配置</string>
     <string name="unverified">未验证</string>
-    <string name="bedrock_support">基岩版支持</string>
-    <string name="geyser_floodgate">Geyser &amp; Floodgate (自动安装)</string>
-    <string name="voicechat_support">语音聊天支持</string>
-    <string name="simple_voice_chat">Simple Voice Chat (自动安装)</string>
+    <string name="bedrock_support">基岩版（测试版）</string>
+    <string name="geyser_floodgate">Geyser 和 Floodgate 使用基岩版端口，需要同时支持 TCP 和 UDP。</string>
+    <string name="voicechat_support">Simple Voice Chat</string>
+    <string name="simple_voice_chat">KodaHosting 会自动分配 UDP 端口，并在下次启动时安装服务器插件。</string>
     <string name="gameplay_settings">游戏设置</string>
     <string name="max_players">最大玩家数</string>
     <string name="difficulty">难度</string>
@@ -469,9 +469,9 @@
     <string name="first_server_voice_yes_desc">添加游戏内语音聊天。</string>
     <string name="first_server_voice_no">不，仅文字</string>
     <string name="first_server_bedrock_title">Bedrock 玩家？</string>
-    <string name="first_server_bedrock_desc">仅支持 Paper。我会安装 Geyser 和 Floodgate。</string>
+    <string name="first_server_bedrock_desc">在 Paper 上通过 Geyser 和 Floodgate 测试基岩版互通。</string>
     <string name="first_server_bedrock_yes">是，也支持 Bedrock</string>
-    <string name="first_server_bedrock_yes_desc">Java 和 Bedrock 玩家都可以加入。</string>
+    <string name="first_server_bedrock_yes_desc">尝试使用基岩版客户端加入。</string>
     <string name="first_server_bedrock_no">不，仅 Java</string>
     <string name="first_server_name_title">命名服务器</string>
     <string name="first_server_name_step">最后一步</string>
@@ -487,7 +487,7 @@
     <string name="auto_status_type">类型：%1$s</string>
     <string name="auto_status_voice">语音聊天：%1$s</string>
     <string name="auto_status_bedrock">Bedrock：%1$s</string>
-    <string name="auto_status_bedrock_paper">Bedrock：需要 Paper</string>
+    <string name="auto_status_bedrock_paper">基岩版需要 Paper、Purpur 或 Folia</string>
     <string name="auto_status_online">在线模式 · %1$s RAM</string>
     <string name="wizard_back">返回</string>
     <string name="wizard_summary_label">摘要</string>
@@ -719,7 +719,7 @@
     <string name="tutorial_welcome_body">直接在手机上托管你自己的 Minecraft 服务器, , 完全免费。无需电脑、无需 VPS、无需月费。创建服务器、安装模组，一切都在这里管理。</string>
     <string name="tutorial_ack">开始吧</string>
     <string name="tutorial_tos_title">服务条款</string>
-    <string name="tutorial_tos_confirm">我已阅读并接受服务条款</string>
+    <string name="tutorial_tos_confirm">我同意服务条款并已阅读隐私政策。</string>
     <string name="tutorial_tos_accept">接受并继续</string>
     <string name="tutorial_tos_close">关闭</string>
     <string name="tutorial_hint_new_server_title">创建你的第一个服务器</string>
@@ -802,8 +802,8 @@
     <string name="praetor_recovery_zip_failed">无法解压 ZIP。服务器保持休眠状态。</string>
     <string name="praetor_recovery_deleting">正在从云端删除服务器…</string>
     <string name="praetor_recovery_deleted_done">已从云端删除服务器。</string>
-    <string name="pr_files_missing_msg">服务器&quot;%1$s&quot;处于休眠状态，但其文件在此设备上缺失（例如重新安装后）。你还有备份 ZIP 吗？</string>
-    <string name="pr_files_import">我有备份 ZIP</string>
+    <string name="pr_files_missing_msg">此设备上缺少 %1$s 的文件。请选择服务器文件夹或 ZIP 备份来恢复。</string>
+    <string name="pr_files_import">恢复备份</string>
     <string name="pr_files_delete">文件丢失</string>
     <string name="pr_files_cancel">保持休眠</string>
     <string name="pr_files_zip_failed">ZIP 导入失败：</string>
@@ -1099,7 +1099,7 @@
     <string name="welcome_intro">KodaHosting 把你的手机变成 Minecraft 服务器。服务器运行在你的设备上，连接通过我们的隧道转发，无需端口映射，完全免费。整个设置只需两分钟。</string>
     <string name="welcome_continue">继续</string>
     <string name="welcome_legal_title">服务条款与隐私</string>
-    <string name="welcome_legal_checkbox">我已年满 16 周岁（或已获得监护人同意），并接受服务条款和隐私政策。</string>
+    <string name="welcome_legal_checkbox">我已年满 16 周岁或已获得监护人许可。我同意服务条款并已阅读隐私政策。</string>
     <string name="welcome_legal_accept">接受并继续</string>
     <string name="welcome_background_title">后台运行</string>
     <string name="welcome_background_text">为了让服务器在熄屏后继续运行，请允许电池例外和通知。可以跳过，应用之后会提醒你。</string>
@@ -1109,7 +1109,7 @@
     <string name="welcome_skip">暂时跳过</string>
     <string name="welcome_recovery_title">旧服务器</string>
     <string name="welcome_recovery_checking">正在检查这台设备上是否有过服务器……</string>
-    <string name="welcome_recovery_found">找到 %1$d 个来自之前安装的服务器：%2$s。你可以导入（每个服务器选择一个备份 ZIP），也可以永久删除。</string>
+    <string name="welcome_recovery_found">找到了上次安装的 %1$d 个服务器（%2$s）。你可以为每个服务器选择文件夹或 ZIP 备份，也可以永久删除这些条目。</string>
     <string name="welcome_recovery_import">导入我的服务器</string>
     <string name="welcome_recovery_delete">永久删除</string>
     <string name="welcome_recovery_importing">正在把服务器绑定到这台设备……</string>
@@ -1190,7 +1190,7 @@
     <string name="welcome_account_linked">已登录。欢迎回来！</string>
     <string name="welcome_done_text">一切就绪。创建你的第一个服务器，邀请朋友，玩得开心 ❤</string>
     <string name="welcome_start">开始使用 KODAHOSTING</string>
-    <string name="welcome_legal_summary">KodaHosting 是一个免费的私人项目。摘要：\n\n\u2022 应用在你的设备上运行 Minecraft 服务器\n\u2022 我们存储你的账户数据（邮箱、设备信息）以维持服务运行\n\u2022 我们绝不出售数据，没有广告，没有追踪\n\u2022 你可以随时删除账户和数据\n\n完整文档：\u003ca href=\"https://host.kodanetwork.eu/tos.html\"\u003e服务条款\u003c/a\u003e和\u003ca href=\"https://host.kodanetwork.eu/privacy.html\"\u003e隐私政策\u003c/a\u003e</string>\n
+    <string name="welcome_legal_summary">服务器在此手机上运行。KodaHosting 会处理设备和连接数据，以提供服务并防止滥用。注册后还会保存邮箱和个人资料。你可以申请导出或删除数据。部分记录、工单和附件可能会保留。&lt;br&gt;&lt;br&gt;&lt;a href=\"tos.txt\"&gt;服务条款&lt;/a&gt; · &lt;a href=\"privacy.txt\"&gt;隐私政策&lt;/a&gt;</string>\n
     <!-- login & register in plain human words -->
     <string name="auth_sign_in_title">登录</string>
     <string name="auth_register_title">创建账号</string>
@@ -1208,7 +1208,7 @@
     <string name="auth_loading">正在登录……</string>
     <string name="auth_registering">正在创建账号……</string>
     <string name="auth_error_empty">请填写邮箱和密码</string>
-    <string name="auth_error_legal">请先接受服务条款和隐私政策</string>
+    <string name="auth_error_legal">请阅读隐私政策并同意服务条款。</string>
     <string name="auth_error_generic">操作失败：%1$s</string>
     <string name="export_saved_to">已保存到下载文件夹：%1$s</string>
     <string name="welcome_recovery_zip_ok">已导入 %1$s 的世界</string>
@@ -1295,7 +1295,6 @@
     <string name="sd_toast_unpacking">正在解压 %1$s…</string>
     <string name="sd_toast_unpacked">%1$s 已解压</string>
     <string name="sd_toast_unpack_failed">无法解压 %1$s：%2$s</string>
-    <string name="sd_toast_rar_password">此 RAR 压缩包有密码保护，无法在这里解压。</string>
     <string name="nbt_readonly">NBT 视图，只读</string>
     <string name="nbt_parse_failed">无法读取的 NBT 数据：%1$s</string>
     <string name="fe_blocked_type">无法打开此类文件</string>
@@ -1966,10 +1965,6 @@
     <string name="website_donate">捐赠</string>
     <string name="website_more">更多</string>
     <string name="attach_perm_title">照片和文件</string>
-    <string name="attach_perm_message">要把截图、日志或文件附加到工单，Koda 需要读取你的照片和下载内容。只有在你点击发送后才会上传。</string>
-    <string name="attach_perm_allow">允许</string>
-    <string name="attach_perm_later">暂不</string>
-    <string name="attach_perm_settings">打开设置</string>
     <string name="attach_viewer_error">无法打开此文件</string>
     <string name="attach_viewer_loading">加载中…</string>
     <string name="chat_browse_files">浏览文件…</string>
@@ -1997,4 +1992,6 @@
     <string name="ultra_warning_arming">正在开启独占模式…</string>
     <string name="praetor_ram_reduced">内存已降至 %1$s</string>
     <string name="ram_details_with_max">设备共 %1$s · 已分配 %2$d%% · 当前可用 %3$s\n此模式上限：%4$s</string>
+    <string name="bedrock_download_failed">无法安装基岩版插件。请检查网络连接并重启服务器。</string>
+    <string name="bedrock_port_unavailable">当前没有可用的基岩版端口，请稍后重试。</string>
 </resources>

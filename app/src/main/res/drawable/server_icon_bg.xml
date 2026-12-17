@@ -19,6 +19,6 @@
 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#FF6B00" />
+    <solid android:color="@color/card_control" />
     <corners android:radius="@dimen/koda_corner_radius" />
 </shape>

@@ -57,7 +57,7 @@
                 android:contentDescription="@string/ban_appeal_chat"
                 android:padding="10dp"
                 android:src="@drawable/ic_chat_bubble"
-                android:tint="#F5F5F7"
+                app:tint="#F5F5F7"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -156,7 +156,7 @@
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginTop="18dp"
-            android:backgroundTint="#241C18"
+            android:backgroundTint="@color/card_surface"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:text="@string/ban_servers_button"

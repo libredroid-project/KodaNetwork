@@ -31,6 +31,11 @@ public class DebugWarningActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                // This screen has its own exit flow.
+            }
+        });
 
         // keep it secure and fullscreen, this popup should own the display
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -60,8 +65,5 @@ public class DebugWarningActivity extends AppCompatActivity {
         }.start();
     }
 
-    @Override
-    public void onBackPressed() {
-        // back is blocked, only the countdown gets to end this
-    }
+
 }

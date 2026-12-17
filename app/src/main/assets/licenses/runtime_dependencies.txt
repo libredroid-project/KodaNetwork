@@ -64,7 +64,6 @@ com.github.bumptech.glide:annotations:4.16.0  →  glide.txt
 com.github.bumptech.glide:disklrucache:4.16.0  →  glide.txt
 com.github.bumptech.glide:gifdecoder:4.16.0  →  glide.txt
 com.github.bumptech.glide:glide:4.16.0  →  glide.txt
-com.github.junrar:junrar:8.1.1  →  unrar_license.txt
 com.google.android.gms:play-services-auth-api-phone:18.0.1  →  play_services.txt
 com.google.android.gms:play-services-auth-base:18.0.4  →  play_services.txt
 com.google.android.gms:play-services-auth:20.7.0  →  play_services.txt
@@ -97,5 +96,4 @@ org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.1  →  coroutines.txt
 org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.1  →  coroutines.txt
 org.jetbrains:annotations:23.0.0  →  apache_2.txt
 org.json:json:20231013  →  orgjson.txt
-org.slf4j:slf4j-api:2.0.17  →  runtime_notices.txt
 org.tukaani:xz:1.9  →  xz_java.txt

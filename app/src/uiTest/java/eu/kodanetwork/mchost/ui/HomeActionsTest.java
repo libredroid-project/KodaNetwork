@@ -116,10 +116,22 @@ public class HomeActionsTest {
         assertTrue(done.getAsBoolean());
     }
 
+    @Test public void importEntryOpensStandaloneWizardInBothMenus() {
+        HomeActions.show(host);
+        latest().findViewById(R.id.btn_import).performClick();
+        assertEquals(ImportServerActivity.class.getName(),
+                shadowOf(host).getNextStartedActivity().getComponent().getClassName());
+        host.setContentView(R.layout.activity_main_website);
+        HomeActions.bindWebsite(host, () -> {});
+        host.findViewById(R.id.btn_import).performClick();
+        assertEquals(ImportServerActivity.class.getName(),
+                shadowOf(host).getNextStartedActivity().getComponent().getClassName());
+    }
+
     @Test public void menuAndTicketTypesHaveIconsAndOpenTheRightForm() throws Exception {
         HomeActions.show(host);
         Dialog more = latest();
-        rows(more, R.id.test_menu, R.id.btn_support_main, R.id.btn_debug_log, R.id.fab_add_db,
+        rows(more, R.id.btn_import, R.id.test_menu, R.id.btn_support_main, R.id.btn_debug_log, R.id.fab_add_db,
                 R.id.btn_discord_main, R.id.btn_github_main, R.id.btn_donate_main);
         capture(more, "home-more");
         more.findViewById(R.id.btn_support_main).performClick();
@@ -153,7 +165,7 @@ public class HomeActionsTest {
         prefs.edit().putString("theme_mode", "light").commit();
         HomeActions.show(host);
         Dialog more = latest();
-        rows(more, R.id.test_menu, R.id.btn_support_main, R.id.btn_debug_log, R.id.fab_add_db,
+        rows(more, R.id.btn_import, R.id.test_menu, R.id.btn_support_main, R.id.btn_debug_log, R.id.fab_add_db,
                 R.id.btn_discord_main, R.id.btn_github_main, R.id.btn_donate_main);
         more.findViewById(R.id.btn_donate_main).performClick();
         Dialog donate = latest();

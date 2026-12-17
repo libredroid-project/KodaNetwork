@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <color name="koda_startup_background">#111213</color>
-    <string name="startup_count">%1$d / %2$d</string>
+    <string name="startup_count" translatable="false">%1$d / %2$d</string>
     <string name="startup_internet">Checking internet access</string>
     <string name="startup_security">Checking device security</string>
     <string name="startup_account">Verifying account access</string>
@@ -31,4 +31,9 @@
     <string name="preview_security">Security warning</string>
     <string name="preview_overload">Infrastructure overload</string>
     <string name="preview_version">Server version change</string>
+    <string name="update_ready">Update ready</string>
+    <string name="update_restart_info">Installing the update will restart KodaHosting. Your servers must be stopped first.</string>
+    <string name="update_install">Install and restart</string>
+    <string name="update_stop_servers">Stop all servers and wait for setup to finish before updating.</string>
+    <string name="update_store_missing">Could not open Google Play.</string>
 </resources>

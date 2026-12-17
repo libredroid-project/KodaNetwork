@@ -17,9 +17,9 @@
   SPDX-FileCopyrightText: 2026 KodaHosting
   SPDX-License-Identifier: GPL-3.0-only
 -->
-<!-- quiet button on a sheet: outline only, so the orange action stays the one that pops -->
+<!-- quiet button on a sheet: neutral fill, so the orange action stays the one that pops -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#2E2A26"/>
+    <solid android:color="@color/card_control"/>
     <corners android:radius="@dimen/koda_control_radius"/>
 </shape>

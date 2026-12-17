@@ -18,6 +18,8 @@
  */
 package eu.kodanetwork.mchost.util;
 
+import eu.kodanetwork.mchost.ui.widget.KodaSeekBar;
+import eu.kodanetwork.mchost.ui.widget.SegmentedSlider;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -127,12 +129,16 @@ public class AppleSkinHelper {
             Integer depthBox = depths.poll();
             int depth = depthBox == null ? 0 : depthBox;
             visited++;
+            if (v instanceof SegmentedSlider || v instanceof KodaSeekBar) continue;
 
             boolean chrome = isChrome(v);
             if (depth == 0) {
                 setSolidBackground(v, p.canvas);
             } else if (depth == 1) {
                 setSolidBackground(v, chrome ? p.chrome : p.canvas);
+            } else if (v instanceof EditText) {
+                // Keep the filled input distinct from the surrounding group.
+                ((EditText) v).setHintTextColor(p.textMuted);
             } else if (isSeparator(ctx, v)) {
                 setInsetSeparator(ctx, p, v);
             } else if (v instanceof MaterialCardView) {
@@ -152,9 +158,6 @@ public class AppleSkinHelper {
 
             if (v instanceof TextView) {
                 paintText((TextView) v, p, sans);
-            }
-            if (v instanceof EditText) {
-                ((EditText) v).setHintTextColor(p.textMuted);
             }
             if (v instanceof SwitchMaterial) {
                 paintSwitch((SwitchMaterial) v, p);
@@ -409,6 +412,10 @@ public class AppleSkinHelper {
         if (bg == null) return;
         if (bg instanceof android.graphics.drawable.StateListDrawable) {
             android.graphics.drawable.StateListDrawable states = (android.graphics.drawable.StateListDrawable) bg;
+            if (android.os.Build.VERSION.SDK_INT < 29) {
+                tintWrapped(states.getCurrent(), color, radiusPx);
+                return;
+            }
             for (int i = 0; i < states.getStateCount(); i++) {
                 tintWrapped(states.getStateDrawable(i), color, radiusPx);
             }
@@ -420,7 +427,7 @@ public class AppleSkinHelper {
         } else if (bg instanceof android.graphics.drawable.InsetDrawable) {
             tintWrapped(((android.graphics.drawable.InsetDrawable) bg).getDrawable(), color, radiusPx);
         } else if (bg instanceof GradientDrawable) {
-            GradientDrawable g = (GradientDrawable) bg;
+            GradientDrawable g = (GradientDrawable) bg.mutate();
             g.setColor(color);
             float current = g.getCornerRadius();
             if (current <= 0 && radiusPx > 0) g.setCornerRadius(radiusPx);

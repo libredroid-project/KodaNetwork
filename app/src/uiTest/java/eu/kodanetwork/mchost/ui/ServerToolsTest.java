@@ -411,6 +411,22 @@ public class ServerToolsTest {
             saveView(a.findViewById(R.id.app_top_bar),"server-header-"+skin);
             measure(menu.getWindow().getDecorView(),360,800);
             saveView(menu.getWindow().getDecorView(),"server-sheet-"+skin);
+            View surface = menu.findViewById(R.id.tool_sheet);
+            android.graphics.drawable.Drawable backgroundDrawable = surface.getBackground();
+            int fill = backgroundDrawable instanceof android.graphics.drawable.ColorDrawable solid
+                    ? solid.getColor()
+                    : ((android.graphics.drawable.GradientDrawable) backgroundDrawable).getColor().getDefaultColor();
+            // Android 15 enforces a transparent navigation bar. Check the actual surface below it.
+            View container = menu.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (container.getBackground() instanceof com.google.android.material.shape.MaterialShapeDrawable shape) {
+                assertEquals(skin, fill, shape.getFillColor().getDefaultColor());
+            }
+            assertFalse(skin, menu.getWindow().isNavigationBarContrastEnforced());
+            assertEquals(skin, androidx.core.graphics.ColorUtils.calculateLuminance(fill) > 0.5,
+                    androidx.core.view.WindowCompat.getInsetsController(menu.getWindow(), surface)
+                            .isAppearanceLightNavigationBars());
+            if (skin.equals("classic")) assertEquals(app.getColor(R.color.card_surface), fill);
+            if (skin.equals("light")) assertEquals(android.graphics.Color.WHITE, fill);
             if ("dev_material3_enabled".equals(skin)) {
                 TextView title=menu.findViewById(R.id.tool_row_title);
                 int background=Material3ThemeHelper.resolveRoles(menu.getContext()).surfaceContainer;

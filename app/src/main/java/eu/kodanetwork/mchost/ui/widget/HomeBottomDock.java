@@ -68,7 +68,7 @@ public class HomeBottomDock extends View {
 
     private int accentColor = 0xFFFF6B00;
     private int inkColor = Color.WHITE;
-    private int backgroundColor = 0xFF0A0807;
+    private int backgroundColor;
     private int shadowColor = 0x66000000;
     private LinearGradient scrimShader;
     private LinearGradient buttonShader;
@@ -118,7 +118,7 @@ public class HomeBottomDock extends View {
     private void refreshPalette() {
         Context context = getContext();
         boolean light = ThemeHelper.isLightMode(context);
-        backgroundColor = light ? 0xFFF5F5F5 : 0xFF0A0807;
+        backgroundColor = light ? 0xFFF5F5F5 : getContext().getColor(R.color.bg_void);
         shadowColor = light ? 0x3D000000 : 0x66000000;
 
         int accent = 0xFFFF6B00;

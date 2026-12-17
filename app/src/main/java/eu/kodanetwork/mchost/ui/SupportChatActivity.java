@@ -157,9 +157,9 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
     protected void onCreate(Bundle savedInstanceState) {
         Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
-        ThemeHelper.apply(this);
         setContentView(Material3ThemeHelper.isM3Enabled(this)
                 ? R.layout.activity_support_chat_m3 : R.layout.activity_support_chat);
+        ThemeHelper.apply(this);
 
         ticketId = getIntent().getStringExtra("TICKET_ID");
         ticketTitle = getIntent().getStringExtra("TICKET_TITLE");
@@ -218,7 +218,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
         etMessage = findViewById(R.id.et_message);
         inputPill = findViewById(R.id.ll_input_pill);
         if (inputPill != null) {
-            inputPill.setBackgroundResource(R.drawable.bg_chat_input_idle);
+            ThemeHelper.setComposerBackground(inputPill, R.drawable.bg_chat_input_idle);
         }
         etMessage.setOnFocusChangeListener((v, hasFocus) -> {
             if (!sendFillRunning) updateInputBackground();
@@ -250,21 +250,6 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
                 }
             }
         );
-        mediaPermissionLauncher = registerForActivityResult(
-            new ActivityResultContracts.RequestMultiplePermissions(),
-            result -> {
-                if (attachGrid == null || isFinishing()) return;
-                if (hasMediaPermission()) {
-                    loadGallery();
-                    return;
-                }
-                boolean permanent = !result.isEmpty();
-                for (String permission : result.keySet())
-                    if (shouldShowRequestPermissionRationale(permission)) permanent = false;
-                showPickerOptions(permanent);
-            }
-        );
-
         findViewById(R.id.btn_attach).setOnClickListener(v -> showAttachmentPicker());
 
         ImageButton send = findViewById(R.id.btn_send);
@@ -310,11 +295,10 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
     @Override
     protected void onResume() {
         super.onResume();
-        if (attachGrid != null && hasMediaPermission()) loadGallery();
-        // warm system bars like the sheets, not the plain black the platform picks
+        // Match the system bars to the sheets.
         Window window = getWindow();
-        // android 15 ignores the bar colours, so the window behind the bars is warm too
-        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF241C18));
+        // Android 15 draws the window behind the system bars.
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(getColor(R.color.card_surface)));
         window.setStatusBarColor(Color.TRANSPARENT);
         window.setNavigationBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= 29) {
@@ -417,13 +401,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
     private com.google.android.material.bottomsheet.BottomSheetBehavior<LinearLayout> attachSheetBehavior;
     private Runnable attachAfterClose;
     private RecyclerView attachGrid;
-    private MediaAdapter attachMediaAdapter;
     private FileAdapter attachFileAdapter;
-    private boolean attachFilesMode;
-    private ActivityResultLauncher<String[]> mediaPermissionLauncher;
-    private final android.util.LruCache<String, Bitmap> mediaThumbs =
-            new android.util.LruCache<>(60);
-
     private TextView attachTitle;
 
     private void showAttachmentPicker() {
@@ -475,7 +453,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
             header.setGravity(Gravity.CENTER_VERTICAL);
             header.setPadding(dp(18), dp(2), dp(12), dp(2));
             attachTitle = new TextView(this);
-            attachTitle.setText(getString(R.string.chat_pick_gallery));
+            attachTitle.setText(getString(R.string.attach_perm_title));
             attachTitle.setTextColor(0xFFF0F0F0);
             attachTitle.setTextSize(16f);
             attachTitle.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
@@ -495,11 +473,11 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
             sheet.addView(header);
 
             attachGrid = new RecyclerView(this);
-            attachGrid.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, 3));
+            attachGrid.setLayoutManager(new LinearLayoutManager(this));
             attachGrid.setPadding(dp(2), dp(4), dp(2), dp(120));
             attachGrid.setClipToPadding(false);
-            attachMediaAdapter = new MediaAdapter();
-            attachGrid.setAdapter(attachMediaAdapter);
+            attachFileAdapter = new FileAdapter();
+            attachGrid.setAdapter(attachFileAdapter);
             sheet.addView(attachGrid, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -508,11 +486,11 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setBackgroundResource(R.drawable.bg_attach_bottom_bar);
             row.setPadding(0, dp(10), 0, dp(32));
-            row.addView(attachTabItem(R.drawable.ic_attach_photo, getString(R.string.chat_pick_gallery),
-                    this::showMediaTab, items),
+            row.addView(attachItem(R.drawable.ic_attach_photo, getString(R.string.chat_pick_gallery),
+                    this::chooseMedia, items),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(attachTabItem(R.drawable.ic_attach_file, getString(R.string.chat_pick_file),
-                    this::showFilesTab, items),
+            row.addView(attachItem(R.drawable.ic_attach_file, getString(R.string.chat_pick_file),
+                    this::chooseDocument, items),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             row.addView(attachItem(R.drawable.ic_attach_log, getString(R.string.chat_pick_log),
                     this::showServerLogPicker, items),
@@ -568,8 +546,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
             sheet.post(() -> behavior.setState(
                     com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HALF_EXPANDED));
 
-            if (hasMediaPermission()) loadGallery();
-            else showAttachPermissionDialog();
+            loadFiles();
 
             View attach = findViewById(R.id.btn_attach);
             if (attach != null) {
@@ -605,9 +582,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
         attachPanel = null;
         attachSheetBehavior = null;
         attachGrid = null;
-        attachMediaAdapter = null;
         attachFileAdapter = null;
-        attachFilesMode = false;
         if (overlay != null) {
             ViewGroup parent = (ViewGroup) overlay.getParent();
             if (parent != null) parent.removeView(overlay);
@@ -674,24 +649,23 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
             header.addView(close, new LinearLayout.LayoutParams(dp(36), dp(36)));
             panel.addView(header);
 
-            // the gallery is the first thing telegram shows, not a menu of choices
             attachGrid = new RecyclerView(this);
-            attachGrid.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, 3));
+            attachGrid.setLayoutManager(new LinearLayoutManager(this));
             attachGrid.setPadding(dp(2), dp(2), dp(2), dp(2));
             attachGrid.setClipToPadding(false);
-            attachMediaAdapter = new MediaAdapter();
-            attachGrid.setAdapter(attachMediaAdapter);
+            attachFileAdapter = new FileAdapter();
+            attachGrid.setAdapter(attachFileAdapter);
             panel.addView(attachGrid, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(248)));
 
             final java.util.List<View> items = new java.util.ArrayList<>();
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            row.addView(attachTabItem(R.drawable.ic_attach_photo, getString(R.string.chat_pick_gallery),
-                    this::showMediaTab, items),
+            row.addView(attachItem(R.drawable.ic_attach_photo, getString(R.string.chat_pick_gallery),
+                    this::chooseMedia, items),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(attachTabItem(R.drawable.ic_attach_file, getString(R.string.chat_pick_file),
-                    this::showFilesTab, items),
+            row.addView(attachItem(R.drawable.ic_attach_file, getString(R.string.chat_pick_file),
+                    this::chooseDocument, items),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             row.addView(attachItem(R.drawable.ic_attach_log, getString(R.string.chat_pick_log),
                     this::showServerLogPicker, items),
@@ -708,8 +682,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             attachOverlay = overlay;
             attachPanel = panel;
-            if (hasMediaPermission()) loadGallery();
-            else showAttachPermissionDialog();
+            loadFiles();
 
             overlay.animate().alpha(1f).setDuration(170).start();
             panel.setTranslationY(dp(90));
@@ -748,9 +721,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
         attachOverlay = null;
         attachPanel = null;
         attachGrid = null;
-        attachMediaAdapter = null;
         attachFileAdapter = null;
-        attachFilesMode = false;
         if (overlay == null) {
             if (after != null) after.run();
             return;
@@ -769,16 +740,6 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
 
     private View attachItem(int iconRes, String label, Runnable action,
                             java.util.List<View> items) {
-        return attachItem(iconRes, label, action, items, true);
-    }
-
-    private View attachTabItem(int iconRes, String label, Runnable action,
-                               java.util.List<View> items) {
-        return attachItem(iconRes, label, action, items, false);
-    }
-
-    private View attachItem(int iconRes, String label, Runnable action,
-                            java.util.List<View> items, boolean closeOnClick) {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -806,286 +767,30 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
         tp.topMargin = dp(6);
         item.addView(text, tp);
 
-        item.setOnClickListener(v -> {
-            if (closeOnClick) closeAttachmentMenu(action);
-            else action.run();
-        });
+        item.setOnClickListener(v -> closeAttachmentMenu(action));
         items.add(item);
         return item;
     }
 
-    private boolean hasMediaPermission() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            return checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES)
-                    == android.content.pm.PackageManager.PERMISSION_GRANTED
-                    || checkSelfPermission(android.Manifest.permission.READ_MEDIA_VIDEO)
-                    == android.content.pm.PackageManager.PERMISSION_GRANTED
-                    || (Build.VERSION.SDK_INT >= 34
-                    && checkSelfPermission(android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
-                    == android.content.pm.PackageManager.PERMISSION_GRANTED);
-        }
-        return checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)
-                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    // AndroidX falls back to ACTION_OPEN_DOCUMENT where no system photo picker exists.
+    static Intent mediaPickerIntent(android.content.Context context) {
+        return new ActivityResultContracts.PickVisualMedia().createIntent(context,
+                new androidx.activity.result.PickVisualMediaRequest.Builder().build());
     }
 
-    private void showPickerOptions(boolean settings) {
-        eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
-                this, getString(R.string.attach_perm_title), getString(R.string.tool_picker_info));
-        sheet.primary(getString(R.string.tool_picker), v -> {
-            sheet.sheet.dismiss();
-            launchPicker("*/*", new String[]{"image/*","video/*"});
-        });
-        if (settings) sheet.secondary(getString(R.string.tool_open_settings), v -> {
-            sheet.sheet.dismiss();
-            Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.parse("package:" + getPackageName()));
-            try { startActivity(intent); }
-            catch (android.content.ActivityNotFoundException ignored) { showPickerOptions(false); }
-        });
-        sheet.showStyled();
-    }
-
-    private void showAttachPermissionDialog() {
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.attach_perm_title)
-                .setMessage(R.string.attach_perm_message)
-                .setPositiveButton(R.string.attach_perm_allow,
-                        (d, w) -> requestMediaPermissions())
-                .setNegativeButton(R.string.attach_perm_later, null)
-                .show();
-    }
-
-    private void requestMediaPermissions() {
-        if (mediaPermissionLauncher == null) return;
-        String[] permissions;
-        if (Build.VERSION.SDK_INT >= 34) {
-            permissions = new String[]{
-                    android.Manifest.permission.READ_MEDIA_IMAGES,
-                    android.Manifest.permission.READ_MEDIA_VIDEO,
-                    android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED};
-        } else if (Build.VERSION.SDK_INT >= 33) {
-            permissions = new String[]{
-                    android.Manifest.permission.READ_MEDIA_IMAGES,
-                    android.Manifest.permission.READ_MEDIA_VIDEO};
-        } else {
-            permissions = new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE};
-        }
-        mediaPermissionLauncher.launch(permissions);
-    }
-
-    private void loadGallery() {
-        if (!OnlineFeatures.available(this)) return;
-        final MediaAdapter adapter = attachMediaAdapter;
-        if (adapter == null) return;
-        new Thread(() -> {
-            java.util.List<MediaItem> found = queryMedia();
-            runOnUiThread(() -> {
-                if (attachMediaAdapter == adapter) adapter.setItems(found);
-            });
-        }, "KodaGallery").start();
-    }
-
-    private java.util.List<MediaItem> queryMedia() {
-        if (Build.VERSION.SDK_INT < 29) return queryMediaLegacy();
-        java.util.List<MediaItem> out = new java.util.ArrayList<>();
-        Uri files = android.provider.MediaStore.Files.getContentUri("external");
-        String[] projection = {
-                android.provider.MediaStore.Files.FileColumns._ID,
-                android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE,
-                android.provider.MediaStore.Files.FileColumns.DATE_ADDED};
-        String selection = android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE
-                + " IN (" + android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
-                + "," + android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO + ")";
-        String sort = android.provider.MediaStore.Files.FileColumns.DATE_ADDED + " DESC";
-        try (android.database.Cursor cursor = getContentResolver().query(
-                files, projection, selection, null, sort)) {
-            if (cursor == null) return out;
-            int idCol = cursor.getColumnIndexOrThrow(
-                    android.provider.MediaStore.Files.FileColumns._ID);
-            int typeCol = cursor.getColumnIndexOrThrow(
-                    android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE);
-            while (cursor.moveToNext() && out.size() < 60) {
-                long id = cursor.getLong(idCol);
-                boolean video = cursor.getInt(typeCol)
-                        == android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO;
-                Uri base = video
-                        ? android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                        : android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-                out.add(new MediaItem(android.content.ContentUris.withAppendedId(base, id), id, video));
-            }
-        } catch (Exception ignored) {
-        }
-        return out;
-    }
-
-    private java.util.List<MediaItem> queryMediaLegacy() {
-        java.util.List<MediaItem> out = new java.util.ArrayList<>();
-        addLegacyMedia(out, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false);
-        addLegacyMedia(out, android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true);
-        return out;
-    }
-
-    private void addLegacyMedia(java.util.List<MediaItem> out, Uri base, boolean video) {
-        try (android.database.Cursor cursor = getContentResolver().query(base,
-                new String[]{android.provider.MediaStore.MediaColumns._ID},
-                null, null, android.provider.MediaStore.MediaColumns.DATE_ADDED + " DESC")) {
-            if (cursor == null) return;
-            int idCol = cursor.getColumnIndexOrThrow(android.provider.MediaStore.MediaColumns._ID);
-            while (cursor.moveToNext() && out.size() < 60) {
-                long id = cursor.getLong(idCol);
-                out.add(new MediaItem(android.content.ContentUris.withAppendedId(base, id), id, video));
-            }
-        } catch (Exception ignored) {
+    private void chooseMedia() {
+        try {
+            photoPickerLauncher.launch(mediaPickerIntent(this));
+        } catch (android.content.ActivityNotFoundException missing) {
+            launchPicker("*/*", new String[]{"image/*", "video/*"});
         }
     }
 
-    private void loadMediaThumb(MediaItem item, ImageView target) {
-        String key = item.uri.toString();
-        target.setTag(key);
-        Bitmap cached = mediaThumbs.get(key);
-        if (cached != null) {
-            target.setImageBitmap(cached);
-            return;
-        }
-        target.setImageDrawable(null);
-        new Thread(() -> {
-            Bitmap bitmap = null;
-            try {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    bitmap = getContentResolver().loadThumbnail(item.uri,
-                            new android.util.Size(300, 300), null);
-                } else if (item.video) {
-                    bitmap = android.provider.MediaStore.Video.Thumbnails.getThumbnail(
-                            getContentResolver(), item.id,
-                            android.provider.MediaStore.Video.Thumbnails.MINI_KIND, null);
-                } else {
-                    bitmap = android.provider.MediaStore.Images.Thumbnails.getThumbnail(
-                            getContentResolver(), item.id,
-                            android.provider.MediaStore.Images.Thumbnails.MINI_KIND, null);
-                }
-            } catch (Exception ignored) {
-            }
-            if (bitmap == null) return;
-            final Bitmap thumb = bitmap;
-            mediaThumbs.put(key, thumb);
-            runOnUiThread(() -> {
-                if (key.equals(target.getTag())) target.setImageBitmap(thumb);
-            });
-        }, "KodaGalleryThumb").start();
-    }
-
-    private static class MediaItem {
-        final Uri uri;
-        final long id;
-        final boolean video;
-
-        MediaItem(Uri uri, long id, boolean video) {
-            this.uri = uri;
-            this.id = id;
-            this.video = video;
-        }
-    }
-
-    private class MediaAdapter extends RecyclerView.Adapter<MediaAdapter.Holder> {
-        private final java.util.List<MediaItem> items = new java.util.ArrayList<>();
-
-        void setItems(java.util.List<MediaItem> fresh) {
-            items.clear();
-            items.addAll(fresh);
-            notifyDataSetChanged();
-        }
-
-        @NonNull
-        @Override
-        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            SquareFrame frame = new SquareFrame(SupportChatActivity.this);
-            ImageView image = new ImageView(SupportChatActivity.this);
-            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            image.setClipToOutline(true);
-            GradientDrawable shape = new GradientDrawable();
-            shape.setColor(0xFF1F1F1F);
-            shape.setCornerRadius(dp(10));
-            image.setBackground(shape);
-            FrameLayout.LayoutParams imageParams = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            imageParams.setMargins(dp(2), dp(2), dp(2), dp(2));
-            frame.addView(image, imageParams);
-
-            TextView play = new TextView(SupportChatActivity.this);
-            play.setText("\u25B6");
-            play.setTextColor(0xFFFFFFFF);
-            play.setTextSize(12f);
-            play.setShadowLayer(dp(3), 0, dp(1), 0xCC000000);
-            play.setVisibility(View.GONE);
-            FrameLayout.LayoutParams playParams = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.BOTTOM | Gravity.START);
-            playParams.setMargins(dp(8), 0, 0, dp(6));
-            frame.addView(play, playParams);
-            return new Holder(frame, image, play);
-        }
-
-        @Override
-        public void onBindViewHolder(@NonNull Holder holder, int position) {
-            MediaItem item = items.get(position);
-            holder.play.setVisibility(item.video ? View.VISIBLE : View.GONE);
-            loadMediaThumb(item, holder.image);
-            holder.itemView.setOnClickListener(v -> closeAttachmentMenu(
-                    () -> handlePickedAttachment(item.uri)));
-        }
-
-        @Override
-        public int getItemCount() {
-            return items.size();
-        }
-
-        class Holder extends RecyclerView.ViewHolder {
-            final ImageView image;
-            final TextView play;
-
-            Holder(View view, ImageView image, TextView play) {
-                super(view);
-                this.image = image;
-                this.play = play;
-            }
-        }
-    }
-
-    private static class SquareFrame extends FrameLayout {
-        SquareFrame(android.content.Context context) {
-            super(context);
-        }
-
-        @Override
-        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            int width = MeasureSpec.getSize(widthMeasureSpec);
-            super.onMeasure(widthMeasureSpec,
-                    MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY));
-        }
-    }
-
-    private void showMediaTab() {
-        attachFilesMode = false;
-        if (attachTitle != null) attachTitle.setText(getString(R.string.chat_pick_gallery));
-        if (attachGrid == null) return;
-        attachGrid.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, 3));
-        if (attachMediaAdapter == null) attachMediaAdapter = new MediaAdapter();
-        attachGrid.setAdapter(attachMediaAdapter);
-        if (hasMediaPermission()) loadGallery();
-    }
-
-    private void showFilesTab() {
-        attachFilesMode = true;
-        if (attachTitle != null) attachTitle.setText(getString(R.string.chat_pick_file));
-        if (attachGrid == null) return;
-        attachGrid.setLayoutManager(new LinearLayoutManager(this));
-        if (attachFileAdapter == null) attachFileAdapter = new FileAdapter();
-        attachGrid.setAdapter(attachFileAdapter);
-        loadFiles();
+    private void chooseDocument() {
+        launchPicker("*/*", null);
     }
 
     private void loadFiles() {
-        if (!OnlineFeatures.available(this)) return;
         final FileAdapter adapter = attachFileAdapter;
         if (adapter == null) return;
         new Thread(() -> {
@@ -1098,27 +803,18 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
 
     private java.util.List<FileItem> queryFiles() {
         java.util.List<FileItem> out = new java.util.ArrayList<>();
-        Uri base = android.provider.MediaStore.Files.getContentUri("external");
-        String[] projection;
-        String selection = null;
-        if (Build.VERSION.SDK_INT >= 29) {
-            projection = new String[]{
-                    android.provider.MediaStore.Files.FileColumns._ID,
-                    android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME,
-                    android.provider.MediaStore.Files.FileColumns.SIZE,
-                    android.provider.MediaStore.Files.FileColumns.MIME_TYPE};
-            selection = android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE
-                    + " NOT IN (" + android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
-                    + "," + android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO + ")";
-        } else {
-            projection = new String[]{
-                    android.provider.MediaStore.Files.FileColumns._ID,
-                    android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME,
-                    android.provider.MediaStore.Files.FileColumns.SIZE};
-        }
+        // Only suggest recent KodaHosting exports. Other files are chosen explicitly.
+        if (Build.VERSION.SDK_INT < 29) return out;
+        Uri base = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+        String[] projection = {
+                android.provider.MediaStore.MediaColumns._ID,
+                android.provider.MediaStore.MediaColumns.DISPLAY_NAME,
+                android.provider.MediaStore.MediaColumns.SIZE,
+                android.provider.MediaStore.MediaColumns.MIME_TYPE};
+        String selection = android.provider.MediaStore.MediaColumns.OWNER_PACKAGE_NAME + " = ?";
         String sort = android.provider.MediaStore.Files.FileColumns.DATE_ADDED + " DESC";
         try (android.database.Cursor cursor = getContentResolver().query(
-                base, projection, selection, null, sort)) {
+                base, projection, selection, new String[]{getPackageName()}, sort)) {
             if (cursor == null) return out;
             int idCol = cursor.getColumnIndexOrThrow(
                     android.provider.MediaStore.Files.FileColumns._ID);
@@ -1130,9 +826,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
                 String display = cursor.getString(nameCol);
                 if (display == null) continue;
                 long id = cursor.getLong(idCol);
-                String mime = Build.VERSION.SDK_INT >= 29
-                        ? normalizeMime(cursor.getString(3), display)
-                        : normalizeMime(guessMime(display), display);
+                String mime = normalizeMime(cursor.getString(3), display);
                 long size = cursor.getLong(sizeCol);
                 if (mime == null || size > MAX_ATTACHMENT) continue;
                 out.add(new FileItem(android.content.ContentUris.withAppendedId(base, id),
@@ -1205,8 +899,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
             if (position == 0) {
                 holder.name.setText(getString(R.string.chat_browse_files));
                 holder.size.setText("");
-                holder.itemView.setOnClickListener(v -> closeAttachmentMenu(
-                        () -> launchPicker("*/*", null)));
+                holder.itemView.setOnClickListener(v -> closeAttachmentMenu(SupportChatActivity.this::chooseDocument));
                 return;
             }
             FileItem item = items.get(position - 1);
@@ -1355,14 +1048,24 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(type);
         if (mimeTypes != null) intent.putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes);
-        photoPickerLauncher.launch(intent);
+        try {
+            photoPickerLauncher.launch(intent);
+        } catch (android.content.ActivityNotFoundException missing) {
+            Toast.makeText(this, R.string.chat_photo_failed, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void handlePickedAttachment(Uri uri) {
         if (uri == null) return;
         String name = queryName(uri);
         long size = querySize(uri);
-        String mime = getContentResolver().getType(uri);
+        String mime;
+        try {
+            mime = getContentResolver().getType(uri);
+        } catch (SecurityException unavailable) {
+            Toast.makeText(this, R.string.chat_photo_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (mime == null) mime = guessMime(name);
         mime = normalizeMime(mime, name);
         if (mime == null) {
@@ -1527,7 +1230,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
 
     private void updateInputBackground() {
         if (inputPill == null) return;
-        inputPill.setBackgroundResource(etMessage != null && etMessage.hasFocus()
+        ThemeHelper.setComposerBackground(inputPill, etMessage != null && etMessage.hasFocus()
                 ? R.drawable.bg_chat_input_focus : R.drawable.bg_chat_input_idle);
     }
 
@@ -1535,7 +1238,7 @@ public class SupportChatActivity extends AppCompatActivity implements OnlineFeat
     private void beginSendFill() {
         if (inputPill == null) return;
         sendFillRunning = true;
-        inputPill.setBackgroundResource(R.drawable.bg_chat_input_progress);
+        ThemeHelper.setComposerBackground(inputPill, R.drawable.bg_chat_input_progress);
         final android.graphics.drawable.Drawable bg = inputPill.getBackground();
         bg.setLevel(0);
         sendFillAnim = android.animation.ValueAnimator.ofInt(0, 9000);

@@ -60,7 +60,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="24dp"
-                app:cardBackgroundColor="#241C18"
+                app:cardBackgroundColor="@color/card_surface"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="0dp">
                 

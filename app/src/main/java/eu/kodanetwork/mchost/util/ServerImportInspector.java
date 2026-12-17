@@ -118,18 +118,8 @@ public class ServerImportInspector {
             }
         }
 
-        // the fabric launcher config names the vanilla jar it wraps
-        File fabricProps = new File(dir, "fabric-server-launcher.properties");
-        if (fabricProps.isFile()) {
-            in.hasFabricLauncher = true;
-            String serverJar = readProperty(fabricProps, "serverJar");
-            if (!serverJar.isEmpty()) {
-                File vanilla = new File(dir, serverJar);
-                if (vanilla.isFile() && !containsCandidate(in, vanilla.getName())) {
-                    in.candidates.add(new Candidate(vanilla, ServerInstance.Type.FABRIC, "", "wrapped by fabric"));
-                }
-            }
-        }
+        // serverJar in this config is the vanilla dependency, never the Fabric launcher.
+        in.hasFabricLauncher = new File(dir, "fabric-server-launcher.properties").isFile();
 
         // libraries tell the real story for forge. 1.12.2 backups often keep the
         // universal jar under maven/ instead of next to server.properties.

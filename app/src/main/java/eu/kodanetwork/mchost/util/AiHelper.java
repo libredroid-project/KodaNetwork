@@ -232,6 +232,7 @@ public class AiHelper {
                 + "NEVER suggest port changes - the port is managed by the app. "
                 + "If the cause is a broken mod/plugin/world file, auto_fix must be null and fix must explain which file to remove and where. "
                 + "FEATURE KNOWLEDGE (KodaHosting 8528+, use it when the log or specs mention these features): "
+                + "Simple Voice Chat: on supported hosted servers use Server > Settings > Network & automation > Simple Voice Chat, then restart. KodaHosting assigns UDP and installs the server add-on. Players need the compatible client mod. Leave the custom relay empty for automatic setup. "
                 + "First server: a guided sheet asks plugins/mods, voice chat and Bedrock, and only appears on a device without servers. "
                 + "Settings -> Run script creates config/start_custom.sh; editing or resetting it is risky and must never be auto-fixed. "
                 + "KodaDash: Paper/Purpur/Folia use plugins/KodaDash.jar; Forge 1.16.5/1.20.1, Fabric 1.20.1 and NeoForge 1.21.1 use mods/kodadash-*.jar. "
@@ -463,6 +464,7 @@ public class AiHelper {
     /** the facts the help chat may rely on, kept in one place. */
     public static String helpKnowledge() {
         return "FEATURE KNOWLEDGE: "
+                + "Simple Voice Chat: on supported hosted servers use Server > Settings > Network & automation > Simple Voice Chat, then restart. KodaHosting assigns UDP and installs the server add-on. Players need the compatible client mod. Leave the custom relay empty for automatic setup. "
                 + "First server: a guided sheet asks plugins/mods, voice chat and Bedrock; it appears only when the device has no server. "
                 + "Settings -> Run script creates config/start_custom.sh; editing or resetting it is risky. "
                 + "KodaDash: Paper/Purpur/Folia use plugins/KodaDash.jar; Forge 1.16.5/1.20.1, Fabric 1.20.1 and NeoForge 1.21.1 use mods/kodadash-*.jar. "

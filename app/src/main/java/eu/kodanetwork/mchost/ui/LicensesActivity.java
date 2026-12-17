@@ -28,6 +28,7 @@ import java.io.InputStreamReader;
 import eu.kodanetwork.mchost.R;
 
 public class LicensesActivity extends AppCompatActivity {
+    static final String EXTRA_DOCUMENT = "legalDocument";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,7 +52,7 @@ public class LicensesActivity extends AppCompatActivity {
                 de ? "impressum_de.txt" : "impressum.txt");
         addLicense(topContainer, de ? "Nutzungsbedingungen" : "Terms of Service",
                 de ? "tos_de.txt" : "tos.txt");
-        addLicense(topContainer, de ? "Datenschutzerklaerung" : "Privacy Policy",
+        addLicense(topContainer, de ? "Datenschutzerklärung" : "Privacy Policy",
                 de ? "privacy_de.txt" : "privacy.txt");
         addLicense(topContainer, "AI Crash Analysis (OpenRouter)", "gemma_ai.txt");
         addProviderCard(topContainer);
@@ -74,8 +75,6 @@ public class LicensesActivity extends AppCompatActivity {
         addLicense(container, "GNU Lesser General Public License v2.1", "lgpl_2_1.txt");
         addLicense(container, "GNU Lesser General Public License v3", "lgpl_3.txt");
         addLicense(container, "Mozilla Public License 2.0", "mpl_2.txt");
-        addLicense(container, "React Bits (MIT + Commons Clause)", "react_bits.txt");
-        addLicense(container, "Junrar and UnRAR", "unrar_license.txt");
         addLicense(container, "jBCrypt (ISC)", "jbcrypt.txt");
         addLicense(container, "Monaco Editor (MIT)", "monaco.txt");
         addLicense(container, "Bundled Fonts (SIL OFL 1.1)", "fonts_ofl.txt");
@@ -85,6 +84,7 @@ public class LicensesActivity extends AppCompatActivity {
         addLicense(container, "Lucide Icons (ISC)", "lucide.txt");
         addLicense(container, "Simple Icons (CC0)", "simple_icons.txt");
         addLicense(container, "OpenJDK", "openjdk.txt");
+        addLicense(container, "OpenJDK 25 module notices", "openjdk_notices.txt");
         addLicense(container, "MariaDB", "mariadb.txt");
         addLicense(container, "Redis", "redis.txt");
         addLicense(container, "OpenSSL", "openssl.txt");
@@ -114,6 +114,8 @@ public class LicensesActivity extends AppCompatActivity {
         addLicense(container, "Minecraft Forge & NeoForge", "forge.txt");
         addLicense(container, "Minecraft Server (Mojang EULA)", "mojang_eula.txt");
         addLicense(container, "Termux Bootstrap & Packages", "termux.txt");
+        addLicense(container, "Termux library inventory and notices", "termux_notices.txt");
+        addLicense(container, "Termux libcrypt (BSD-2-Clause)", "libcrypt.txt");
         addLicense(container, "proot", "proot.txt");
         addLicense(container, "LLVM libc++_shared", "llvm_libcxx.txt");
         addLicense(container, "Glide", "glide.txt");
@@ -125,9 +127,11 @@ public class LicensesActivity extends AppCompatActivity {
         addLicense(container, "org.json", "orgjson.txt");
         addLicense(container, "XZ for Java", "xz_java.txt");
         addLicense(container, "Apache Commons Compress", "commons_compress.txt");
+        addLicense(container, "libarchive 3.8.11 (RAR and RAR5)", "libarchive.txt");
         addLicense(container, "Google Play Services (Auth, App Update)", "play_services.txt");
         addLicense(container, "RootBeer", "rootbeer.txt");
         addLicense(container, "BlurView", "blurview.txt");
+        eu.kodanetwork.mchost.util.ThemeHelper.applyIfLight(this);
     }
 
     
@@ -137,7 +141,7 @@ public class LicensesActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         cardParams.setMargins(0, 0, 0, 32);
         card.setLayoutParams(cardParams);
-        card.setCardBackgroundColor(0xFF241C18);
+        card.setCardBackgroundColor(getColor(R.color.card_surface));
         card.setRadius(24f);
         card.setCardElevation(0f);
 
@@ -197,7 +201,7 @@ public class LicensesActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         cardParams.setMargins(0, 0, 0, 32);
         card.setLayoutParams(cardParams);
-        card.setCardBackgroundColor(0xFF241C18);
+        card.setCardBackgroundColor(getColor(R.color.card_surface));
         card.setRadius(24f);
         card.setCardElevation(0f);
 
@@ -207,7 +211,7 @@ public class LicensesActivity extends AppCompatActivity {
 
         TextView tvTitle = new TextView(this);
         tvTitle.setText(getString(R.string.legal_providers_title));
-        tvTitle.setTextColor(0xFFFF6B00);
+        tvTitle.setTextColor(getColor(R.color.card_label));
         tvTitle.setTextSize(16);
         row.addView(tvTitle);
 
@@ -257,7 +261,7 @@ public class LicensesActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         cardParams.setMargins(0, 0, 0, 32);
         card.setLayoutParams(cardParams);
-        card.setCardBackgroundColor(0xFF241C18);
+        card.setCardBackgroundColor(getColor(R.color.card_surface));
         card.setRadius(24f);
         card.setCardElevation(0f);
 
@@ -267,7 +271,7 @@ public class LicensesActivity extends AppCompatActivity {
 
         TextView tvTitle = new TextView(this);
         tvTitle.setText(title + " ▼");
-        tvTitle.setTextColor(0xFFFF6B00); // orange
+        tvTitle.setTextColor(getColor(R.color.card_label));
         tvTitle.setTextSize(16);
         tvTitle.setClickable(true);
         tvTitle.setFocusable(true);
@@ -304,6 +308,13 @@ public class LicensesActivity extends AppCompatActivity {
 
         card.addView(row);
         container.addView(card);
+        // Only expand a known bundled document. Intent data never becomes a path.
+        if (container.getId() == R.id.ll_legal_top_container
+                && filename.replace("_de.", ".").equals(getIntent().getStringExtra(EXTRA_DOCUMENT))) {
+            tvTitle.performClick();
+            tvTitle.post(() -> tvTitle.requestRectangleOnScreen(
+                    new android.graphics.Rect(0, 0, tvTitle.getWidth(), tvTitle.getHeight()), true));
+        }
     }
 
     private String readAssetFile(String path) {

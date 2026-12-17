@@ -57,8 +57,14 @@ public class CrisisSupportActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                // This screen has its own exit flow.
+            }
+        });
         Material3ThemeHelper.applyTheme(this);
         setContentView(R.layout.activity_crisis_support);
+        eu.kodanetwork.mchost.util.ThemeHelper.applyIfLight(this);
 
         wireHelpButtons();
         startUnlockCountdown();
@@ -134,12 +140,6 @@ public class CrisisSupportActivity extends AppCompatActivity {
                 });
             }
         }.start();
-    }
-
-    @Override
-    public void onBackPressed() {
-        // deliberately empty while the countdown runs, the page should not be dismissed
-        // reflexively. home and recents stay available, nobody is trapped in the app.
     }
 
     @Override

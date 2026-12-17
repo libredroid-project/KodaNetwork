@@ -86,7 +86,7 @@ public final class ActionMotion extends androidx.appcompat.view.WindowCallbackWr
         AnimationSet set=new AnimationSet(false);
         set.addAnimation(scale(factor(view),1f,230));
         String name="";
-        if (view.getId()>0) {
+        if (view.getId()!=View.NO_ID && view.getId()!=0) {
             try { name=view.getResources().getResourceEntryName(view.getId()); }
             catch (android.content.res.Resources.NotFoundException ignored) {}
         }

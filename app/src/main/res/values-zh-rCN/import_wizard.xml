@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="iw_title">导入服务器</string>
+    <string name="iw_files_title">导入文件</string>
+    <string name="iw_source">来源</string>
+    <string name="iw_options">设置</string>
+    <string name="iw_review">确认</string>
+    <string name="iw_pick">选择文件夹或文件</string>
+    <string name="iw_pick_hint">选择服务器文件夹、ZIP 或 RAR 备份。KodaHosting 将检查本地副本，原始文件保持不变。</string>
+    <string name="iw_setup_hint">请检查识别出的服务端、Minecraft 版本和启动文件。你可以分别修改这些选项。</string>
+    <string name="iw_review_hint">请确认地址和启动设置。导入后服务器将保持离线。</string>
+    <string name="iw_import">导入</string>
+    <string name="iw_launcher">启动文件</string>
+    <string name="iw_auto">自动</string>
+    <string name="iw_choose">请选择…</string>
+    <string name="iw_reading">正在检查文件…</string>
+    <string name="iw_saving">正在导入…</string>
+    <string name="iw_size">%1$d 个文件 · %2$s</string>
+    <string name="iw_contents">%1$d 个世界 · %2$d 个模组 · %3$d 个插件</string>
+    <string name="iw_target">目标 · %1$s</string>
+    <string name="iw_matches">同名文件 · %1$d</string>
+    <string name="iw_replace">替换同名文件</string>
+    <string name="iw_skip">保留现有文件</string>
+    <string name="iw_plugins_hint">保留现有插件，或在导入时通过 Modrinth 检查兼容的更新。</string>
+    <string name="iw_plugins">导入时更新插件</string>
+    <string name="iw_merge">相同路径的文件将被替换。目标中的其他文件会保留。</string>
+    <string name="iw_no_jar">自动选择时，可能需要在首次启动时下载缺失的服务端文件。</string>
+    <string name="iw_eula">此备份中尚未接受 Minecraft 最终用户许可协议。</string>
+    <string name="iw_detected">从备份中识别</string>
+    <string name="iw_confirm">使用 %2$s %3$s 导入 %1$s？\n\n启动文件 · %4$s</string>
+    <string name="iw_incomplete">请输入名称并选择服务端和版本。</string>
+    <string name="iw_all_exist">所有文件均已存在。请选择其他文件或允许替换。</string>
+    <string name="iw_read_error">未找到可读取的文件。请检查来源、访问权限和剩余空间后重试。</string>
+    <string name="iw_install_error">导入失败。请检查网络、存储空间和目标位置后重试。</string>
+    <string name="iw_transfer_error">部分文件无法复制。请检查目标位置后重试。</string>
+    <string name="iw_transferred">已导入文件 · %1$d</string>
+    <string name="iw_adopt_error">无法恢复服务器所有权。请检查网络后重试。</string>
+    <string name="iw_domain_paused">该域名暂不支持新服务器。请选择其他域名。</string>
+    <string name="iw_taken">此地址已被占用，请更改名称或域名。</string>
+    <string name="iw_zip_required">请选择 ZIP 或 RAR 备份。如需导入服务器文件夹，请选择“导入文件夹”。</string>
+</resources>

@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="voice_host_default">留空使用默认中继</string>
+    <string name="voice_udp_port">已分配的 UDP 端口 · %1$d</string>
+    <string name="voice_port_unavailable">暂无可用的语音聊天端口，请稍后重试。</string>
+    <string name="ticket_include_diagnostics">附上设备和应用信息\n%1$s</string>
+    <string name="ticket_without_diagnostics">报告已发送，未能附加设备信息。</string>
+</resources>

@@ -1,11 +1,16 @@
 Components bundled with KodaHosting
 
+KodaHosting source code, build information and source archives
+https://github.com/libredroid-project/KodaNetwork/tree/main/distribution/v0.149beta
+
 The following packages ship alongside the Android runtime dependencies.
 Individual third-party terms in the archives also apply.
 
 KodaLobbyPlugin.jar  →  gpl_v3.txt
 chinese_dict.json  →  cedict.txt
 fabric-api-1.20.1.jar  →  fabric_api.txt
+jniLibs/arm64-v8a/libfrpc.so  →  frp.txt
+jniLibs/arm64-v8a/libkoda_rar.so  →  libarchive.txt
 jre25-android-arm64.tar.xz  →  openjdk.txt
 koda_transfer.jar  →  gpl_v3.txt
 koda_transfer_fabric.jar  →  gpl_v3.txt
@@ -24,13 +29,14 @@ mariadb-android-arm64.tar.xz  →  mariadb.txt
 nethernet/arm64-v8a/libdatachannel-java.so  →  libdatachannel.txt
 papi.jar  →  placeholderapi.txt
 redis-android-arm64.tar.xz  →  redis.txt
+res/raw/proot_bin  →  proot.txt
 tab_forge.jar  →  tab.txt
 tab_paper.jar  →  tab.txt
 
 The KodaDash web interface includes Monaco and Codicons. The Bukkit plugin
 includes jBCrypt. The portable host includes Gson. See the individual entries.
-The native FRP client is covered in frp.txt and PRoot in proot.txt.
-OpenJDK also includes module-specific notices in its legal directory.
+See also the Termux library inventory and libcrypt notices for database support.
+OpenJDK module notices are available in the OpenJDK module notices entry.
 
 fabric-api-1.20.1.jar / LICENSE-fabric-api
 

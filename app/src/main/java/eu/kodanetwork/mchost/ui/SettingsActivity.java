@@ -18,6 +18,7 @@
  */
 package eu.kodanetwork.mchost.ui;
 
+import eu.kodanetwork.mchost.ui.widget.SegmentedSlider;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -140,10 +141,6 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
         setupExtensionThemesEntry();
         styleDevSwitches();
 
-        styleTrack(findViewById(R.id.container_theme));
-        styleTrack(findViewById(R.id.container_style));
-        styleTrack(findViewById(R.id.container_timeout));
-        
         eu.kodanetwork.mchost.util.ThemeHelper.apply(this);
 
         // then the premium button styling
@@ -155,7 +152,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
         // the cards come in one after another instead of appearing all at once.
         // mono brings its own, quieter entrance, so only one of them may run.
         android.view.View settingsContent = findViewById(android.R.id.content);
-        if (!eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(this)
+        if (savedInstanceState == null && !eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(this)
                 && settingsContent instanceof android.view.ViewGroup
                 && ((android.view.ViewGroup) settingsContent).getChildCount() > 0) {
             android.view.View revealRoot = ((android.view.ViewGroup) settingsContent).getChildAt(0);
@@ -282,7 +279,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
             card = mcard;
         } else {
             androidx.cardview.widget.CardView ccard = new androidx.cardview.widget.CardView(this);
-            ccard.setCardBackgroundColor(0xFF241C18);
+            ccard.setCardBackgroundColor(cardBg());
             ccard.setRadius(getResources().getDimension(R.dimen.koda_corner_radius));
             ccard.setCardElevation(0f);
             ccard.addView(inner);
@@ -875,27 +872,18 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
     private void setupM3ColorModeSegmented() {
         TextView btnDynamic = findViewById(R.id.btn_m3_dynamic);
         TextView btnCustom = findViewById(R.id.btn_m3_custom);
-        View pill = findViewById(R.id.pill_m3_color_mode);
         View customColorSection = findViewById(R.id.ll_m3_custom_color);
-        android.widget.FrameLayout container = findViewById(R.id.container_m3_color_mode);
+        SegmentedSlider container = findViewById(R.id.container_m3_color_mode);
         
-        if (btnDynamic == null || btnCustom == null || pill == null || customColorSection == null) return;
+        if (btnDynamic == null || btnCustom == null || container == null || customColorSection == null) return;
         
         String mode = prefs.getString("m3_color_mode", "dynamic");
         boolean isDynamic = "dynamic".equals(mode);
         
         customColorSection.setVisibility(isDynamic ? View.GONE : View.VISIBLE);
         
-        btnDynamic.setTextColor(isDynamic ? 0xFFFFFFFF : 0xFF888899);
-        btnCustom.setTextColor(isDynamic ? 0xFF888899 : 0xFFFFFFFF);
-        
-        container.post(() -> {
-            int width = container.getWidth() / 2;
-            pill.getLayoutParams().width = width;
-            pill.requestLayout();
-            pill.setTranslationX(isDynamic ? 0 : width);
-        });
-        
+        container.select(isDynamic ? 0 : 1, false);
+
         View.OnClickListener clickListener = v -> {
             boolean newIsDynamic = v.getId() == R.id.btn_m3_dynamic;
             if (newIsDynamic == "dynamic".equals(prefs.getString("m3_color_mode", "dynamic"))) return;
@@ -903,13 +891,8 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
             prefs.edit().putString("m3_color_mode", newIsDynamic ? "dynamic" : "custom").apply();
             customColorSection.setVisibility(newIsDynamic ? View.GONE : View.VISIBLE);
             
-            btnDynamic.setTextColor(newIsDynamic ? 0xFFFFFFFF : 0xFF888899);
-            btnCustom.setTextColor(newIsDynamic ? 0xFF888899 : 0xFFFFFFFF);
-            
-            int width = container.getWidth() / 2;
-            pill.animate().translationX(newIsDynamic ? 0 : width).setDuration(250)
-                .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f)).start();
-                
+            container.select(newIsDynamic ? 0 : 1, true);
+
             eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 50);
             v.postDelayed(this::recreate, 300);
         };
@@ -964,30 +947,13 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
     }
 
     // colors for light/dark
-    private int btnBgNormal()   { return isLight() ? 0xFFE5E7EB : 0xFF2E2A26; } // dark fill, reads as a button
+    private int btnBgNormal()   { return isLight() ? 0xFFE5E7EB : getColor(R.color.card_control); } // dark fill, reads as a button
     private int btnBgActive()   { return 0xFFFF6B00; } // the active button is Tactical Orange
-    private int btnTextNormal() { return isLight() ? 0xFF6B7280 : 0xFFE6E2DE; } // light enough to read on the fill
-    private int btnTextActive() { return 0xFFFFFFFF; } // active text is white
-    private int cardBg()        { return isLight() ? 0xFFFFFFFF : 0xFF16110D; }
-    private int pageBg()        { return isLight() ? 0xFFF5F5F5 : 0xFF0A0807; }
+    private int cardBg()        { return isLight() ? 0xFFFFFFFF : getColor(R.color.card_surface); }
+    private int pageBg()        { return isLight() ? 0xFFF5F5F5 : getColor(R.color.bg_void); }
     private int headerBg()      { return pageBg(); }
-    private int textPrimary()   { return isLight() ? 0xFF111827 : 0xFFE6E6FA; } // lavender vs slate
-    private int textSecondary() { return isLight() ? 0xFF6B7280 : 0xFF7E7E8F; }
-
-    private void styleTrack(View track) {
-        if (track == null) return;
-        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-        gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-        gd.setCornerRadius(getResources().getDimension(R.dimen.koda_control_radius));
-        gd.setColor(isLight() ? 0xFFE5E7EB : 0xFF161622); // the track behind the pill
-        track.setBackground(gd);
-        track.setPadding(
-            (int)(2 * getResources().getDisplayMetrics().density),
-            (int)(2 * getResources().getDisplayMetrics().density),
-            (int)(2 * getResources().getDisplayMetrics().density),
-            (int)(2 * getResources().getDisplayMetrics().density)
-        );
-    }
+    private int textPrimary()   { return isLight() ? 0xFF111827 : getColor(R.color.txt_primary); }
+    private int textSecondary() { return isLight() ? 0xFF6B7280 : getColor(R.color.txt_secondary); }
 
     /**
      * paints a toggle button. the fill is a plain rounded drawable instead of MaterialButton's
@@ -1351,7 +1317,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
                 
                 TextView tvRole = new TextView(this);
                 tvRole.setText(isMain ? "Main Account" : "Secondary Account");
-                tvRole.setTextColor(0xFF8A8A9A);
+                tvRole.setTextColor(textSecondary());
                 tvRole.setTextSize(12);
                 tvRole.setSingleLine(true);
                 textLayout.addView(tvRole);
@@ -1361,7 +1327,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
                 Button btnManage = new Button(this);
                 btnManage.setText("Manage");
                 btnManage.setTextSize(12);
-                btnManage.setTextColor(0xFFFF8C38);
+                btnManage.setTextColor(isLight() ? 0xFFAD4700 : 0xFFFF8C38);
                 btnManage.setMinWidth(0);
                 btnManage.setMinimumWidth(0);
                 btnManage.setPadding(0, 0, (int) (10 * accD), 0);
@@ -1376,7 +1342,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
                 Button btnUnlink = new Button(this);
                 btnUnlink.setText("Unlink");
                 btnUnlink.setTextSize(12);
-                btnUnlink.setTextColor(0xFFFF8A80);
+                btnUnlink.setTextColor(isLight() ? 0xFFAE3029 : 0xFFFF8A80);
                 btnUnlink.setMinWidth(0);
                 btnUnlink.setMinimumWidth(0);
                 btnUnlink.setPadding(0, 0, 0, 0);
@@ -2077,7 +2043,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
         }
 
         com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
@@ -2311,7 +2277,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
     /** legacy mode warning as a praetor sheet instead of the old full screen stages. */
     private void showLegacyModeSheet(final com.google.android.material.switchmaterial.SwitchMaterial trigger) {
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         final float d = getResources().getDisplayMetrics().density;
         LinearLayout content = kodaSheet(getString(R.string.legacy_sheet_title),
                 getString(R.string.legacy_sheet_body));
@@ -2375,7 +2341,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
     }
 
     /**
-     * the sheet chrome every settings sheet shares: warm surface, small wordmark with the
+     * the sheet chrome every settings sheet shares: neutral surface, small wordmark with the
      * red triangle, left aligned title and body. callers append controls and actions.
      */
     private LinearLayout kodaSheet(String title, String body) {
@@ -2442,12 +2408,6 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
         eu.kodanetwork.mchost.util.KodaSheet.applyInsets(content, 24);
         eu.kodanetwork.mchost.util.SheetFix.apply(sheet);
         sheet.show();
-        if (sheet.getWindow() != null) {
-            sheet.getWindow().setNavigationBarColor(0xFF241C18);
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                sheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
         content.post(() -> eu.kodanetwork.mchost.util.KodaSheetMotion.reveal(content));
     }
 
@@ -2477,7 +2437,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
         if (!OnlineFeatures.available(this)) return;
         final float d = getResources().getDisplayMetrics().density;
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         final LinearLayout content = kodaSheet(getString(R.string.acc_sheet_title, mcName),
                 getString(R.string.acc_sheet_body));
 
@@ -2711,13 +2671,13 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
 
         if (is2FAEnabled && password != null) {
             tvStatus.setText("2FA Status: Enabled");
-            tvStatus.setTextColor(0xFF00E676);
+            tvStatus.setTextColor(isLight() ? 0xFF166B41 : 0xFF00E676);
             btnToggle.setText("Disable 2FA");
             btnSetPassword.setVisibility(View.VISIBLE);
             btnSetPassword.setText("Change 2FA Password");
         } else {
             tvStatus.setText("2FA Status: Disabled");
-            tvStatus.setTextColor(0xFFFF4444);
+            tvStatus.setTextColor(isLight() ? 0xFFAE3029 : 0xFFFF4444);
             btnToggle.setText("Enable 2FA");
             btnSetPassword.setVisibility(View.GONE);
         }
@@ -2745,6 +2705,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
 
     private void promptFor2FAPassword(boolean enableAfter) {
         android.widget.EditText input = new android.widget.EditText(this);
+        eu.kodanetwork.mchost.util.ThemeHelper.styleField(input);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         input.setHint("Enter a secure password");
 
@@ -2996,7 +2957,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
     }
 
     private void applyThemeToAllViews(View v) {
-        if (v == null) return;
+        if (v == null || v instanceof SegmentedSlider) return;
         boolean light = isLight();
         
         // tag it so ThemeHelper keeps its hands off
@@ -3006,7 +2967,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
             androidx.cardview.widget.CardView cv = (androidx.cardview.widget.CardView) v;
             cv.setCardBackgroundColor(cardBg());
             cv.setCardElevation(0f);
-        } else if (light && (v.getClass() == View.class || v instanceof android.view.ViewGroup)) {
+        } else if (light) {
             eu.kodanetwork.mchost.util.ThemeHelper.applyLightSurface(v);
         }
 
@@ -3017,54 +2978,23 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
             }
         }
 
-        if (v instanceof TextView && !(v instanceof Button)) {
-            TextView tv = (TextView) v;
+        if (v instanceof TextView tv && !(v instanceof Button)) {
             int color = tv.getTextColors().getDefaultColor();
-            
-            // section headers (orange or red) stay
-            if (color == 0xFFFF6B00 || color == 0xFFFF4444) {
-                // keep the orange/red as it is
-                return;
-            }
-            // status colors (green) stay
-            if (color == 0xFF00E676) return;
-
-            // white/light text becomes primary
-            if (color == 0xFFFFFFFF || color == 0xFFF0F0F0 || color == 0xFFCCCCDD || color == textPrimary()) {
+            if (color == getColor(R.color.card_label) || color == 0xFFFFFFFF || color == 0xFFF0F0F0
+                    || color == 0xFFCCCCDD) {
                 tv.setTextColor(textPrimary());
-            } else if (color == 0xFF888899 || color == 0xFFAAAAAA || color == 0xFF555566 || color == textSecondary()) {
+            } else if (color == 0xFF888899 || color == 0xFFAAAAAA || color == 0xFF555566
+                    || color == 0xFF8A8A9A || color == 0xFFAAAABC) {
                 tv.setTextColor(textSecondary());
             }
-            // grey/secondary text becomes secondary
-            if (color == 0xFF555566 || color == 0xFF888899 || color == 0xFF8A8A9A || color == 0xFFAAAABC) {
-                tv.setTextColor(textSecondary());
-            }
-            
+
             // clean sans-serif instead of monospace, the mono look is for the console
             android.graphics.Typeface koda = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.font_koda);
             tv.setTypeface(koda != null ? koda : android.graphics.Typeface.SANS_SERIF, tv.getTypeface() != null ? tv.getTypeface().getStyle() : android.graphics.Typeface.NORMAL);
         }
-    }
-
-    private void animatePill(View pill, View target) {
-        if (pill == null || target == null) return;
-        pill.post(() -> {
-            int targetWidth = target.getWidth();
-            if (targetWidth == 0) {
-                target.post(() -> animatePill(pill, target));
-                return;
-            }
-            if (pill.getWidth() != targetWidth) {
-                android.view.ViewGroup.LayoutParams params = pill.getLayoutParams();
-                params.width = targetWidth;
-                pill.setLayoutParams(params);
-            }
-            pill.animate()
-                .translationX(target.getX())
-                .setDuration(250)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
-                .start();
-        });
+        if (light && v instanceof TextView text) {
+            eu.kodanetwork.mchost.util.ThemeHelper.applyLightText(text);
+        }
     }
 
     private void setupThemeMode() {
@@ -3078,10 +3008,9 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
             if (v.getId() == R.id.btn_theme_light) mode = "light";
             else if (v.getId() == R.id.btn_theme_auto) mode = "auto";
 
+            if (mode.equals(prefs.getString("theme_mode", "dark"))) return;
             prefs.edit().putString("theme_mode", mode).apply();
-            updateThemeModeUI();
-            // delay the recreate so the pill animation gets seen
-            v.postDelayed(this::recreate, 250);
+            recreate();
         };
 
         btnDark.setOnClickListener(listener);
@@ -3092,19 +3021,8 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
 
     private void updateThemeModeUI() {
         String mode = prefs.getString("theme_mode", "dark");
-        TextView btnDark = findViewById(R.id.btn_theme_dark);
-        TextView btnLight = findViewById(R.id.btn_theme_light);
-        TextView btnAuto = findViewById(R.id.btn_theme_auto);
-        View pill = findViewById(R.id.pill_theme);
-
-        TextView active = "dark".equals(mode) ? btnDark : ("light".equals(mode) ? btnLight : btnAuto);
-        
-        btnDark.setTextColor(btnTextNormal());
-        btnLight.setTextColor(btnTextNormal());
-        btnAuto.setTextColor(btnTextNormal());
-        active.setTextColor(btnTextActive());
-
-        animatePill(pill, active);
+        SegmentedSlider slider = findViewById(R.id.container_theme);
+        slider.select("dark".equals(mode) ? 0 : "light".equals(mode) ? 1 : 2, true);
     }
 
     private void setupStyleOptions() {
@@ -3131,19 +3049,8 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
 
     private void updateStyleUI() {
         String style = prefs.getString("afk_style", "squares");
-        TextView btnSquares = findViewById(R.id.btn_style_squares);
-        TextView btnBlack = findViewById(R.id.btn_style_black);
-        TextView btnOff = findViewById(R.id.btn_style_off);
-        View pill = findViewById(R.id.pill_style);
-
-        TextView active = "squares".equals(style) ? btnSquares : ("black".equals(style) ? btnBlack : btnOff);
-
-        btnSquares.setTextColor(btnTextNormal());
-        btnBlack.setTextColor(btnTextNormal());
-        btnOff.setTextColor(btnTextNormal());
-        active.setTextColor(btnTextActive());
-
-        animatePill(pill, active);
+        SegmentedSlider slider = findViewById(R.id.container_style);
+        slider.select("squares".equals(style) ? 0 : "black".equals(style) ? 1 : 2, true);
     }
 
     private void setupTimeoutOptions() {
@@ -3170,19 +3077,8 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
 
     private void updateTimeoutUI() {
         int mins = prefs.getInt("afk_timeout", 1);
-        TextView btn1m = findViewById(R.id.btn_timeout_1m);
-        TextView btn2m = findViewById(R.id.btn_timeout_2m);
-        TextView btn5m = findViewById(R.id.btn_timeout_5m);
-        View pill = findViewById(R.id.pill_timeout);
-
-        TextView active = mins == 1 ? btn1m : (mins == 2 ? btn2m : btn5m);
-
-        btn1m.setTextColor(btnTextNormal());
-        btn2m.setTextColor(btnTextNormal());
-        btn5m.setTextColor(btnTextNormal());
-        active.setTextColor(btnTextActive());
-
-        animatePill(pill, active);
+        SegmentedSlider slider = findViewById(R.id.container_timeout);
+        slider.select(mins == 1 ? 0 : mins == 2 ? 1 : 2, true);
     }
 
     private void setupLanguageOptions() {
@@ -3220,7 +3116,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
     private void showLanguageSheet(final TextView selector, final String[] displayLangs, final String[] codes) {
         final float d = getResources().getDisplayMetrics().density;
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         LinearLayout content = kodaSheet(getString(R.string.select_language), null);
 
         for (int i = 0; i < codes.length; i++) {
@@ -3263,7 +3159,7 @@ public class SettingsActivity extends Activity implements OnlineFeatures.Listene
 
             if (i < codes.length - 1) {
                 View sep = new View(this);
-                sep.setBackgroundColor(0xFF2A2226);
+                sep.setBackgroundColor(getColor(R.color.card_divider));
                 content.addView(sep, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, 1));
             }

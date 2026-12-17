@@ -20,6 +20,6 @@
 <!-- floating input bar like the console panel: rounded, translucent, lifted -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#E61B1613"/>
+    <solid android:color="#E61C1C1F"/>
     <corners android:radius="18dp"/>
 </shape>

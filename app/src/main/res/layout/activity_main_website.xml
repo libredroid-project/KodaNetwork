@@ -67,7 +67,7 @@
                 android:contentDescription="@null"
                 android:padding="11dp"
                 android:src="@drawable/ic_server_simple"
-                android:tint="#A1A1AA" />
+                app:tint="#A1A1AA" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -192,7 +192,7 @@
                         android:padding="7dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_lucide_bell"
-                        android:tint="#A1A1AA" />
+                        app:tint="#A1A1AA" />
 
                     <View
                         android:id="@+id/view_notif_badge"
@@ -214,7 +214,7 @@
                     android:contentDescription="@string/settings"
                     android:padding="7dp"
                     android:src="@drawable/sleek_ic_gear"
-                    android:tint="#A1A1AA" />
+                    app:tint="#A1A1AA" />
             </LinearLayout>
         </FrameLayout>
 
@@ -319,7 +319,7 @@
             android:contentDescription="@string/discord_open"
             android:padding="7dp"
             android:src="@drawable/ic_si_discord"
-            android:tint="#A1A1AA" />
+            app:tint="#A1A1AA" />
 
         <ImageButton
             android:id="@+id/btn_github_main"
@@ -330,7 +330,7 @@
             android:contentDescription="@string/github_open_source"
             android:padding="7dp"
             android:src="@drawable/ic_si_github"
-            android:tint="#A1A1AA" />
+            app:tint="#A1A1AA" />
 
         <ImageButton
             android:id="@+id/btn_donate_main"
@@ -341,7 +341,7 @@
             android:contentDescription="@string/website_donate"
             android:padding="7dp"
             android:src="@drawable/ic_lucide_coffee"
-            android:tint="#A1A1AA" />
+            app:tint="#A1A1AA" />
 
         <ImageButton
             android:id="@+id/btn_support_main"
@@ -352,7 +352,18 @@
             android:contentDescription="@string/chat_type_support"
             android:padding="7dp"
             android:src="@drawable/ic_lucide_ticket"
-            android:tint="#A1A1AA" />
+            app:tint="#A1A1AA" />
+
+        <ImageButton
+            android:id="@id/btn_import"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="5dp"
+            android:background="@drawable/bg_website_icon_button"
+            android:contentDescription="@string/iw_title"
+            android:padding="7dp"
+            android:src="@drawable/sleek_ic_folder"
+            app:tint="#A1A1AA" />
 
         <ImageButton
             android:id="@id/test_menu"
@@ -363,7 +374,7 @@
             android:contentDescription="@string/test_servers"
             android:padding="7dp"
             android:src="@drawable/ic_tool_test"
-            android:tint="#A1A1AA" />
+            app:tint="#A1A1AA" />
 
         <ImageButton
             android:id="@+id/btn_debug_log"
@@ -374,6 +385,6 @@
             android:contentDescription="@string/website_debug_log"
             android:padding="7dp"
             android:src="@drawable/ic_lucide_log"
-            android:tint="#A1A1AA" />
+            app:tint="#A1A1AA" />
     </LinearLayout>
 </FrameLayout>

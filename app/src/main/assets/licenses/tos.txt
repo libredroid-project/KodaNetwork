@@ -1,7 +1,7 @@
 Terms of Service
-Last Updated: December 2026
+Last Updated: 17 December 2026
 
-By downloading, installing, or using the KodaHosting mobile application, the Web Dashboard, and related services, you agree to comply with and be bound by these Terms of Service. If you do not agree to these Terms, you must uninstall the app and cease using our services immediately.
+These terms apply to the online services provided by KodaHosting, including accounts, tunnels and the web dashboard. Read them before you connect. The privacy policy explains how we process data. We request separate consent where necessary.
 
 Eligibility & Age Requirements
 
@@ -9,7 +9,7 @@ If you are under 16, obtain permission from a parent or legal guardian before us
 
 1. Service Overview
 
-KodaHosting provides a mobile environment and networking infrastructure that allows you to host Minecraft servers directly from your Android device. We provide the networking tunnels to proxy incoming player connections securely to your device. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Users are required to comply with the official Minecraft EULA when operating servers.
+KodaHosting runs Minecraft servers and supported databases on your Android device. The tunnel forwards connections to your device. Protect access credentials and use encrypted connections where available. KodaHosting is an independent project. It is not an official Minecraft product and is not approved by or affiliated with Mojang or Microsoft. Follow the Minecraft EULA when operating a Minecraft server.
 
 Remote access and automation
 
@@ -31,71 +31,52 @@ KodaHosting can search and download content from Modrinth and CurseForge. All mo
 
 2. Acceptable Use Policy
 
-You agree to use KodaHosting solely for its intended purpose: hosting personal game servers. You are entirely responsible for the content, worlds, and plugins loaded onto your servers.
+Use the hosted services for the supported server, database and management functions. Respect the rights of players and content creators.
 
-Strict Prohibitions
+The following uses of our infrastructure are prohibited.
 
-The following actions are strictly prohibited and will result in an immediate, permanent ban from KodaHosting services without warning:
-
-- Reverse Engineering: You may not decompile, reverse engineer, decrypt, or otherwise attempt to extract the source code of proprietary components of the KodaHosting App, our official plugins, or our networking binaries. This prohibition does not restrict the rights granted to you by the free and open-source licenses that apply to open-source components distributed with or used by the app (including the GNU General Public License); for those components, the terms of their respective licenses apply.
-
-- Unauthorized Tunnels: You may not use the KodaHosting network infrastructure to host unauthorized tunnels, VPNs, proxies, or any traffic that is not standard Minecraft gameplay data.
+- Accessing other accounts, servers or non-public systems without permission.
+- Operating an unauthorised VPN, proxy or unrelated tunnel.
 
 - Malicious Activity & Password Stealing: You may not use our services to host malware, execute phishing campaigns, or attempt to steal passwords, session tokens, or personal data from joining players or other users.
 
 - Circumventing the Server Limit: You may not create multiple accounts, share accounts, or use any other method to circumvent the maximum six-server limit per user.
 
-3. User Responsibilities & Indemnification
+3. Your responsibilities
 
-You are solely responsible for all activity that occurs under your account and for all content hosted on your servers. You agree to indemnify, defend, and hold harmless the developer, their legal guardians, and any affiliated parties from any claims, damages, losses, liabilities, costs, or expenses (including reasonable attorneys' fees) arising out of or relating to:
-
-- Your use of or inability to use the Service;
-- Your violation of these Terms or the Acceptable Use Policy;
-- Your violation of any third-party rights, including the Minecraft EULA, copyright, or privacy rights;
-- Any content, worlds, plugins, or configurations you upload or host on your servers;
-- Any damage to your own device, other users' devices, or third-party systems caused by your use of the Service.
-
-This indemnification obligation survives the termination of your account or these Terms.
+Use only content you may host or share. Protect access to your account, tell players about relevant logging and check plugin permissions. Report suspected abuse to support. Keep backups of your worlds and configurations outside the app, especially before imports, updates or uninstalling.
 
 4. Service Reliability & Uptime
 
 Because the servers run on your own hardware, uptime depends directly on your device's power state and network connectivity. KodaHosting does not guarantee 100% uptime for our central proxy routing infrastructure, though we strive for maximum reliability. The Service is provided on a best-effort basis without any uptime commitment. We reserve the right to temporarily restrict or suspend access during maintenance, infrastructure changes, or in case of suspected abuse.
 
-5. Account Termination
+5. Ending access and appeals
 
-We reserve the right to suspend or terminate your account and access to the KodaHosting proxy infrastructure at any time, for any reason, particularly if you violate the Acceptable Use Policy. A suspension applies to the device and account that caused it and can be appealed through the in-app ban appeal. If an appeal is rejected, another one can only be opened after 7 days. For severe abuse we may close ticket creation for an account completely. If a suspension lasts 14 days or more, the local servers of that device are hibernated; while suspended a server can only be downloaded (exported), and it can be started again after the suspension is lifted. Server records are kept as contract records for the statutory retention period described in the Privacy Policy. We may also delete accounts that have been inactive for an extended period.
+You can stop using the service at any time and request account deletion in the app or by email. Export your files first. The privacy policy explains which records remain.
 
-6. Disclaimer of Warranties
+We may restrict access proportionately to address a security risk, a breach of these terms or a legal requirement. We explain the reason where permitted and give you an opportunity to correct the issue where required. Urgent risks may require immediate action. Both parties retain their statutory rights to terminate for good cause.
 
-THE SERVICE IS PROVIDED ON AN "AS IS" AND "AS AVAILABLE" BASIS. WE EXPRESSLY DISCLAIM ALL WARRANTIES OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. We do not guarantee that the service will be uninterrupted, secure, or error-free, nor do we guarantee the safety of your device data.
+You can appeal in the app. After a denied appeal you can submit another after seven days. For bans lasting at least 14 days, servers on the affected device are put into hibernation. They can be exported during the ban and started again after it ends. If access to tickets is limited, you can still contact us by email.
 
-The Service is a hobby project provided by a single developer. It is not a commercial product and does not meet the standards of professional, enterprise-grade hosting services. You use the Service at your own risk.
+6. Service quality
 
-7. Limitation of Liability
+KodaHosting is a free hobby project. Your device, available storage, network and installed plugins affect operation. Back up important data regularly. Your statutory rights in the event of defects remain in force.
 
-To the maximum extent permitted by applicable law, in no event shall the developer, their legal guardians, or any affiliated parties be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly, or any loss of data (including server worlds or configurations), use, goodwill, or other intangible losses, resulting from:
+7. Liability
 
-- Your use of or inability to use the Service;
-- Any unauthorized access to or alteration of your data;
-- Any damage to your device, including overheating, battery degradation, or hardware failure resulting from intensive use;
-- Any third-party conduct or content, including plugins, mods, or software downloaded through or for use with the Service;
-- Any interruption or cessation of transmission to or from the Service.
-
-This limitation of liability applies regardless of the legal theory asserted and whether or not the developer has been advised of the possibility of such damages. It applies to the fullest extent permitted by applicable law, including but not limited to the limitations set forth in §§ 276, 309 BGB (German Civil Code) and the German Digitale-Dienste-Gesetz (DDG).
-
-Nothing in these Terms excludes or limits liability for death or personal injury caused by negligence, fraud, fraudulent misrepresentation, or any other liability that cannot be excluded or limited under applicable law.
+Statutory liability rules apply. This includes liability for intent, gross negligence and injury to life, body or health.
 
 8. No Agency, Partnership, or Employment
 
 Nothing contained in these Terms shall be construed as creating any agency, partnership, joint venture, or other form of joint enterprise, employment, or fiduciary relationship between you and the developer. You acknowledge that the Service is provided by a single individual and not by a company or organisation.
 
-9. Developer Status
+9. Contact
 
-The developer of KodaHosting is a minor under German law. The legal transactions related to the operation of this Service, including these Terms of Service, are entered into with the consent of the developer's legal guardians as required by §§ 107, 108 BGB. The legal guardians share legal responsibility for the Service. Legal notices and claims should be directed to the contact details in the Impressum below.
+For questions about these terms or the operation of the service, use the contact details in section 15.
 
 10. Severability
 
-If any provision of these Terms is held to be invalid, illegal, or unenforceable by a court of competent jurisdiction, such provision shall be modified to the minimum extent necessary to make it enforceable, or if modification is not possible, shall be severed from these Terms. The remaining provisions shall continue in full force and effect. The invalidity of one provision does not affect the validity of the others.
+If a provision is invalid, the legal consequences are determined by applicable law.
 
 11. No Waiver
 
@@ -113,11 +94,11 @@ The Service is operated from Germany and is not licensed for operation in every 
 
 13. Governing Law & Jurisdiction
 
-These Terms shall be governed by and construed in accordance with the laws of the Federal Republic of Germany, without regard to its conflict of law provisions. The place of jurisdiction for all disputes arising from or in connection with these Terms shall be Paderborn, Germany, to the extent permitted by law. Notwithstanding the foregoing, you may bring claims in your local jurisdiction if required by mandatory consumer protection law.
+German law applies subject to any mandatory protection in your country of habitual residence. Jurisdiction is determined by law.
 
 14. Changes to Terms
 
-We reserve the right to modify these Terms of Service at any time. Continued use of the app after any such changes shall constitute your consent to such changes. Material changes will be communicated via the app or on this website. We recommend reviewing these Terms periodically.
+We will communicate material changes in advance and explain their effect. Where agreement is required we will ask for it expressly. Continued use alone does not count as agreement. Statutory information and termination rights remain in force.
 
 15. Impressum (Legal Notice)
 
@@ -126,5 +107,3 @@ Responsible for the content of this application and website:
 Karol Brzostowski
 Fixberg 17, 33106 Paderborn-Wewer, Germany
 Email: support@kodaserv.eu
-
-For legal matters concerning the developer's status as a minor, the legal guardians can be contacted via the same email address.

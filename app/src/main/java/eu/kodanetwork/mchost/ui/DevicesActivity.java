@@ -128,9 +128,9 @@ public class DevicesActivity extends Activity implements OnlineFeatures.Listener
         card.setPadding(dp(16), dp(16), dp(16), dp(16));
 
         GradientDrawable background = new GradientDrawable();
-        background.setColor(light ? 0xFFFFFFFF : 0xFF241C18);
+        background.setColor(light ? 0xFFFFFFFF : getColor(R.color.card_surface));
         background.setCornerRadius(dp(12));
-        background.setStroke(Math.max(1, dp(1)), light ? 0xFFE0E0E0 : 0xFF2A2226);
+        background.setStroke(Math.max(1, dp(1)), light ? 0xFFE0E0E0 : getColor(R.color.card_divider));
         card.setBackground(background);
 
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
@@ -282,7 +282,7 @@ public class DevicesActivity extends Activity implements OnlineFeatures.Listener
         TextView badge = label(text, color, 10, true);
         badge.setPadding(dp(8), dp(3), dp(8), dp(3));
         GradientDrawable background = new GradientDrawable();
-        background.setColor(light ? 0xFFF0F0F0 : 0xFF2A2226);
+        background.setColor(light ? 0xFFF0F0F0 : getColor(R.color.card_divider));
         background.setCornerRadius(dp(20));
         badge.setBackground(background);
         return badge;

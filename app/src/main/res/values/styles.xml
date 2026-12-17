@@ -30,12 +30,12 @@
         <item name="colorOnBackground">#F0F0F0</item>
         <item name="colorOnSurface">#F0F0F0</item>
         <item name="android:statusBarColor">#0A0A0F</item>
-        <item name="android:navigationBarColor">#241C18</item>
+        <item name="android:navigationBarColor">@color/bg_void</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
         <item name="android:windowTranslucentStatus">false</item>
         <item name="android:windowTranslucentNavigation">false</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="p">shortEdges</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:textColor">#F0F0F0</item>
         <item name="android:fontFamily">@font/font_koda</item>
@@ -68,7 +68,7 @@
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:fontFamily">@font/font_koda</item>
-        <item name="android:letterSpacing">0.04</item>
+        <item name="android:letterSpacing">0</item>
         <item name="android:textSize">13sp</item>
         <item name="cornerRadius">@dimen/koda_control_radius</item>
         <item name="rippleColor">#CC5500</item>
@@ -77,20 +77,20 @@
     <!-- Secondary action. Keep the existing style name for callers. -->
     <style name="KodaButton.Outline" parent="KodaButton.Neutral">
         <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">#FF8C38</item>
+        <item name="android:textColor">@color/txt_primary</item>
         <item name="android:fontFamily">@font/font_koda</item>
-        <item name="android:letterSpacing">0.04</item>
+        <item name="android:letterSpacing">0</item>
         <item name="android:textSize">13sp</item>
         <item name="cornerRadius">@dimen/koda_control_radius</item>
     </style>
 
     <!-- quiet button on a card or sheet: dark fill, no colour, so the orange stays special -->
     <style name="KodaButton.Neutral" parent="Widget.MaterialComponents.Button">
-        <item name="backgroundTint">#2E2A26</item>
+        <item name="backgroundTint">@color/card_control</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textColor">#F0F0F0</item>
         <item name="android:fontFamily">@font/font_koda</item>
-        <item name="android:letterSpacing">0.04</item>
+        <item name="android:letterSpacing">0</item>
         <item name="android:textSize">13sp</item>
         <item name="cornerRadius">@dimen/koda_control_radius</item>
     </style>
@@ -100,17 +100,17 @@
         <item name="backgroundTint">#1A0000</item>
         <item name="android:textColor">#FF3344</item>
         <item name="android:fontFamily">@font/font_koda</item>
-        <item name="android:letterSpacing">0.04</item>
+        <item name="android:letterSpacing">0</item>
         <item name="android:textSize">13sp</item>
         <item name="cornerRadius">@dimen/koda_control_radius</item>
         <item name="android:textAllCaps">false</item>
     </style>
 
-    <!-- bottom tab labels: small and spaced out, normal casing -->
+    <!-- Compact bottom tab labels in normal casing -->
     <style name="MonoTabText" parent="@android:style/TextAppearance">
         <item name="android:textSize">11sp</item>
         <item name="android:fontFamily">@font/font_koda</item>
-        <item name="android:letterSpacing">0.06</item>
+        <item name="android:letterSpacing">0</item>
         <item name="android:textAllCaps">false</item>
     </style>
 
@@ -120,7 +120,7 @@
     </style>
 
     <style name="KodaBottomSheetDialog" parent="Theme.MaterialComponents.BottomSheetDialog">
-        <item name="android:navigationBarColor">#241C18</item>
+        <item name="android:navigationBarColor">@color/card_surface</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
         <item name="bottomSheetStyle">@style/KodaBottomSheet</item>
@@ -129,7 +129,8 @@
     </style>
 
     <style name="KodaBottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
-        <item name="backgroundTint">#0A0807</item>
+        <item name="backgroundTint">@color/card_surface</item>
+        <item name="shouldRemoveExpandedCorners">false</item>
         <!-- Only round the top corners of a docked sheet. -->
         <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Koda.BottomSheet</item>
     </style>
@@ -148,7 +149,7 @@
     </style>
 
     <!-- ── dialogs: one koda theme, the same look the hand-built dialogs carry
-         (bg_dialog_custom: #241C18 surface, rounded corners) ── -->
+         (bg_dialog_custom: neutral surface, rounded corners) ── -->
 
     <style name="ShapeAppearance.Koda.Dialog" parent="ShapeAppearance.MaterialComponents.MediumComponent">
         <item name="cornerFamily">rounded</item>
@@ -157,7 +158,7 @@
 
     <!-- MaterialAlertDialogBuilder dialogs -->
     <style name="ThemeOverlay.KodaNetwork.MaterialAlertDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
-        <item name="colorSurface">#241C18</item>
+        <item name="colorSurface">@color/card_surface</item>
         <item name="colorOnSurface">#F0F0F0</item>
         <item name="colorPrimary">#FF6B00</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Koda.Dialog</item>
@@ -169,8 +170,8 @@
 
     <!-- appcompat AlertDialog.Builder dialogs -->
     <style name="ThemeOverlay.KodaNetwork.Dialog.Alert" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
-        <item name="colorSurface">#241C18</item>
-        <item name="colorBackgroundFloating">#241C18</item>
+        <item name="colorSurface">@color/card_surface</item>
+        <item name="colorBackgroundFloating">@color/card_surface</item>
         <item name="colorOnSurface">#F0F0F0</item>
         <item name="colorPrimary">#FF6B00</item>
         <item name="android:textColorPrimary">#F0F0F0</item>
@@ -178,4 +179,14 @@
         <item name="fontFamily">@font/font_koda</item>
     </style>
 
+    <style name="KodaTextField" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
+        <item name="boxStrokeColor">@android:color/transparent</item>
+        <item name="boxBackgroundColor">@color/card_inset</item>
+        <item name="boxCornerRadiusTopStart">@dimen/koda_control_radius</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/koda_control_radius</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/koda_control_radius</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/koda_control_radius</item>
+    </style>
 </resources>

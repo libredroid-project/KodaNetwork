@@ -66,6 +66,7 @@ public class DeleteServerActivity extends AppCompatActivity {
         }
         setContentView(eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
                 ? R.layout.activity_delete_server_m3 : R.layout.activity_delete_server);
+        eu.kodanetwork.mchost.util.ThemeHelper.applyIfLight(this);
         
         tvMsg = findViewById(R.id.tv_delete_msg);
         tvSubMsg = findViewById(R.id.tv_delete_submsg);

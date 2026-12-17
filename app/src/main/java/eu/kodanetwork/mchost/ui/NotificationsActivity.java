@@ -70,8 +70,8 @@ public class NotificationsActivity extends AppCompatActivity implements OnlineFe
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
-        ThemeHelper.apply(this);
         setContentView(R.layout.activity_notifications);
+        ThemeHelper.apply(this);
 
         list = findViewById(R.id.layout_list);
         filters = findViewById(R.id.layout_filters);
@@ -101,24 +101,16 @@ public class NotificationsActivity extends AppCompatActivity implements OnlineFe
     @Override
     protected void onResume() {
         super.onResume();
-        // the theme pass runs again on resume, so the font/color fix has to run after it
-        styleScreen();
         // something new may have arrived while the screen sat in the background
         reload();
     }
 
-    /**
-     * ThemeHelper forces its own typeface on the views it sees when it runs, and rows
-     * that are inflated later keep font_koda. resetting the whole screen after every
-     * theme pass keeps the header, the empty state and the rows identical.
-     */
+    /** Keep the header, empty state and rows in the same typeface. */
     private void styleScreen() {
         applyKodaFont(findViewById(android.R.id.content));
-        // the shared title id gets the accent caps style from the theme, this screen
-        // wants the normal white header like the ticket list
         TextView title = findViewById(R.id.tv_title);
         if (title != null) {
-            title.setTextColor(0xFFFFFFFF);
+            if (!ThemeHelper.isLightMode(this)) title.setTextColor(0xFFFFFFFF);
             title.setLetterSpacing(0f);
             title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
             title.setTag(R.id.tag_themed, "STYLED");
@@ -175,8 +167,6 @@ public class NotificationsActivity extends AppCompatActivity implements OnlineFe
             TextView tv = (TextView) view;
             tv.setTypeface(koda, tv.getTypeface() == null
                     ? android.graphics.Typeface.NORMAL : tv.getTypeface().getStyle());
-            // mark it so the delayed theme pass does not put monospace back on it
-            tv.setTag(R.id.tag_themed, "STYLED");
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
@@ -203,6 +193,7 @@ public class NotificationsActivity extends AppCompatActivity implements OnlineFe
         for (String kind : NotificationCenter.KINDS) {
             addChip(NotificationCenter.kindLabel(this, kind), kind);
         }
+        ThemeHelper.applyIfLight(filters);
     }
 
     private void addChip(String label, final String kind) {
@@ -249,7 +240,7 @@ public class NotificationsActivity extends AppCompatActivity implements OnlineFe
             shown++;
         }
         empty.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
-        // rows are inflated after the theme pass, so the font fix runs again here
+        ThemeHelper.applyIfLight(list);
         applyKodaFont(list);
     }
 
@@ -314,7 +305,7 @@ public class NotificationsActivity extends AppCompatActivity implements OnlineFe
         TextView body = view.findViewById(R.id.tv_notif_body);
         body.setText(item.body);
         body.setVisibility(item.body == null || item.body.trim().isEmpty() ? View.GONE : View.VISIBLE);
-        body.setAlpha(item.read ? 0.72f : 1f);
+        body.setAlpha(item.read && !ThemeHelper.isLightMode(this) ? 0.72f : 1f);
 
         if (!item.read) {
             title.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(this, R.font.font_koda),
@@ -334,7 +325,7 @@ public class NotificationsActivity extends AppCompatActivity implements OnlineFe
         }
 
         View line = new View(this);
-        line.setBackgroundColor(0xFF2A2226);
+        line.setBackgroundColor(getColor(R.color.card_divider));
         LinearLayout wrapper = new LinearLayout(this);
         wrapper.setOrientation(LinearLayout.VERTICAL);
         wrapper.addView(view);

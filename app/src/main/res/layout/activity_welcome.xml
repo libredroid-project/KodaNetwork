@@ -53,7 +53,7 @@
             android:layout_height="2dp"
             android:layout_marginTop="14dp"
             android:layout_marginBottom="24dp"
-            android:background="#FF6B00" />
+            android:background="@color/card_divider" />
 
         <!-- step 1: welcome -->
         <LinearLayout
@@ -66,7 +66,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/welcome_intro"
-                android:textColor="#C9BFB8"
+                android:textColor="@color/card_icon"
                 android:textSize="14sp"
                 android:lineSpacingMultiplier="1.4"
                 android:fontFamily="@font/font_koda" />
@@ -94,7 +94,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/welcome_legal_title"
-                android:textColor="#FF6B00"
+                android:textColor="@color/card_label"
                 android:textSize="11sp"
                 android:letterSpacing="0.1"
                 android:fontFamily="@font/font_koda" />
@@ -105,14 +105,14 @@
                 android:layout_weight="1"
                 android:minHeight="180dp"
                 android:layout_marginTop="10dp"
-                android:background="#241C18"
+                android:background="@color/card_surface"
                 android:padding="14dp">
 
                 <TextView
                     android:id="@+id/tv_legal_text"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#C9BFB8"
+                    android:textColor="@color/card_icon"
                     android:textSize="12sp"
                     android:lineSpacingMultiplier="1.3" />
             </ScrollView>
@@ -151,7 +151,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/welcome_background_title"
-                android:textColor="#FF6B00"
+                android:textColor="@color/card_label"
                 android:textSize="11sp"
                 android:letterSpacing="0.1"
                 android:fontFamily="@font/font_koda" />
@@ -161,7 +161,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:text="@string/welcome_background_text"
-                android:textColor="#C9BFB8"
+                android:textColor="@color/card_icon"
                 android:textSize="13sp"
                 android:lineSpacingMultiplier="1.35"
                 android:fontFamily="@font/font_koda" />
@@ -199,7 +199,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/welcome_recovery_title"
-                android:textColor="#FF6B00"
+                android:textColor="@color/card_label"
                 android:textSize="11sp"
                 android:letterSpacing="0.1"
                 android:fontFamily="@font/font_koda" />
@@ -210,7 +210,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:text="@string/welcome_recovery_checking"
-                android:textColor="#C9BFB8"
+                android:textColor="@color/card_icon"
                 android:textSize="13sp"
                 android:lineSpacingMultiplier="1.35"
                 android:fontFamily="@font/font_koda" />
@@ -267,7 +267,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/welcome_account_title"
-                android:textColor="#FF6B00"
+                android:textColor="@color/card_label"
                 android:textSize="11sp"
                 android:letterSpacing="0.1"
                 android:fontFamily="@font/font_koda" />
@@ -277,7 +277,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:text="@string/welcome_account_text"
-                android:textColor="#C9BFB8"
+                android:textColor="@color/card_icon"
                 android:textSize="13sp"
                 android:lineSpacingMultiplier="1.35"
                 android:fontFamily="@font/font_koda" />
@@ -325,7 +325,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/welcome_done_text"
-                android:textColor="#C9BFB8"
+                android:textColor="@color/card_icon"
                 android:textSize="14sp"
                 android:lineSpacingMultiplier="1.4"
                 android:fontFamily="@font/font_koda" />

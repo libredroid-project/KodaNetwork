@@ -77,7 +77,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/database_name"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+                        style="@style/KodaTextField">
                         
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_name"
@@ -140,7 +140,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/database_port"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/KodaTextField"
                         android:layout_marginBottom="12dp">
                         
                         <com.google.android.material.textfield.TextInputEditText
@@ -155,7 +155,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Username"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/KodaTextField"
                         android:layout_marginBottom="12dp">
                         
                         <com.google.android.material.textfield.TextInputEditText
@@ -170,7 +170,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Password"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/KodaTextField"
                         app:endIconMode="password_toggle">
                         
                         <com.google.android.material.textfield.TextInputEditText

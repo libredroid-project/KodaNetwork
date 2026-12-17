@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="tool_update">Checking for updates</string>
     <string name="tool_update_failed">Update incomplete. Server stays offline.</string>
     <string name="tool_updated">Update complete</string>
@@ -72,11 +72,8 @@
     <string name="tool_retry">Retry</string>
     <string name="tool_consent">When you send a message, Koda AI sends recent messages, server and device details and any attached crash logs to OpenRouter for processing. Your chat history is saved locally. Sending a copy to support requires confirmation.</string>
     <string name="tool_ai_local">History is stored on this device. OpenRouter processes messages for AI replies. Support receives a copy only when you confirm.</string>
-    <string name="tool_picker">Choose photos or videos</string>
-    <string name="tool_picker_info">You can select individual files without granting access to the whole gallery.</string>
-    <string name="tool_open_settings">Open app settings</string>
-    <string name="tool_voice_host">Voice chat address</string>
-    <string name="tool_voice_hint">Enter a host pointing to your voice relay. Leave it empty to use the default. The change takes effect at the next start. DNS stays unchanged.</string>
+    <string name="tool_voice_host">Custom relay host (optional)</string>
+    <string name="tool_voice_hint">Turn on Simple Voice Chat and start or restart the server. KodaHosting sets up the UDP port for you. Players need the matching client mod.</string>
     <string name="tool_voice_invalid">Use a hostname without a port or URL.</string>
     <string name="tool_enable_voice">Enable voice chat</string>
     <string name="tool_disable_voice">Disable voice chat</string>
@@ -105,6 +102,7 @@
     <string name="help_pin">Confirm the shortcut on your home screen. Tap it to open this dashboard without starting the server.</string>
     <string name="help_spark">Requires spark on Paper. Cancel the preview to avoid uploading. If you start profiling, check the console for a link after 60 seconds.</string>
     <item type="id" name="tool_sheet"/>
+    <item type="id" name="koda_sheet_content"/>
     <item type="id" name="tool_row_title"/>
     <item type="id" name="tool_row_danger"/>
     <string name="widget_setup">Open KodaHosting to finish setup</string>

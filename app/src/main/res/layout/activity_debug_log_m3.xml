@@ -39,7 +39,7 @@
             android:text="COPY" android:textSize="10sp"/>
     </LinearLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorPrimary"/>
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant"/>
 
     <ScrollView android:layout_width="match_parent" android:layout_height="match_parent"
         android:background="?attr/colorSurface" android:padding="12dp">

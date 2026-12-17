@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="iw_title">Server importieren</string>
+    <string name="iw_files_title">Dateien importieren</string>
+    <string name="iw_source">Quelle</string>
+    <string name="iw_options">Einstellungen</string>
+    <string name="iw_review">Prüfen</string>
+    <string name="iw_pick">Ordner oder Datei wählen</string>
+    <string name="iw_pick_hint">Wähle einen Ordner oder ein ZIP- oder RAR-Archiv. KodaHosting prüft eine private Kopie. Das Original bleibt unverändert.</string>
+    <string name="iw_setup_hint">Prüfe Serversoftware, Minecraft-Version und Startdatei. Du kannst jede Auswahl ändern.</string>
+    <string name="iw_review_hint">Prüfe Adresse und Startoptionen. Der Server bleibt nach dem Import offline.</string>
+    <string name="iw_import">Importieren</string>
+    <string name="iw_launcher">Startdatei</string>
+    <string name="iw_auto">Automatisch</string>
+    <string name="iw_choose">Auswählen…</string>
+    <string name="iw_reading">Dateien werden geprüft…</string>
+    <string name="iw_saving">Import läuft…</string>
+    <string name="iw_size">Dateien %1$d · %2$s</string>
+    <string name="iw_contents">Welten %1$d · Mods %2$d · Plugins %3$d</string>
+    <string name="iw_target">Ziel · %1$s</string>
+    <string name="iw_matches">Dateien mit gleichem Namen · %1$d</string>
+    <string name="iw_replace">Gleichnamige Dateien ersetzen</string>
+    <string name="iw_skip">Vorhandene Dateien behalten</string>
+    <string name="iw_plugins_hint">Behalte die enthaltenen Plugins oder suche beim Import auf Modrinth nach kompatiblen Updates.</string>
+    <string name="iw_plugins">Plugins beim Import aktualisieren</string>
+    <string name="iw_merge">Dateien mit gleichem Pfad werden ersetzt. Alle anderen Dateien im Ziel bleiben erhalten.</string>
+    <string name="iw_no_jar">Bei automatischer Auswahl muss eine fehlende Startdatei eventuell beim ersten Start heruntergeladen werden.</string>
+    <string name="iw_eula">In dieser Sicherung wurde die Minecraft-EULA noch nicht akzeptiert.</string>
+    <string name="iw_detected">In der Sicherung erkannt</string>
+    <string name="iw_confirm">%1$s mit %2$s %3$s importieren?\n\nStartdatei · %4$s</string>
+    <string name="iw_incomplete">Gib einen Namen ein und wähle Software und Version.</string>
+    <string name="iw_all_exist">Alle Dateien sind schon vorhanden. Wähle andere Dateien oder erlaube das Ersetzen.</string>
+    <string name="iw_read_error">Keine lesbaren Dateien gefunden. Prüfe Quelle, Zugriffsrechte und freien Speicher und versuche es erneut.</string>
+    <string name="iw_install_error">Import fehlgeschlagen. Prüfe Verbindung, Speicher und Ziel vor dem nächsten Versuch.</string>
+    <string name="iw_transfer_error">Einige Dateien konnten nicht kopiert werden. Prüfe das Ziel vor dem nächsten Versuch.</string>
+    <string name="iw_transferred">Importierte Dateien · %1$d</string>
+    <string name="iw_adopt_error">Die Server konnten nicht übernommen werden. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="iw_domain_paused">Diese Domain ist für neue Server gesperrt. Wähle eine andere Domain.</string>
+    <string name="iw_taken">Diese Adresse ist belegt. Ändere den Namen oder die Domain.</string>
+    <string name="iw_zip_required">Wähle eine ZIP- oder RAR-Sicherung. Für einen Serverordner nutze „Ordner importieren“.</string>
+</resources>

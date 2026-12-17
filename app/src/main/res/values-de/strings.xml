@@ -183,10 +183,10 @@
     <string name="dns_record_desc">Bitte setze folgenden DNS-Eintrag:</string>
     <string name="verify_configuration">Konfiguration überprüfen</string>
     <string name="unverified">Nicht verifiziert</string>
-    <string name="bedrock_support">Bedrock Unterstützung</string>
-    <string name="geyser_floodgate">Geyser &amp; Floodgate (Auto-Install)</string>
-    <string name="voicechat_support">Voicechat Unterstützung</string>
-    <string name="simple_voice_chat">Simple Voice Chat (Auto-Install)</string>
+    <string name="bedrock_support">Bedrock (Beta)</string>
+    <string name="geyser_floodgate">Geyser und Floodgate nutzen den Bedrock-Port über TCP und UDP.</string>
+    <string name="voicechat_support">Simple Voice Chat</string>
+    <string name="simple_voice_chat">KodaHosting vergibt den UDP-Port und installiert die Server-Erweiterung beim nächsten Start.</string>
     <string name="gameplay_settings">Gameplay-Einstellungen</string>
     <string name="max_players">Max Spieler</string>
     <string name="difficulty">Schwierigkeitsgrad</string>
@@ -451,9 +451,9 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="first_server_voice_yes_desc">Fügt Voicechat im Spiel hinzu.</string>
     <string name="first_server_voice_no">Nein, nur Text</string>
     <string name="first_server_bedrock_title">Bedrock-Spieler?</string>
-    <string name="first_server_bedrock_desc">Geht nur mit Paper. Ich installiere Geyser und Floodgate.</string>
+    <string name="first_server_bedrock_desc">Teste Bedrock auf Paper mit Geyser und Floodgate.</string>
     <string name="first_server_bedrock_yes">Ja, auch Bedrock</string>
-    <string name="first_server_bedrock_yes_desc">Java- und Bedrock-Spieler können joinen.</string>
+    <string name="first_server_bedrock_yes_desc">Mit einem Bedrock-Client ausprobieren.</string>
     <string name="first_server_bedrock_no">Nein, nur Java</string>
     <string name="first_server_name_title">Server benennen</string>
     <string name="first_server_name_step">Letzter Schritt</string>
@@ -469,7 +469,7 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="auto_status_type">Typ: %1$s</string>
     <string name="auto_status_voice">Voicechat: %1$s</string>
     <string name="auto_status_bedrock">Bedrock: %1$s</string>
-    <string name="auto_status_bedrock_paper">Bedrock: braucht Paper</string>
+    <string name="auto_status_bedrock_paper">Bedrock braucht Paper, Purpur oder Folia</string>
     <string name="auto_status_online">Online-Modus · %1$s RAM</string>
     <string name="wizard_back">Zurück</string>
     <string name="wizard_summary_label">Zusammenfassung</string>
@@ -751,7 +751,7 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="tutorial_welcome_body">Hoste deinen eigenen Minecraft-Server direkt auf deinem Handy. komplett kostenlos. Kein PC, kein VPS, keine monatliche Rechnung. Server erstellen, Mods installieren und alles hier verwalten.</string>
     <string name="tutorial_ack">Los geht\'s</string>
     <string name="tutorial_tos_title">Nutzungsbedingungen</string>
-    <string name="tutorial_tos_confirm">Ich habe die Nutzungsbedingungen gelesen und akzeptiere sie</string>
+    <string name="tutorial_tos_confirm">Ich akzeptiere die Nutzungsbedingungen und habe die Datenschutzerklärung gelesen.</string>
     <string name="tutorial_tos_accept">Akzeptieren &amp; weiter</string>
     <string name="tutorial_tos_close">Schließen</string>
     <string name="tutorial_hint_new_server_title">Erstelle deinen ersten Server</string>
@@ -835,8 +835,8 @@ Wenn auch deine Daten gelöscht werden sollen, nutze "Komplette Löschung beantr
     <string name="praetor_recovery_zip_failed">ZIP konnte nicht entpackt werden. Der Server bleibt hiberniert.</string>
     <string name="praetor_recovery_deleting">Server werden aus der Cloud gelöscht…</string>
     <string name="praetor_recovery_deleted_done">Server aus der Cloud gelöscht.</string>
-    <string name="pr_files_missing_msg">Der Server &quot;%1$s&quot; ist hiberniert, aber seine Dateien fehlen auf diesem Gerät (z.B. nach einer Neuinstallation). Hast du noch ein Backup-ZIP?</string>
-    <string name="pr_files_import">ICH HABE EIN BACKUP-ZIP</string>
+    <string name="pr_files_missing_msg">Die Dateien von %1$s fehlen auf diesem Gerät. Wähle zum Wiederherstellen einen Serverordner oder eine ZIP-Datei.</string>
+    <string name="pr_files_import">Backup wiederherstellen</string>
     <string name="pr_files_delete">DATEIEN WEG</string>
     <string name="pr_files_cancel">HIBERNIERT LASSEN</string>
     <string name="pr_files_zip_failed">ZIP-Import fehlgeschlagen: </string>
@@ -1131,8 +1131,8 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="welcome_title">Willkommen</string>
     <string name="welcome_intro">KodaHosting macht aus deinem Handy einen Minecraft-Server. Der Server laeuft auf deinem Geraet, die Verbindung geht durch unseren Tunnel, ganz ohne Portfreigabe. Alles ist kostenlos. Dieses Setup dauert zwei Minuten, dann bist du startklar.</string>
     <string name="welcome_continue">Weiter</string>
-    <string name="welcome_legal_title">NUTZUNGSBEDINGUNGEN &amp; DATENSCHUTZ</string>
-    <string name="welcome_legal_checkbox">Ich bin mindestens 16 Jahre alt (oder habe die Einwilligung meiner Erziehungsberechtigten) und akzeptiere die Nutzungsbedingungen und die Datenschutzerklaerung.</string>
+    <string name="welcome_legal_title">Nutzungsbedingungen und Datenschutz</string>
+    <string name="welcome_legal_checkbox">Ich bin mindestens 16 oder habe die Erlaubnis meiner Erziehungsberechtigten. Ich akzeptiere die Nutzungsbedingungen und habe die Datenschutzerklärung gelesen.</string>
     <string name="welcome_legal_accept">Akzeptieren &amp; weiter</string>
     <string name="welcome_background_title">HINTERGRUND</string>
     <string name="welcome_background_text">Damit dein Server mit ausgeschaltetem Bildschirm weiterlaeuft, erlaube Akku-Ausnahmen und Benachrichtigungen. Du kannst das ueberspringen, die App erinnert dich spaeter.</string>
@@ -1142,7 +1142,7 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="welcome_skip">Vorerst ueberspringen</string>
     <string name="welcome_recovery_title">ALTE SERVER</string>
     <string name="welcome_recovery_checking">Pruefe, ob du vorher auf diesem Geraet Server hattest…</string>
-    <string name="welcome_recovery_found">%1$d Server aus einer frueheren Installation gefunden: %2$s. Du kannst sie importieren (pro Server waehlst du ein Backup-ZIP) oder endgueltig loeschen.</string>
+    <string name="welcome_recovery_found">%1$d Server aus einer früheren Installation gefunden – %2$s. Wähle für jeden Server einen Ordner oder eine ZIP-Datei oder lösche die Einträge endgültig.</string>
     <string name="welcome_recovery_import">Meine Server importieren</string>
     <string name="welcome_recovery_delete">Endgueltig loeschen</string>
     <string name="welcome_recovery_importing">Verknuempfe die Server mit diesem Geraet…</string>
@@ -1223,7 +1223,7 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="welcome_account_linked">Angemeldet. Willkommen zurueck!</string>
     <string name="welcome_done_text">Alles bereit. Erstelle deinen ersten Server, lade deine Freunde ein, viel Spass ❤</string>
     <string name="welcome_start">KODAHOSTING STARTEN</string>
-    <string name="welcome_legal_summary">KodaHosting ist ein kostenloses, privates Projekt. Kurz:\n\n\u2022 Die App laesst einen Minecraft-Server auf deinem Geraet laufen\n\u2022 Wir speichern deine Kontodaten (E-Mail, Geraetedaten), um den Betrieb zu gewaehrleisten\n\u2022 Wir verkaufen keine Daten, keine Werbung, kein Tracking\n\u2022 Du kannst dein Konto und deine Daten jederzeit loeschen\n\nVollstaendige Dokumente: \u003ca href=\"https://host.kodanetwork.eu/tos.html\"\u003eNutzungsbedingungen\u003c/a\u003e und \u003ca href=\"https://host.kodanetwork.eu/privacy.html\"\u003eDatenschutzerklaerung\u003c/a\u003e</string>\n
+    <string name="welcome_legal_summary">Dein Server läuft auf diesem Handy. KodaHosting verarbeitet Geräte- und Verbindungsdaten für den Betrieb und zum Schutz vor Missbrauch. Bei einem Konto kommen E-Mail und Profil hinzu. Du kannst Export und Löschung beantragen. Einzelne Nachweise, Tickets und Anhänge können erhalten bleiben.&lt;br&gt;&lt;br&gt;&lt;a href=\"tos.txt\"&gt;Nutzungsbedingungen&lt;/a&gt; · &lt;a href=\"privacy.txt\"&gt;Datenschutzerklärung&lt;/a&gt;</string>\n
     <!-- login & register in plain human words -->
     <string name="auth_sign_in_title">Anmelden</string>
     <string name="auth_register_title">Konto erstellen</string>
@@ -1241,7 +1241,7 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="auth_loading">Melde an…</string>
     <string name="auth_registering">Erstelle Konto…</string>
     <string name="auth_error_empty">Bitte E-Mail und Passwort ausfüllen</string>
-    <string name="auth_error_legal">Bitte akzeptiere zuerst die Nutzungsbedingungen und Datenschutzerklärung</string>
+    <string name="auth_error_legal">Bitte lies die Datenschutzerklärung und akzeptiere die Nutzungsbedingungen.</string>
     <string name="auth_error_generic">Das hat nicht geklappt: %1$s</string>
     <string name="export_saved_to">Gespeichert in Downloads: %1$s</string>
     <string name="welcome_recovery_zip_ok">Welt fuer %1$s importiert</string>
@@ -1328,7 +1328,6 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="sd_toast_unpacking">%1$s wird entpackt…</string>
     <string name="sd_toast_unpacked">%1$s entpackt</string>
     <string name="sd_toast_unpack_failed">%1$s konnte nicht entpackt werden: %2$s</string>
-    <string name="sd_toast_rar_password">Dieses RAR-Archiv ist passwortgeschützt und kann hier nicht entpackt werden.</string>
     <string name="nbt_readonly">NBT-Ansicht, schreibgeschützt</string>
     <string name="nbt_parse_failed">Keine lesbaren NBT-Daten: %1$s</string>
     <string name="fe_blocked_type">Dieser Dateityp kann hier nicht geöffnet werden</string>
@@ -2001,10 +2000,6 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="website_donate">Spenden</string>
     <string name="website_more">Mehr</string>
     <string name="attach_perm_title">Fotos und Dateien</string>
-    <string name="attach_perm_message">Um Screenshots, Logs oder Dateien an ein Ticket zu hängen, muss Koda deine Fotos und Downloads lesen dürfen. Nichts wird hochgeladen, bevor du auf Senden tippst.</string>
-    <string name="attach_perm_allow">Erlauben</string>
-    <string name="attach_perm_later">Nicht jetzt</string>
-    <string name="attach_perm_settings">Einstellungen öffnen</string>
     <string name="attach_viewer_error">Diese Datei konnte nicht geöffnet werden</string>
     <string name="attach_viewer_loading">Lädt…</string>
     <string name="chat_browse_files">Dateien durchsuchen…</string>
@@ -2032,4 +2027,6 @@ Schreib einfach, was dich bewegt. Es gibt hier kein Richtig oder Falsch, und nie
     <string name="ultra_warning_arming">Exklusivmodus wird eingeschaltet…</string>
     <string name="praetor_ram_reduced">RAM auf %1$s gesenkt</string>
     <string name="ram_details_with_max">Gerät %1$s gesamt · %2$d%% zugewiesen · %3$s jetzt frei\nMaximum in diesem Modus: %4$s</string>
+    <string name="bedrock_download_failed">Bedrock-Plugins konnten nicht installiert werden. Prüfe die Verbindung und starte den Server neu.</string>
+    <string name="bedrock_port_unavailable">Kein Bedrock-Port verfügbar. Versuche es später erneut.</string>
 </resources>

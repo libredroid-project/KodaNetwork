@@ -20,6 +20,8 @@ public final class ServersTile extends TileService {
         tile.updateTile();
     }
 
+    // The PendingIntent overload is unavailable below API 34. Only older devices take the Intent branch.
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
     @Override public void onClick() {
         Intent home=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (android.os.Build.VERSION.SDK_INT>=34)

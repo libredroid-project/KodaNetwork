@@ -23,14 +23,14 @@
     android:id="@+id/main_root_layout"
     android:saveEnabled="false"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="#0A0807"
+    android:background="@color/bg_void"
     android:orientation="vertical">
 
     <!-- compact top bar like the website home; the tunnel strip below collapses on scroll -->
     <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
         android:orientation="horizontal" android:gravity="center_vertical"
         android:id="@+id/main_top_bar"
-        android:background="#0A0807"
+        android:background="@color/bg_void"
         android:paddingStart="16dp" android:paddingEnd="8dp"
         android:elevation="0dp">
 
@@ -39,7 +39,7 @@
             android:gravity="center_vertical">
             <TextView android:id="@+id/tv_brand"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="@string/app_name" android:textColor="#FF8C00"
+                android:text="@string/app_name" android:textColor="@color/txt_primary"
                 android:textSize="15sp" android:fontFamily="@font/font_koda"
                 android:textStyle="bold" android:maxLines="1"
                 android:includeFontPadding="false"/>

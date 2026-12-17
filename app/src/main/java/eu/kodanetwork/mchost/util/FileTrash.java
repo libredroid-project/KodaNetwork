@@ -59,11 +59,15 @@ public final class FileTrash {
 
     /** moves the file or folder into the trash, returns the moved payload or null. */
     public static File moveToTrash(File serverDir, File target) {
+        if (serverDir != null) purgeOld(serverDir);
+        return moveEntry(serverDir, target);
+    }
+
+    static File moveEntry(File serverDir, File target) {
         if (serverDir == null || target == null || !target.exists()) return null;
         String rel = relative(serverDir, target);
         if (rel == null || rel.isEmpty() || rel.contains("\n") || rel.contains("\r") || !inside(serverDir, target)) return null;
 
-        purgeOld(serverDir);
         File trash = trashDir(serverDir);
         if (Files.isSymbolicLink(trash.toPath())) return null;
         if (!trash.mkdirs() && !trash.isDirectory()) return null;
@@ -185,7 +189,7 @@ public final class FileTrash {
         }
     }
 
-    private static long sizeOf(File f) {
+    public static long sizeOf(File f) {
         if (Files.isSymbolicLink(f.toPath())) return 0;
         if (f.isFile()) return f.length();
         long total = 0;

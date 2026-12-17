@@ -19,9 +19,7 @@
 package eu.kodanetwork.mchost.util;
 
 import android.app.Activity;
-import android.os.Build;
 import android.view.View;
-import android.view.Window;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
@@ -30,7 +28,7 @@ import eu.kodanetwork.mchost.R;
 /**
  * hosts the shared PRAETOR warning layouts in the exact same standard sheet shell
  * as every KodaSheet: KodaBottomSheetDialog, bg_koda_sheet, edge-to-edge window,
- * #241C18 navigation bar, system-bar insets, SheetFix and the reveal motion.
+ * matching navigation bar, system-bar insets, SheetFix and the reveal motion.
  */
 public final class PraetorSheet {
 
@@ -49,7 +47,7 @@ public final class PraetorSheet {
 
     /** inflates the warning layout as the sheet content and dresses the dialog window. */
     public static Shell create(Activity activity, int layoutRes) {
-        BottomSheetDialog sheet = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
+        BottomSheetDialog sheet = SheetFix.create(activity);
         View content = activity.getLayoutInflater().inflate(layoutRes, null);
         sheet.setContentView(content);
         sheet.setCancelable(true);
@@ -65,13 +63,6 @@ public final class PraetorSheet {
     public static void show(Activity activity, Shell shell) {
         if (shell == null || shell.sheet == null) return;
         shell.sheet.show();
-        Window w = shell.sheet.getWindow();
-        if (w != null) {
-            w.setNavigationBarColor(0xFF241C18);
-            if (Build.VERSION.SDK_INT >= 29) {
-                w.setNavigationBarContrastEnforced(false);
-            }
-        }
         HapticUtil.applyHapticsToView(shell.content, activity);
         if (shell.content != null) {
             shell.content.post(() -> KodaSheetMotion.reveal(shell.content));

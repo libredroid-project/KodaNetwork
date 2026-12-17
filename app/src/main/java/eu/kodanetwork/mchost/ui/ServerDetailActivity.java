@@ -18,6 +18,7 @@
  */
 package eu.kodanetwork.mchost.ui;
 
+import eu.kodanetwork.mchost.ui.widget.SegmentedSlider;
 import eu.kodanetwork.mchost.util.KodaDashRuntime;
 import android.content.ComponentName;
 import android.content.Context;
@@ -88,9 +89,8 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
     private boolean bound = false;
     private final Handler h = new Handler(Looper.getMainLooper());
     private Runnable ticker;
-    private static final int REQ_IMPORT_FILE = 9912;
-    private static final int REQ_IMPORT_FOLDER = 9913;
-    private static final int REQ_EXPORT_FILE = 9914;
+    static final int REQ_IMPORT_FILE = 9912;
+    static final int REQ_EXPORT_FILE = 9914;
 
     // tabs
     private TabLayout tabs;
@@ -136,8 +136,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
     // files
     private LinearLayout layoutFileList;
-    private TextView tvFilesRoot;
-    private File currentDir;
+    private ServerFilesPanel filesPanel;
 
     // settings
     private TextView tvSettingsInfo;
@@ -326,7 +325,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         repo = ServerRepo.get(this);
         server = repo.byId(id);
         if (server == null) { finish(); return; }
-        currentDir = new File(server.getServerDir());
 
         bindViews();
         if (server.isDatabase()) {
@@ -368,7 +366,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         }
         
         android.widget.ImageButton btnBack = findViewById(R.id.btn_back);
-        btnBack.setOnClickListener(v -> finish());
+        btnBack.setOnClickListener(v -> onBackPressed());
 
         android.view.View btnChangeName = findViewById(R.id.btn_change_name);
         if (btnChangeName != null && !isServerBannedCached()) {
@@ -559,14 +557,14 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         setupConsoleScroll();
 
         layoutFileList = findViewById(R.id.layout_files);
-        tvFilesRoot    = findViewById(R.id.tv_files_root);
-        View btnImportFile = findViewById(R.id.btn_import_file);
-        if (btnImportFile != null) {
-            btnImportFile.setOnClickListener(v -> showFilesActionDialog());
-        }
-        View btnFilesTrash = findViewById(R.id.btn_files_trash);
-        if (btnFilesTrash != null) {
-            btnFilesTrash.setOnClickListener(v -> showTrashSheet());
+        if (server.getServerDir() != null && !server.getServerDir().isEmpty()) {
+            filesPanel = new ServerFilesPanel(this, server, this::openFileEditor, this::showFileInfo,
+                    this::addProtectedHeader);
+        } else {
+            findViewById(R.id.files_path_container).setVisibility(View.GONE);
+            TextView empty = findViewById(R.id.files_empty);
+            empty.setText(R.string.sd_files_not_downloaded);
+            empty.setVisibility(View.VISIBLE);
         }
 
         layoutFullLoading = findViewById(R.id.layout_full_loading);
@@ -634,7 +632,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         // pumpkin runs a native Rust binary, no JDK involved, so keep the pumpkin label
         if (server.getType() == eu.kodanetwork.mchost.model.ServerInstance.Type.PUMPKIN) {
             tvJavaInfo.setText("🎃 Rust native — kein Java-Runtime nötig");
-            tvJavaInfo.setTextColor(0xFFF0762B);
+            tvJavaInfo.setTextColor(getColor(R.color.sleek_on_dark));
             return;
         }
         tvJavaInfo.setText("checking java…");
@@ -658,7 +656,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                 text = "✓ OpenJDK " + jv;
                 color = android.graphics.Color.parseColor("#00E676");
             } else {
-                text = getString(R.string.sd_runtime_download, jv);
+                text = getString(R.string.sd_runtime_download, String.valueOf(jv));
                 color = android.graphics.Color.parseColor("#FFCC00");
             }
             final String fText = text;
@@ -696,7 +694,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
         if (tvJavaInfo != null) {
             tvJavaInfo.setText("🎃 Rust native — kein Java-Runtime nötig");
-            tvJavaInfo.setTextColor(0xFFF0762B);
+            tvJavaInfo.setTextColor(getColor(R.color.sleek_on_dark));
         }
         if (tvVerInfo != null) tvVerInfo.setText(R.string.pumpkin_version_info);
     }
@@ -984,7 +982,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
         private void showPlayerActions() {
         com.google.android.material.bottomsheet.BottomSheetDialog sheet = 
-            eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+            eu.kodanetwork.mchost.util.SheetFix.create(this);
         sheet.setContentView(R.layout.bottom_sheet_player_list);
         setupWindowDecor(sheet.getWindow());
         android.widget.TextView pmWordmark = sheet.findViewById(R.id.tv_pm_wordmark);
@@ -1092,7 +1090,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
     private void showPlayerActionSheet(String player, boolean isOnline) {
         com.google.android.material.bottomsheet.BottomSheetDialog sheet = 
-            eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+            eu.kodanetwork.mchost.util.SheetFix.create(this);
         
         View view = getLayoutInflater().inflate(R.layout.bottom_sheet_player_manage, null);;
         eu.kodanetwork.mchost.util.TerminalThemeHelper.applyThemeToView(view.getContext(), view);
@@ -1295,7 +1293,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                         bannedState[0] = nowBanned;
                         btnBan.setText(getString(nowBanned ? R.string.pm_pardon : R.string.pm_ban));
                         btnBan.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                                nowBanned ? 0xFF2A2226 : 0xFF1A0000));
+                                nowBanned ? getColor(R.color.card_control) : 0xFF1A0000));
                         btnBan.setTextColor(nowBanned ? 0xFFF0F0F0 : 0xFFFF3344);
                     }
 
@@ -1574,13 +1572,13 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         if (btnStop != null) btnStop.setOnClickListener(v -> {
             eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
             pulseDashButton(v);
-            if (stopSpin != null) setDashLoading(btnStop, stopSpin, true, 0xFFF87171);
+            if (stopSpin != null) ServerActionStyle.setLoading(btnStop, stopSpin, true);
             sendAction(KodaServerService.ACTION_STOP);
         });
         if (btnRestart != null) btnRestart.setOnClickListener(v -> {
             eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
             pulseDashButton(v);
-            if (restartSpin != null) setDashLoading(btnRestart, restartSpin, true, 0xFFA1A1AA);
+            if (restartSpin != null) ServerActionStyle.setLoading(btnRestart, restartSpin, true);
             sendAction(KodaServerService.ACTION_RESTART);
         });
         if (btnKill != null) btnKill.setOnClickListener(v ->
@@ -2222,9 +2220,9 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         setDashPillEnabled(btnStop, stopEnabled);
         setDashPillEnabled(btnRestart, restartEnabled);
 
-        setDashLoading(btnStart, startSpin, starting, 0xFFFFFFFF);
-        setDashLoading(btnStop, stopSpin, stopping, 0xFFF87171);
-        setDashLoading(btnRestart, restartSpin, restarting, 0xFFA1A1AA);
+        ServerActionStyle.setLoading(btnStart, startSpin, starting);
+        ServerActionStyle.setLoading(btnStop, stopSpin, stopping);
+        ServerActionStyle.setLoading(btnRestart, restartSpin, restarting);
     }
 
     private void setDashPillEnabled(TextView label, boolean enabled) {
@@ -2233,12 +2231,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         label.setAlpha(enabled ? 1f : 0.45f);
     }
 
-    private void setDashLoading(TextView label, android.widget.ProgressBar spinner,
-                                boolean loading, int normalColor) {
-        if (label == null) return;
-        label.setTextColor(loading ? 0x00000000 : normalColor);
-        if (spinner != null) spinner.setVisibility(loading ? View.VISIBLE : View.GONE);
-    }
 
     private void updateCrashBanner(ServerInstance.State st) {
         android.widget.FrameLayout bannerContainer = findViewById(R.id.layout_crash_banner);
@@ -2579,6 +2571,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
             setConsoleFullscreen(false);
             return;
         }
+        if (tabs != null && tabs.getSelectedTabPosition() == 2 && filesPanel != null && filesPanel.back()) return;
         super.onBackPressed();
     }
 
@@ -2741,9 +2734,9 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
         boolean light = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this);
         // the list reads as one piece with the command field: same colour, same radius
-        background.setColor(light ? 0xFFFFFFFF : 0xFF1A1412);
+        background.setColor(light ? 0xFFFFFFFF : getColor(R.color.card_surface));
         background.setCornerRadius(getResources().getDimension(R.dimen.koda_corner_radius));
-        background.setStroke(dp(1), light ? 0xFFE0E0E0 : 0xFF2B221E);
+        background.setStroke(dp(1), light ? 0xFFE0E0E0 : getColor(R.color.card_divider));
         consoleCompletionPopup.setBackgroundDrawable(background);
         consoleCompletionPopup.setOnItemClickListener((parent, view, position, id) -> {
             String choice = consoleCompletionAdapter.getItem(position);
@@ -2887,7 +2880,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
             text.setText(value);
             boolean light = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(ServerDetailActivity.this);
             text.setTextColor(light ? 0xFF333333 : 0xFFF0F0F0);
-            icon.setTextColor(light ? 0xFFD9701A : 0xFFFF6B00);
+            icon.setTextColor(getColor(light ? R.color.card_icon_light : R.color.card_icon));
             return row;
         }
     }
@@ -2946,26 +2939,29 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         }
     }
 
+    static int logColor(String line, boolean light) {
+        if (line.contains("ERROR") || line.contains("Exception")) return light ? 0xFFAE3029 : 0xFFFF5555;
+        if (line.contains("WARN")) return light ? 0xFF815300 : 0xFFFFCC00;
+        if (line.startsWith(">") || line.contains("KodaNet")) return light ? 0xFFA23E00 : 0xFFFF6B00;
+        if (line.contains("Done (") || line.contains("✓")) return light ? 0xFF166B41 : 0xFF00E676;
+        if (line.startsWith("  ─") || line.startsWith("  🍊")) return light ? 0xFFA23E00 : 0xFFFF8C42;
+        return light ? 0xFF333333 : 0xFFCCCCCC;
+    }
+
     private void appendLog(String raw) {
         if (raw == null || raw.isEmpty() || tvLog == null) return;
         
         String[] lines = raw.split("\n");
         android.text.SpannableStringBuilder ssb = new android.text.SpannableStringBuilder();
         
+        boolean light = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this);
         for (String line : lines) {
             if (line.isEmpty()) continue;
             // strip the ANSI escape codes, the log is full of them
             line = line.replaceAll("\\\u001B\\[[;\\d]*[ -/]*[@-~]", "").replaceAll("\\[[0-9;]*m", "");
             feedBootStep(line);
 
-            int col;
-            if (line.contains("ERROR") || line.contains("Exception")) col = Color.parseColor("#FF5555");
-            else if (line.contains("WARN"))                            col = Color.parseColor("#FFCC00");
-            else if (line.startsWith(">") || line.contains("KodaNet"))  col = Color.parseColor("#FF6B00");
-            else if (line.contains("Done (") || line.contains("✓"))    col = Color.parseColor("#00E676");
-            else if (line.startsWith("  ─") || line.startsWith("  🍊")) col = Color.parseColor("#FF8C42");
-            else                                                       col = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? 0xFF333333 : Color.parseColor("#CCCCCC");
-
+            int col = logColor(line, light);
             int start = ssb.length();
             ssb.append(line).append("\n");
             ssb.setSpan(new ForegroundColorSpan(col), start, ssb.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -3003,22 +2999,8 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
     // ── Files ─────────────────────────────────────────────────────────────────
 
-    private File getProtectedOverrideFile(File target) {
-        String path = target.getAbsolutePath().replace('\\', '/');
-        if (path.contains("/plugins/Geyser-Spigot")) {
-            return new File(path.substring(0, path.indexOf("/plugins/Geyser-Spigot") + 22), ".manual_override");
-        }
-        if (path.contains("/plugins/floodgate")) {
-            return new File(path.substring(0, path.indexOf("/plugins/floodgate") + 18), ".manual_override");
-        }
-        if (path.contains("/plugins/voicechat")) {
-            return new File(path.substring(0, path.indexOf("/plugins/voicechat") + 18), ".manual_override");
-        }
-        return null;
-    }
-
     private void addProtectedHeader(File currentDir) {
-        File overrideFile = getProtectedOverrideFile(currentDir);
+        File overrideFile = eu.kodanetwork.mchost.util.ServerFileOps.override(new File(server.getServerDir()), currentDir);
         if (overrideFile == null) return;
         
         // only show the header at the root of the protected folder, otherwise every subdir gets one
@@ -3051,260 +3033,13 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         layoutFileList.addView(btn, lp);
         
         View div = new View(this);
-        div.setBackgroundColor(eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? 0xFFE0E0E0 : 0xFF2A241E);
+        div.setBackgroundColor(eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? 0xFFE0E0E0 : getColor(R.color.card_divider));
         div.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2));
         layoutFileList.addView(div);
     }
 
     private void refreshFiles() {
-        layoutFileList.removeAllViews();
-        String rootPath = new File(server.getServerDir()).getAbsolutePath();
-        String relPath = currentDir.getAbsolutePath().replace(rootPath, "");
-        if (relPath.isEmpty()) relPath = "/";
-        tvFilesRoot.setText(relPath);
-
-        if (!currentDir.exists()) {
-            addFRow(getString(R.string.sd_files_not_downloaded), null);
-            return;
-        }
-
-        addProtectedHeader(currentDir);
-
-        // back button, only when we are not in the root folder
-        if (!currentDir.getAbsolutePath().equals(rootPath)) {
-            addFRow(getString(R.string.sd_files_parent), currentDir.getParentFile());
-        }
-
-        File[] files = currentDir.listFiles();
-        if (files == null || files.length == 0) {
-            if (currentDir.getAbsolutePath().equals(rootPath)) addFilesEmptyState();
-            return;
-        }
-
-        Arrays.sort(files, (a, b) -> {
-            if (a.isDirectory() != b.isDirectory()) return a.isDirectory() ? -1 : 1;
-            return a.getName().compareToIgnoreCase(b.getName());
-        });
-
-        for (File f : files) {
-            if (f.getName().startsWith(".frpc") || f.getName().equals(".sys")) continue;
-            String size = f.isFile() ? " (" + f.length() / 1024 + " KB)" : "";
-            addFRow((f.isDirectory() ? "📁 " : fileIcon(f)) + f.getName() + size, f);
-        }
-    }
-
-    private File clipFile;
-    private boolean clipCut;
-    private File pendingExportFile;
-
-    /** animated empty state for the files tab (Lottie cube + hint). */
-    private void addFilesEmptyState() {
-        float d = getResources().getDisplayMetrics().density;
-        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
-        box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        box.setPadding(0, (int) (48 * d), 0, (int) (48 * d));
-
-        int size = (int) (96 * d);
-        com.airbnb.lottie.LottieAnimationView lav = new com.airbnb.lottie.LottieAnimationView(this);
-        lav.setLayoutParams(new android.view.ViewGroup.LayoutParams(size, size));
-        lav.setAnimation(R.raw.koda_empty);
-        lav.loop(true);
-        lav.playAnimation();
-        box.addView(lav);
-
-        TextView tv = new TextView(this);
-        tv.setText(getString(R.string.sd_files_empty));
-        tv.setTextColor(eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? 0xFF6B6B6B : 0xFF8A8A9A);
-        tv.setTextSize(13);
-        tv.setGravity(android.view.Gravity.CENTER);
-        box.addView(tv);
-
-        layoutFileList.addView(box);
-    }
-
-    private void addFRow(String text, File file) {
-        boolean up = file != null && file.equals(currentDir.getParentFile());
-        TextView tv = new TextView(this);
-        tv.setText(text);
-        tv.setTextSize(13);
-        tv.setPadding(16, 24, 16, 24);
-        android.graphics.Typeface mono = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.font_koda_mono);
-        if (mono != null) tv.setTypeface(mono);
-        boolean light = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this);
-        tv.setTextColor(text.contains("📁") || text.startsWith("..") ? 0xFFFF6B00 : (light ? 0xFF1A1A1A : 0xFFE8E2D6));
-        if (file != null) tv.setBackgroundResource(android.R.drawable.list_selector_background);
-        View row = tv;
-        if (file != null) {
-            row.setOnClickListener(v -> {
-                if (file.isDirectory()) {
-                    currentDir = file;
-                    refreshFiles();
-                } else {
-                    File overrideFile = getProtectedOverrideFile(file);
-                    if (overrideFile != null && !overrideFile.exists()) {
-                        Toast.makeText(this, getString(R.string.sd_toast_manual_locked), Toast.LENGTH_LONG).show();
-                    } else {
-                        openFileEditor(file);
-                    }
-                }
-            });
-            
-            // file manager actions on long press
-            row.setOnLongClickListener(v -> {
-                if (up) {
-                    if (clipFile != null) {
-                        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                            .setTitle(getString(R.string.sd_dialog_paste_action))
-                            .setPositiveButton(getString(R.string.sd_action_paste, clipFile.getName()), (d, w) -> {
-                                try {
-                                    File dest = new File(currentDir, clipFile.getName());
-                                    if (clipCut) {
-                                        clipFile.renameTo(dest);
-                                        clipFile = null;
-                                    } else {
-                                        try (java.io.InputStream in = new java.io.FileInputStream(clipFile);
-                                             java.io.OutputStream out = new java.io.FileOutputStream(dest)) {
-                                            byte[] buf = new byte[1024];
-                                            int len;
-                                            while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
-                                        }
-                                    }
-                                    refreshFiles();
-                                } catch (Exception e) { 
-                                    runOnUiThread(() -> {
-                                        Toast.makeText(this, getString(R.string.sd_toast_error_prefix) + getFriendlyErrorMsg(e.getMessage()), Toast.LENGTH_LONG).show();
-                                    });
-                                }
-                            })
-                            .setNegativeButton(getString(R.string.sd_action_cancel), null)
-                            .show();
-                    }
-                    return true;
-                }
-                
-                boolean isZip = file.isFile()
-                        && (file.getName().toLowerCase().endsWith(".zip")
-                            || file.getName().toLowerCase().endsWith(".rar"));
-                boolean inTrash = file.getAbsolutePath()
-                        .contains("/" + eu.kodanetwork.mchost.util.FileTrash.DIR + "/");
-                java.util.List<String> actionList = new java.util.ArrayList<>(java.util.Arrays.asList(
-                        getString(R.string.sd_dialog_rename), getString(R.string.sd_action_copy),
-                        getString(R.string.sd_action_cut), getString(R.string.sd_action_delete),
-                        getString(R.string.sd_files_export)));
-                if (isZip) actionList.add(getString(R.string.sd_files_unpack));
-                actionList.add(getString(R.string.sd_files_info));
-                if (inTrash) actionList.add(getString(R.string.trash_restore));
-                String[] actions = actionList.toArray(new String[0]);
-                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                    .setTitle(file.getName())
-                    .setItems(actions, (d, which) -> {
-                        if (which == 0) { // rename
-                            final android.widget.EditText input = new android.widget.EditText(this);
-                            input.setText(file.getName());
-                            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                                .setTitle(getString(R.string.sd_dialog_rename))
-                                .setView(input)
-                                .setPositiveButton(getString(R.string.sd_action_ok), (d2, w2) -> {
-                                    file.renameTo(new File(file.getParent(), input.getText().toString()));
-                                    refreshFiles();
-                                })
-                                .setNegativeButton(getString(R.string.sd_action_cancel), null).show();
-                        } else if (which == 1) { // copy
-                            clipFile = file;
-                            clipCut = false;
-                            Toast.makeText(this, getString(R.string.sd_toast_copied_hint), Toast.LENGTH_LONG).show();
-                        } else if (which == 2) { // cut
-                            clipFile = file;
-                            clipCut = true;
-                            Toast.makeText(this, getString(R.string.sd_toast_cut_hint), Toast.LENGTH_LONG).show();
-                        } else if (which == 3) { // delete
-                            File serverRoot = new File(server.getServerDir());
-                            File trashed = eu.kodanetwork.mchost.util.FileTrash.moveToTrash(serverRoot, file);
-                            refreshFiles();
-                            if (trashed == null) {
-                                Toast.makeText(this, getString(R.string.sd_toast_error_prefix) + file.getName(), Toast.LENGTH_SHORT).show();
-                            } else {
-                                final File trashedRef = trashed;
-                                eu.kodanetwork.mchost.util.KodaUndo.show(findViewById(android.R.id.content),
-                                        getString(R.string.undo_file_deleted, file.getName()),
-                                        () -> {
-                                            if (eu.kodanetwork.mchost.util.FileTrash.restore(serverRoot, trashedRef)) refreshFiles();
-                                        });
-                            }
-                        } else if (which == 4 && file.isFile()) { // export through SAF
-                            pendingExportFile = file;
-                            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                            intent.addCategory(Intent.CATEGORY_OPENABLE);
-                            intent.setType("*/*");
-                            intent.putExtra(Intent.EXTRA_TITLE, file.getName());
-                            startActivityForResult(intent, REQ_EXPORT_FILE);
-                        } else if (actions[which].equals(getString(R.string.sd_files_info))) {
-                            showFileInfo(file);
-                        } else if (actions[which].equals(getString(R.string.trash_restore))) {
-                            if (eu.kodanetwork.mchost.util.FileTrash.restore(new File(server.getServerDir()), file)) {
-                                Toast.makeText(this, getString(R.string.trash_restored), Toast.LENGTH_SHORT).show();
-                                refreshFiles();
-                            }
-                        } else if (isZip && actions[which].equals(getString(R.string.sd_files_unpack))) {
-                            unpackZipHere(file);
-                        }
-                    })
-                    .show();
-                return true;
-            });
-        }
-
-        layoutFileList.addView(row);
-        View div = new View(this);
-        div.setBackgroundColor(eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? 0xFFE0E0E0 : 0xFF2A241E);
-        div.setLayoutParams(new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 1));
-        layoutFileList.addView(div);
-    }
-    
-    /**
-     * unpacks an archive from the files tab into the folder it sits in
-     * (how archives normally behave; a wrapper folder inside the archive stays).
-     * ZIPs go through ZipUtils (with zip-slip protection), RARs through junrar
-     * (RAR4 + RAR5; password-protected parts ask for the password in a dialog).
-     */
-    private void unpackZipHere(File archive) {
-        final File targetDir = archive.getParentFile();
-        final boolean rar = archive.getName().toLowerCase().endsWith(".rar");
-        Toast.makeText(this, getString(R.string.sd_toast_unpacking, archive.getName()), Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            try {
-                if (rar) {
-                    try {
-                        com.github.junrar.Junrar.extract(archive, targetDir);
-                    } catch (Exception e) {
-                        // password-protected parts only show up in the cause chain
-                        String msg = String.valueOf(e.getMessage());
-                        Throwable c = e.getCause();
-                        while (c != null) {
-                            msg += " " + c.getMessage();
-                            c = c.getCause();
-                        }
-                        if (msg.toLowerCase().contains("password") || msg.toLowerCase().contains("encrypted")) {
-                            throw new IllegalStateException(getString(R.string.sd_toast_rar_password));
-                        }
-                        throw e;
-                    }
-                } else {
-                    eu.kodanetwork.mchost.utils.ZipUtils.unzip(archive.getAbsolutePath(), targetDir.getAbsolutePath());
-                }
-                runOnUiThread(() -> {
-                    Toast.makeText(this, getString(R.string.sd_toast_unpacked, archive.getName()), Toast.LENGTH_LONG).show();
-                    refreshFiles();
-                });
-            } catch (final Exception e) {
-                android.util.Log.w("KodaUnrar", "unpack failed", e);
-                runOnUiThread(() -> Toast.makeText(this,
-                        getString(R.string.sd_toast_unpack_failed, archive.getName(), getFriendlyErrorMsg(e.getMessage())),
-                        Toast.LENGTH_LONG).show());
-            }
-        }, "KodaUnzip").start();
+        if (filesPanel != null) filesPanel.refresh();
     }
 
     private void deleteRecursive(File fileOrDirectory) {
@@ -3318,32 +3053,16 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
     }
 
     /** "Info" dialog from the files tab: type, size, date, path and the sha256. */
-    private void showFileInfo(final File file) {
+    private void showFileInfo(final File file, String name) {
         final float d = getResources().getDisplayMetrics().density;
-        final boolean light = eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this);
-        final android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        final LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding((int) (20 * d), (int) (4 * d), (int) (20 * d), 0);
-        scroll.addView(root);
-
+        final eu.kodanetwork.mchost.util.KodaSheet sheet =
+                eu.kodanetwork.mchost.util.KodaSheet.create(this, name);
+        final LinearLayout root = sheet.body;
         java.util.function.BiConsumer<String, String> addRow = (label, value) -> {
-            TextView tvLabel = new TextView(this);
-            tvLabel.setText(label.toUpperCase());
-            tvLabel.setTextColor(light ? 0xFF6B6B6B : 0xFF8A8A9A);
-            tvLabel.setTextSize(10);
-            tvLabel.setLetterSpacing(0.08f);
-            tvLabel.setPadding(0, (int) (14 * d), 0, 0);
-            root.addView(tvLabel);
-            TextView tvValue = new TextView(this);
-            tvValue.setText(value);
-            tvValue.setTextColor(light ? 0xFF1A1A1A : 0xFFF0F0F0);
-            tvValue.setTextSize(13);
-            tvValue.setTextIsSelectable(true);
-            root.addView(tvValue);
+            sheet.label(label).setLetterSpacing(0);
+            sheet.text(value, getColor(R.color.txt_primary)).setTextIsSelectable(true);
         };
 
-        String name = file.getName();
         String ext = name.contains(".")
                 ? name.substring(name.lastIndexOf('.') + 1).toUpperCase(java.util.Locale.US) : "";
         addRow.accept(getString(R.string.file_info_type), file.isDirectory()
@@ -3351,16 +3070,16 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                 : (ext.isEmpty() ? getString(R.string.file_info_file) : ext + " " + getString(R.string.file_info_file)));
 
         if (file.isDirectory()) {
-            File[] kids = file.listFiles();
-            addRow.accept(getString(R.string.file_info_items), String.valueOf(kids == null ? 0 : kids.length));
-            addRow.accept(getString(R.string.file_info_size), getString(R.string.jdk_info_calculating));
-            final TextView sizeView = (TextView) root.getChildAt(root.getChildCount() - 1);
-            final File dir = file;
-            new Thread(() -> {
-                long bytes = eu.kodanetwork.mchost.util.RuntimeManager.dirSize(dir);
-                final String text = eu.kodanetwork.mchost.util.DownloadVerifier.humanBytes(bytes);
-                runOnUiThread(() -> sizeView.setText(text));
-            }, "KodaDirSize").start();
+            sheet.label(getString(R.string.file_info_size)).setLetterSpacing(0);
+            TextView sizeView = sheet.text(getString(R.string.jdk_info_calculating), getColor(R.color.txt_primary));
+            io.execute(() -> {
+                File[] children = file.listFiles();
+                long bytes = eu.kodanetwork.mchost.util.FileTrash.sizeOf(file);
+                String size = eu.kodanetwork.mchost.util.DownloadVerifier.humanBytes(bytes);
+                String label = children == null ? getString(R.string.file_info_read_failed)
+                        : getString(R.string.file_info_items, children.length) + "  ·  " + size;
+                runOnUiThread(() -> sizeView.setText(label));
+            });
         } else {
             addRow.accept(getString(R.string.file_info_size), eu.kodanetwork.mchost.util.DownloadVerifier.humanBytes(file.length()));
         }
@@ -3372,7 +3091,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
         // where the file came from: recorded at download time, with a fallback for
         // files that were installed before the recording existed
-        String source = server.pluginSources.get(file.getName());
+        String source = server.pluginSources == null ? null : server.pluginSources.get(name);
         if (source == null) source = guessFileSource(file);
         if (source != null) addRow.accept(getString(R.string.jdk_info_source), source);
 
@@ -3415,11 +3134,8 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
             root.addView(copy, copyLp);
         }
 
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(name)
-                .setView(scroll)
-                .setPositiveButton(getString(R.string.sd_action_ok), null)
-                .show();
+        sheet.secondary(getString(R.string.sd_action_ok), v -> sheet.sheet.dismiss());
+        sheet.showStyled();
     }
 
     private void computeFileSha(final File file, final TextView target, final boolean[] computed) {
@@ -3465,410 +3181,15 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         return null;
     }
 
-    /** the Praetor-styled action picker behind the plus button in the files tab. */
-    private void showFilesActionDialog() {
-        android.app.Dialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new android.app.Dialog(this));
-        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.dialog_praetor_files_action);
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-            dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
-
-        TextView filesActionTitle = dialog.findViewById(R.id.tv_praetor_title);
-        if (filesActionTitle != null) {
-            String praetorHtml = "<font color=\"#555555\">P.R.</font><font color=\"#AAAAAA\">A.E.T.</font><font color=\"#FFFFFF\">O.R.</font>";
-            filesActionTitle.setText(android.text.Html.fromHtml(praetorHtml, android.text.Html.FROM_HTML_MODE_LEGACY));
-        }
-
-        dialog.findViewById(R.id.btn_files_new_file).setOnClickListener(v -> {
-            dialog.dismiss();
-            showCreateEntryDialog(true);
-        });
-        dialog.findViewById(R.id.btn_files_new_folder).setOnClickListener(v -> {
-            dialog.dismiss();
-            showCreateEntryDialog(false);
-        });
-        dialog.findViewById(R.id.btn_files_import_files).setOnClickListener(v -> {
-            dialog.dismiss();
-            // the SAF picker reaches every DocumentsProvider (USB, Drive,
-            // Downloads, ...), no chooser wrapper - it breaks the UI
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.setType("*/*");
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-            startActivityForResult(intent, REQ_IMPORT_FILE);
-        });
-        dialog.findViewById(R.id.btn_files_import_folder).setOnClickListener(v -> {
-            dialog.dismiss();
-            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_IMPORT_FOLDER);
-        });
-
-        dialog.show();
-    }
-
-    /** the trash as a praetor sheet: list, restore, delete for good, info, empty all. */
     void showTrashSheet() {
-        final File serverRoot = new File(server.getServerDir());
-        final float d = getResources().getDisplayMetrics().density;
-
-        final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
-        setupWindowDecor(sheet.getWindow());
-
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setBackgroundResource(R.drawable.bg_koda_sheet);
-        content.setPadding((int) (24 * d), (int) (12 * d), (int) (24 * d), (int) (24 * d));
-
-        View handle = new View(this);
-        android.graphics.drawable.GradientDrawable handleBg = new android.graphics.drawable.GradientDrawable();
-        handleBg.setColor(0xFF3A3A44);
-        handleBg.setCornerRadius(2 * d);
-        handle.setBackground(handleBg);
-        LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams((int) (32 * d), (int) (4 * d));
-        handleLp.gravity = Gravity.CENTER_HORIZONTAL;
-        handleLp.bottomMargin = (int) (18 * d);
-        content.addView(handle, handleLp);
-
-        LinearLayout headerRow = new LinearLayout(this);
-        headerRow.setOrientation(LinearLayout.HORIZONTAL);
-        headerRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView wordmark = new TextView(this);
-        wordmark.setText(android.text.Html.fromHtml(
-                "<font color=\"#555555\">P.R.</font><font color=\"#AAAAAA\">A.E.T.</font><font color=\"#FFFFFF\">O.R.</font>",
-                android.text.Html.FROM_HTML_MODE_LEGACY));
-        wordmark.setTextSize(11f);
-        wordmark.setLetterSpacing(0.18f);
-        headerRow.addView(wordmark);
-        headerRow.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView triangle = new TextView(this);
-        triangle.setText("\u26A0");
-        triangle.setTextColor(0xFFFF5449);
-        triangle.setTextSize(15f);
-        headerRow.addView(triangle);
-        content.addView(headerRow);
-
-        TextView title = new TextView(this);
-        title.setText(getString(R.string.trash_title));
-        title.setTextColor(0xFFF5F5F7);
-        title.setTextSize(21f);
-        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        title.setPadding(0, (int) (10 * d), 0, 0);
-        content.addView(title);
-
-        java.util.List<eu.kodanetwork.mchost.util.FileTrash.Entry> entries =
-                eu.kodanetwork.mchost.util.FileTrash.list(serverRoot);
-        long totalBytes = 0;
-        for (eu.kodanetwork.mchost.util.FileTrash.Entry e : entries) totalBytes += e.size;
-
-        TextView summary = new TextView(this);
-        summary.setText(getString(R.string.trash_summary, entries.size(),
-                eu.kodanetwork.mchost.util.FileTrash.humanSize(totalBytes)));
-        summary.setTextColor(0xFF8A8A9A);
-        summary.setTextSize(13f);
-        summary.setPadding(0, (int) (6 * d), 0, 0);
-        content.addView(summary);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
-        LinearLayout rows = new LinearLayout(this);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(rows);
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        scrollLp.topMargin = (int) (12 * d);
-        content.addView(scroll, scrollLp);
-
-        if (entries.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText(getString(R.string.trash_nothing));
-            empty.setTextColor(0xFF8A8A9A);
-            empty.setTextSize(13f);
-            empty.setPadding(0, (int) (8 * d), 0, (int) (8 * d));
-            rows.addView(empty);
-        } else {
-            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault());
-            for (eu.kodanetwork.mchost.util.FileTrash.Entry e : entries) {
-                rows.addView(buildTrashRow(e, sheet, fmt), trashRowParams(d));
-            }
-        }
-
-        LinearLayout actionsRow = new LinearLayout(this);
-        actionsRow.setOrientation(LinearLayout.HORIZONTAL);
-        actionsRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        actionsLp.topMargin = (int) (14 * d);
-
-        TextView restoreAll = new TextView(this);
-        restoreAll.setText(getString(R.string.trash_restore_all));
-        restoreAll.setTextColor(0xFFBCBCC6);
-        restoreAll.setTextSize(13f);
-        restoreAll.setPadding((int) (14 * d), (int) (12 * d), (int) (14 * d), (int) (12 * d));
-        restoreAll.setClickable(true);
-        restoreAll.setFocusable(true);
-        restoreAll.setOnClickListener(v -> {
-            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
-            int restored = eu.kodanetwork.mchost.util.FileTrash.restoreAll(serverRoot);
-            Toast.makeText(this, getString(R.string.trash_restored_all, restored), Toast.LENGTH_SHORT).show();
-            refreshFiles();
-            sheet.dismiss();
-        });
-        actionsRow.addView(restoreAll);
-
-        com.google.android.material.button.MaterialButton emptyBtn = new com.google.android.material.button.MaterialButton(this);
-        emptyBtn.setText(getString(R.string.trash_empty));
-        emptyBtn.setTextColor(0xFFFFFFFF);
-        emptyBtn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFFF5449));
-        emptyBtn.setCornerRadius(getResources().getDimensionPixelSize(R.dimen.koda_control_radius));
-        emptyBtn.setTextSize(13f);
-        emptyBtn.setAllCaps(false);
-        emptyBtn.setInsetTop(0);
-        emptyBtn.setInsetBottom(0);
-        emptyBtn.setEnabled(!entries.isEmpty());
-        emptyBtn.setOnClickListener(v -> {
-            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
-            confirmEmptyTrash(entries.size(), serverRoot, sheet);
-        });
-        actionsRow.addView(emptyBtn);
-
-        content.addView(actionsRow, actionsLp);
-        sheet.setContentView(content);
-        sheet.setCancelable(true);
-        sheet.show();
-        eu.kodanetwork.mchost.util.MonoSkinHelper.applyToSheet(this, sheet);
-        if (sheet.getWindow() != null) {
-            sheet.getWindow().setNavigationBarColor(eu.kodanetwork.mchost.util.MonoSkinHelper.sheetNavBarColor(this, 0xFF241C18));
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                sheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
-        // long lists scroll, short ones keep the sheet small
-        scroll.post(() -> {
-            int cap = (int) (340 * d);
-            if (rows.getHeight() > cap) {
-                scroll.getLayoutParams().height = cap;
-                scroll.requestLayout();
-            }
-        });
-        eu.kodanetwork.mchost.util.KodaSheetMotion.reveal(content);
-    }
-
-    private LinearLayout.LayoutParams trashRowParams(float d) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = (int) (8 * d);
-        return lp;
-    }
-
-    private View buildTrashRow(final eu.kodanetwork.mchost.util.FileTrash.Entry entry,
-                               final com.google.android.material.bottomsheet.BottomSheetDialog sheet,
-                               java.text.SimpleDateFormat fmt) {
-        final float d = getResources().getDisplayMetrics().density;
-        final File serverRoot = new File(server.getServerDir());
-
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xFF1C1C22);
-        bg.setCornerRadius(getResources().getDimension(R.dimen.koda_corner_radius));
-        row.setBackground(bg);
-        row.setPadding((int) (14 * d), (int) (12 * d), (int) (14 * d), (int) (6 * d));
-
-        TextView name = new TextView(this);
-        name.setText(entry.name);
-        name.setTextColor(0xFFF5F5F7);
-        name.setTextSize(14f);
-        name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        name.setSingleLine(true);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-        row.addView(name);
-
-        TextView path = new TextView(this);
-        path.setText(entry.original);
-        path.setTextColor(0xFF8A8A9A);
-        path.setTextSize(11f);
-        path.setSingleLine(true);
-        path.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-        path.setPadding(0, (int) (3 * d), 0, 0);
-        row.addView(path);
-
-        TextView meta = new TextView(this);
-        meta.setText(eu.kodanetwork.mchost.util.FileTrash.humanSize(entry.size)
-                + " · " + fmt.format(new java.util.Date(entry.deletedAt)));
-        meta.setTextColor(0xFF6E6E7A);
-        meta.setTextSize(11f);
-        meta.setPadding(0, (int) (3 * d), 0, 0);
-        row.addView(meta);
-
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-
-        TextView restore = trashAction(getString(R.string.trash_action_restore), 0xFFFF6B00);
-        restore.setOnClickListener(v -> {
-            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
-            if (eu.kodanetwork.mchost.util.FileTrash.restore(serverRoot, entry.payload)) {
-                Toast.makeText(this, getString(R.string.trash_restored), Toast.LENGTH_SHORT).show();
-                refreshFiles();
-                sheet.dismiss();
-            } else {
-                Toast.makeText(this, getString(R.string.trash_restore_failed), Toast.LENGTH_LONG).show();
-            }
-        });
-        actions.addView(restore);
-
-        TextView delete = trashAction(getString(R.string.trash_action_delete), 0xFFFF8A80);
-        delete.setOnClickListener(v -> {
-            eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
-            if (eu.kodanetwork.mchost.util.FileTrash.deleteEntry(entry)) {
-                Toast.makeText(this, getString(R.string.trash_deleted), Toast.LENGTH_SHORT).show();
-                sheet.dismiss();
-                showTrashSheet();
-            }
-        });
-        actions.addView(delete);
-
-        TextView info = trashAction(getString(R.string.trash_action_info), 0xFFBCBCC6);
-        info.setOnClickListener(v -> showFileInfo(entry.payload));
-        actions.addView(info);
-
-        row.addView(actions);
-        return row;
-    }
-
-    private TextView trashAction(String label, int color) {
-        float d = getResources().getDisplayMetrics().density;
-        TextView tv = new TextView(this);
-        tv.setText(label);
-        tv.setTextColor(color);
-        tv.setTextSize(12f);
-        tv.setPadding((int) (10 * d), (int) (10 * d), (int) (10 * d), (int) (10 * d));
-        tv.setClickable(true);
-        tv.setFocusable(true);
-        return tv;
-    }
-
-    private void confirmEmptyTrash(int count, final File serverRoot,
-                                   final com.google.android.material.bottomsheet.BottomSheetDialog trashSheet) {
-        final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
-        setupWindowDecor(sheet.getWindow());
-        sheet.setContentView(R.layout.sheet_praetor_confirm);
-
-        TextView wordmark = sheet.findViewById(R.id.tv_praetor_wordmark);
-        if (wordmark != null) {
-            wordmark.setText(android.text.Html.fromHtml(
-                    "<font color=\"#555555\">P.R.</font><font color=\"#AAAAAA\">A.E.T.</font><font color=\"#FFFFFF\">O.R.</font>",
-                    android.text.Html.FROM_HTML_MODE_LEGACY));
-        }
-        ((TextView) sheet.findViewById(R.id.tv_delete_title)).setText(getString(R.string.trash_confirm_title));
-        ((TextView) sheet.findViewById(R.id.tv_delete_body)).setText(getString(R.string.trash_confirm_body, count));
-
-        final android.widget.Button pos = sheet.findViewById(R.id.btn_dialog_delete);
-        View neg = sheet.findViewById(R.id.btn_dialog_cancel);
-        pos.setEnabled(false);
-        pos.setText(getString(R.string.trash_confirm_waiting, 3));
-        final android.os.CountDownTimer timer = new android.os.CountDownTimer(3000, 1000) {
-            @Override public void onTick(long ms) {
-                pos.setText(getString(R.string.trash_confirm_waiting, (int) (ms / 1000)));
-            }
-            @Override public void onFinish() {
-                pos.setText(getString(R.string.trash_confirm_btn));
-                pos.setEnabled(true);
-            }
-        };
-        timer.start();
-        neg.setOnClickListener(v -> { timer.cancel(); sheet.dismiss(); });
-        pos.setOnClickListener(v -> {
-            timer.cancel();
-            eu.kodanetwork.mchost.util.FileTrash.empty(serverRoot);
-            Toast.makeText(this, getString(R.string.trash_emptied), Toast.LENGTH_SHORT).show();
-            sheet.dismiss();
-            trashSheet.dismiss();
-        });
-        sheet.setOnDismissListener(x -> timer.cancel());
-        sheet.show();
-        if (sheet.getWindow() != null) {
-            sheet.getWindow().setNavigationBarColor(eu.kodanetwork.mchost.util.MonoSkinHelper.sheetNavBarColor(this, 0xFF241C18));
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                sheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
-        eu.kodanetwork.mchost.util.KodaSheetMotion.reveal(sheet.findViewById(R.id.sheet_root));
-    }
-
-    /** creates a file (opened in the editor right away) or a folder in the current files-tab dir. */
-    private void showCreateEntryDialog(boolean isFile) {
-        if (currentDir == null || !currentDir.exists()) return;
-        String rel = currentDir.getAbsolutePath().replace(server.getServerDir(), "");
-        if (rel.isEmpty()) rel = "/";
-
-        android.app.Dialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new android.app.Dialog(this));
-        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.dialog_praetor_input);
-        eu.kodanetwork.mchost.util.DialogLandFix.apply(dialog);
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-            dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
-
-        String praetorHtml = "<font color=\"#555555\">P.R.</font><font color=\"#AAAAAA\">A.E.T.</font><font color=\"#FFFFFF\">O.R.</font>";
-        ((TextView) dialog.findViewById(R.id.tv_dialog_title)).setText(android.text.Html.fromHtml(praetorHtml, android.text.Html.FROM_HTML_MODE_LEGACY));
-        ((TextView) dialog.findViewById(R.id.tv_dialog_subtitle)).setText(getString(R.string.sd_files_action_title));
-        ((TextView) dialog.findViewById(R.id.tv_dialog_message)).setText(getString(
-                isFile ? R.string.sd_files_create_file_msg : R.string.sd_files_create_folder_msg, rel));
-
-        android.widget.EditText input = dialog.findViewById(R.id.et_dialog_input);
-        input.setHint(isFile ? "config.yml" : "plugins/myfolder");
-        ((android.widget.Button) dialog.findViewById(R.id.btn_dialog_confirm)).setText(getString(R.string.sd_files_create));
-
-        dialog.findViewById(R.id.btn_dialog_cancel).setOnClickListener(view -> dialog.dismiss());
-        dialog.findViewById(R.id.btn_dialog_confirm).setOnClickListener(view -> {
-            String name = input.getText().toString().trim();
-            if (name.isEmpty() || name.contains("..")) {
-                android.widget.Toast.makeText(this, getString(R.string.sd_files_name_invalid), android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-            File target = new File(currentDir, name);
-            if (target.exists()) {
-                android.widget.Toast.makeText(this, getString(R.string.sd_files_exists), android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-            boolean ok = isFile ? false : target.mkdirs();
-            if (isFile) {
-                try { ok = target.createNewFile(); } catch (Exception e) { ok = false; }
-            }
-            if (!ok) {
-                android.widget.Toast.makeText(this, getString(R.string.sd_files_create_failed, name), android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-            dialog.dismiss();
-            refreshFiles();
-            if (isFile) openFileEditor(target);
-        });
-
-        dialog.show();
+        if (filesPanel != null) filesPanel.showTrashSheet();
+        else Toast.makeText(this, R.string.sd_files_not_downloaded, Toast.LENGTH_SHORT).show();
     }
 
     private void openFileEditor(File f) {
         Intent i = new Intent(this, FileEditorActivity.class);
         i.putExtra("path", f.getAbsolutePath());
         startActivity(i);
-    }
-
-    private String fileIcon(File f) {
-        String n = f.getName().toLowerCase();
-        if (n.endsWith(".jar"))                    return "☕ ";
-        if (n.endsWith(".yml") || n.endsWith(".yaml")) return "⚙ ";
-        if (n.endsWith(".properties"))             return "🔧 ";
-        if (n.endsWith(".json"))                   return "{ ";
-        if (n.endsWith(".log"))                    return "📋 ";
-        if (n.endsWith(".dat") || n.endsWith(".dat_old") || n.endsWith(".nbt")) return "💠 ";
-        if (n.endsWith(".zip"))                    return "🗂 ";
-        if (n.endsWith(".rar"))                    return "📦 ";
-        return "📄 ";
     }
 
     // ── Settings ──────────────────────────────────────────────────────────────
@@ -4064,7 +3385,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
     private android.graphics.drawable.GradientDrawable jarRowBackground(boolean selected) {
         float d = getResources().getDisplayMetrics().density;
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(selected ? 0xFF2A2226 : 0xFF1C1C22);
+        bg.setColor(selected ? getColor(R.color.card_control) : getColor(R.color.card_surface));
         bg.setCornerRadius(getResources().getDimension(R.dimen.koda_corner_radius));
         if (selected) bg.setStroke((int) Math.max(1, d), 0xFFFF8C38);
         return bg;
@@ -4114,7 +3435,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
     /** pick the file the server launches, as the praetor sheet with the danger styling. */
     private void showStartJarPicker(TextView tvStartJar) {
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         setupWindowDecor(sheet.getWindow());
         sheet.setContentView(R.layout.sheet_praetor_jar);
         sheet.setCancelable(true);
@@ -4217,12 +3538,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         sheet.setOnDismissListener(x -> timer.cancel());
 
         sheet.show();
-        if (sheet.getWindow() != null) {
-            sheet.getWindow().setNavigationBarColor(eu.kodanetwork.mchost.util.MonoSkinHelper.sheetNavBarColor(this, 0xFF241C18));
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                sheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
         eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 200);
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() ->
                 eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 300), 300);
@@ -4238,7 +3553,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
     private void showJavaRuntimePicker(final TextView tvJavaRuntime) {
         final float d = getResources().getDisplayMetrics().density;
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         setupWindowDecor(sheet.getWindow());
         sheet.setContentView(R.layout.sheet_praetor_jar);
         sheet.setCancelable(true);
@@ -4343,12 +3658,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         sheet.setOnDismissListener(x -> timer.cancel());
 
         sheet.show();
-        if (sheet.getWindow() != null) {
-            sheet.getWindow().setNavigationBarColor(eu.kodanetwork.mchost.util.MonoSkinHelper.sheetNavBarColor(this, 0xFF241C18));
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                sheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
         eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 200);
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() ->
                 eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 300), 300);
@@ -4363,21 +3672,20 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         final float d = getResources().getDisplayMetrics().density;
 
         com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF0A0807);
+        root.setBackgroundColor(getColor(R.color.bg_void));
         int pad = (int)(20 * d);
         root.setPadding(pad, pad, pad, pad);
         scroll.addView(root);
 
         TextView title = new TextView(this);
         title.setText(getString(R.string.jdk_info_title, version));
-        title.setTextColor(0xFFFF6B00);
+        title.setTextColor(getColor(R.color.card_label));
         title.setTextSize(13);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        title.setLetterSpacing(0.12f);
         root.addView(title);
 
         java.util.function.BiConsumer<String, String> addRow = (label, value) -> {
@@ -4385,7 +3693,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
             tvLabel.setText(label.toUpperCase());
             tvLabel.setTextColor(0xFF8A8A9A);
             tvLabel.setTextSize(10);
-            tvLabel.setLetterSpacing(0.08f);
             tvLabel.setPadding(0, (int)(14 * d), 0, 0);
             root.addView(tvLabel);
             TextView tvValue = new TextView(this);
@@ -4421,7 +3728,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                 sizeLabel.setText(getString(R.string.jdk_info_size).toUpperCase());
                 sizeLabel.setTextColor(0xFF8A8A9A);
                 sizeLabel.setTextSize(10);
-                sizeLabel.setLetterSpacing(0.08f);
                 sizeLabel.setPadding(0, (int)(14 * d), 0, 0);
                 root.addView(sizeLabel);
                 final TextView sizeValue = new TextView(this);
@@ -4580,7 +3886,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         long ceiling = eu.kodanetwork.mchost.util.RamBudget.maxSelectableMb(this, server.getId(), ultra);
         int level = eu.kodanetwork.mchost.util.RamBudget.level(this, mb, server.getId(), ultra);
         tvValue.setText(eu.kodanetwork.mchost.util.RamBudget.format(mb));
-        tvValue.setTextColor(level >= 2 ? 0xFFFF6B6B : level == 1 ? 0xFFFFCC00 : 0xFFFF6B00);
+        tvValue.setTextColor(eu.kodanetwork.mchost.util.ThemeHelper.ramColor(this, level, getColor(R.color.card_label)));
         if (tvDetails != null) {
             tvDetails.setText(getString(R.string.ram_details_with_max,
                     eu.kodanetwork.mchost.util.RamBudget.formatLong(total),
@@ -4603,7 +3909,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                 tvWarning.setVisibility(android.view.View.GONE);
             } else {
                 tvWarning.setText(warning);
-                tvWarning.setTextColor(level >= 2 ? 0xFFFF6B6B : 0xFFFFCC00);
+                tvWarning.setTextColor(eu.kodanetwork.mchost.util.ThemeHelper.ramColor(this, Math.max(level, 1), getColor(R.color.card_label)));
                 tvWarning.setVisibility(android.view.View.VISIBLE);
             }
         }
@@ -4831,16 +4137,17 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
         android.widget.CompoundButton swBedrock = findViewById(R.id.switch_bedrock);
         View rowBedrock = findViewById(R.id.row_bedrock);
+        if (rowBedrock != null && !server.supportsGeyser()) rowBedrock.setVisibility(View.GONE);
         if (swBedrock != null) {
             swBedrock.setChecked(server.isBedrockSupport());
             swBedrock.setOnClickListener(v -> {
                 if (!eu.kodanetwork.mchost.security.PraetorSystem.checkNetwork(this)) {
-                    swBedrock.setChecked(false); // back off, no network
+                    swBedrock.setChecked(server.isBedrockSupport());
                     return;
                 }
                 boolean isChecked = swBedrock.isChecked();
                 if (isChecked) {
-                    if (server.getBedrockPort() > 0) {
+                    if (server.getBedrockPort() > 0 && server.getBedrockPort() <= 65535) {
                         server.setBedrockSupport(true);
                         repo.update(server);
                         patchServerPorts();
@@ -4850,22 +4157,28 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                     } else {
                         // no port yet, so allocate one
                         android.widget.Toast.makeText(this, getString(R.string.sd_toast_allocating_proxy), android.widget.Toast.LENGTH_SHORT).show();
+                        swBedrock.setEnabled(false);
                         new Thread(() -> {
                             try {
                                 int allocatedPort = new eu.kodanetwork.mchost.network.supabase.SupabaseFunctionsClient(this).allocatePort("", server.getSubdomain(), "bedrock");
+                                if (allocatedPort <= 0 || allocatedPort > 65535)
+                                    throw new IllegalStateException("ports_exhausted");
                                 runOnUiThread(() -> {
+                                    swBedrock.setEnabled(true);
                                     server.setBedrockPort(allocatedPort);
                                     server.setBedrockSupport(true);
                                     repo.update(server);
+                                    patchServerPorts();
                                     
                                     updateBedrockDisplay();
                                     triggerAddonRestart();
                                 });
                             } catch (Exception e) {
                                 runOnUiThread(() -> {
-                                    swBedrock.setChecked(false);
+                                    swBedrock.setEnabled(true);
+                                    swBedrock.setChecked(server.isBedrockSupport());
                                     if (e.getMessage() != null && e.getMessage().contains("ports_exhausted")) {
-                                        eu.kodanetwork.mchost.ui.components.PraetorDialog.showApology(ServerDetailActivity.this, "P.R.A.E.T.O.R.", "Alle Bedrock Proxy-Ports sind derzeit belegt. Bitte versuche es später erneut.");
+                                        eu.kodanetwork.mchost.ui.components.PraetorDialog.showApology(ServerDetailActivity.this, "P.R.A.E.T.O.R.", getString(R.string.bedrock_port_unavailable));
                                     } else {
                                         android.widget.Toast.makeText(ServerDetailActivity.this, getString(R.string.sd_toast_error_prefix) + getFriendlyErrorMsg(e.getMessage()), android.widget.Toast.LENGTH_LONG).show();
                                     }
@@ -4882,7 +4195,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         if (rowBedrock != null) {
             rowBedrock.setOnClickListener(v -> {
                 if (!eu.kodanetwork.mchost.security.PraetorSystem.checkNetwork(this)) return;
-                showAddonOptions("bedrock", swBedrock);
+                if (swBedrock != null && swBedrock.isEnabled()) showAddonOptions("bedrock", swBedrock);
             });
         }
 
@@ -4892,7 +4205,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
             swVoicechat.setChecked(server.isVoicechat());
             swVoicechat.setOnClickListener(v -> {
                 if (!eu.kodanetwork.mchost.security.PraetorSystem.checkNetwork(this)) {
-                    swVoicechat.setChecked(false); // back off, no network
+                    swVoicechat.setChecked(server.isVoicechat());
                     return;
                 }
                 boolean isChecked = swVoicechat.isChecked();
@@ -4904,20 +4217,27 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                         triggerAddonRestart();
                     } else {
                         android.widget.Toast.makeText(this, getString(R.string.sd_toast_allocating_voice), android.widget.Toast.LENGTH_SHORT).show();
+                        swVoicechat.setEnabled(false);
                         new Thread(() -> {
                             try {
                                 int allocatedPort = new eu.kodanetwork.mchost.network.supabase.SupabaseFunctionsClient(this).allocatePort("", server.getSubdomain(), "voicechat");
+                                if (allocatedPort < 1 || allocatedPort > 65535)
+                                    throw new IllegalStateException("ports_exhausted");
                                 runOnUiThread(() -> {
+                                    swVoicechat.setEnabled(true);
                                     server.setVoicechatPort(allocatedPort);
                                     server.setVoicechat(true);
                                     repo.update(server);
-                                    triggerAddonRestart();
+                                    patchServerPorts();
+                                    if (!isDestroyed() && !isFinishing()) triggerAddonRestart();
                                 });
                             } catch (Exception e) {
                                 runOnUiThread(() -> {
-                                    swVoicechat.setChecked(false);
+                                    if (isDestroyed() || isFinishing()) return;
+                                    swVoicechat.setEnabled(true);
+                                    swVoicechat.setChecked(server.isVoicechat());
                                     if (e.getMessage() != null && e.getMessage().contains("ports_exhausted")) {
-                                        eu.kodanetwork.mchost.ui.components.PraetorDialog.showApology(ServerDetailActivity.this, "P.R.A.E.T.O.R.", "Alle Voicechat Proxy-Ports sind derzeit belegt. Bitte versuche es später erneut.");
+                                        eu.kodanetwork.mchost.ui.components.PraetorDialog.showApology(ServerDetailActivity.this, "P.R.A.E.T.O.R.", getString(R.string.voice_port_unavailable));
                                     } else {
                                         android.widget.Toast.makeText(ServerDetailActivity.this, getString(R.string.sd_toast_error_prefix) + getFriendlyErrorMsg(e.getMessage()), android.widget.Toast.LENGTH_LONG).show();
                                     }
@@ -4934,7 +4254,8 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         if (rowVoicechat != null) {
             rowVoicechat.setOnClickListener(v -> {
                 if (!eu.kodanetwork.mchost.security.PraetorSystem.checkNetwork(this)) return;
-                showVoiceOptions(swVoicechat);
+                if (swVoicechat != null && swVoicechat.isEnabled() && !server.localTest)
+                    VoiceChatSettings.show(this, server, swVoicechat, () -> repo.update(server));
             });
         }
 
@@ -5082,26 +4403,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
             btnHibernate.setOnClickListener(v -> {
                 if (!eu.kodanetwork.mchost.security.PraetorSystem.checkNetwork(ServerDetailActivity.this)) return;
                 if (server.state == ServerInstance.State.HIBERNATED) {
-                    if (isFilesHibernatedPlaceholder()) {
-                        showFilesRecoveryDialog();
-                        return;
-                    }
-                    new Thread(() -> {
-                        try {
-                            runOnUiThread(() -> android.widget.Toast.makeText(ServerDetailActivity.this, getString(R.string.sd_toast_waking_up), android.widget.Toast.LENGTH_SHORT).show());
-                            eu.kodanetwork.mchost.utils.HibernationManager.wakeUpServer(this, server, repo);
-                            runOnUiThread(() -> {
-                                updateDash();
-                                android.widget.Toast.makeText(this, getString(R.string.sd_toast_server_woken), android.widget.Toast.LENGTH_SHORT).show();
-                            });
-                        } catch (Exception e) {
-                            if ("DNS_OCCUPIED".equals(e.getMessage())) {
-                                runOnUiThread(() -> handleDnsOccupied());
-                            } else {
-                                runOnUiThread(() -> android.widget.Toast.makeText(this, getString(R.string.sd_toast_wakeup_error) + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show());
-                            }
-                        }
-                    }).start();
+                    wakeOrRestore();
                 } else {
                     if (server.isRunning()) {
                         android.widget.Toast.makeText(this, getString(R.string.sd_toast_stop_server_first), android.widget.Toast.LENGTH_SHORT).show();
@@ -5117,32 +4419,13 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         if (btnWakeUpDash != null) {
             btnWakeUpDash.setOnClickListener(v -> {
                 if (!eu.kodanetwork.mchost.security.PraetorSystem.checkNetwork(ServerDetailActivity.this)) return;
-                if (isFilesHibernatedPlaceholder()) {
-                    showFilesRecoveryDialog();
-                    return;
-                }
-                new Thread(() -> {
-                    try {
-                        runOnUiThread(() -> android.widget.Toast.makeText(ServerDetailActivity.this, getString(R.string.sd_toast_waking_up), android.widget.Toast.LENGTH_SHORT).show());
-                        eu.kodanetwork.mchost.utils.HibernationManager.wakeUpServer(this, server, repo);
-                        runOnUiThread(() -> {
-                            updateDash();
-                            android.widget.Toast.makeText(this, getString(R.string.sd_toast_server_woken), android.widget.Toast.LENGTH_SHORT).show();
-                        });
-                    } catch (Exception e) {
-                        if ("DNS_OCCUPIED".equals(e.getMessage())) {
-                            runOnUiThread(() -> handleDnsOccupied());
-                        } else {
-                            runOnUiThread(() -> android.widget.Toast.makeText(ServerDetailActivity.this, getString(R.string.sd_toast_wakeup_error) + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show());
-                        }
-                    }
-                }).start();
+                wakeOrRestore();
             });
         }
 
         btnDelServer.setOnClickListener(v -> {
             final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                    eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                    eu.kodanetwork.mchost.util.SheetFix.create(this);
             // same edge-to-edge window the network rules sheet uses, otherwise the nav bar
             // stays with the activity and shows up black
             setupWindowDecor(sheet.getWindow());
@@ -5217,12 +4500,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
             OnlineFeatures.dismissOffline(sheet);
             sheet.show();
-            if (sheet.getWindow() != null) {
-                sheet.getWindow().setNavigationBarColor(eu.kodanetwork.mchost.util.MonoSkinHelper.sheetNavBarColor(this, 0xFF241C18));
-                if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    sheet.getWindow().setNavigationBarContrastEnforced(false);
-                }
-            }
             eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 200);
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() ->
                     eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 300), 300);
@@ -5235,7 +4512,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
     private void showHibernateSheet() {
         if (!OnlineFeatures.available(this)) return;
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         setupWindowDecor(sheet.getWindow());
         sheet.setContentView(R.layout.sheet_praetor_hibernate);
         sheet.setCancelable(true);
@@ -5304,12 +4581,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
         OnlineFeatures.dismissOffline(sheet);
         sheet.show();
-        if (sheet.getWindow() != null) {
-            sheet.getWindow().setNavigationBarColor(eu.kodanetwork.mchost.util.MonoSkinHelper.sheetNavBarColor(this, 0xFF241C18));
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                sheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
         eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 200);
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() ->
                 eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 300), 300);
@@ -5692,45 +4963,24 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         android.widget.TextView btnKs = dialog.findViewById(R.id.btn_join_kodaserv);
         android.view.View wrapKn = dialog.findViewById(R.id.wrapper_join_kodanetwork);
         android.view.View wrapKs = dialog.findViewById(R.id.wrapper_join_kodaserv);
-        android.view.View pill = dialog.findViewById(R.id.pill_join_domain);
+        SegmentedSlider domainSlider = dialog.findViewById(R.id.container_join_domain);
         android.widget.TextView suffix = dialog.findViewById(R.id.tv_dialog_suffix);
 
-        final Runnable[] updateDomainUi = {null};
-        updateDomainUi[0] = () -> {
-            boolean kn = "kodanetwork.eu".equals(selectedDomain[0]);
-            btnKn.setTextColor(kn ? 0xFFFFFFFF : 0xFF888899);
-            btnKs.setTextColor(kn ? 0xFF888899 : 0xFFFFFFFF);
+        Runnable updateDomainUi = () -> {
+            domainSlider.select("kodanetwork.eu".equals(selectedDomain[0]) ? 0 : 1, true);
             suffix.setText("." + selectedDomain[0]);
-            android.view.View activeWrapper = kn ? wrapKn : wrapKs;
-            activeWrapper.post(() -> {
-                pill.animate()
-                        .translationX(activeWrapper.getX())
-                        .setDuration(200)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                        .start();
-                android.view.ViewGroup.LayoutParams params = pill.getLayoutParams();
-                params.width = activeWrapper.getWidth();
-                pill.requestLayout();
-            });
         };
         android.view.View.OnClickListener domainListener = v -> {
             eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 40);
             selectedDomain[0] = v.getId() == R.id.wrapper_join_kodaserv || v.getId() == R.id.btn_join_kodaserv
                     ? "kodaserv.eu" : "kodanetwork.eu";
-            updateDomainUi[0].run();
+            updateDomainUi.run();
         };
         btnKn.setOnClickListener(domainListener);
         btnKs.setOnClickListener(domainListener);
         wrapKn.setOnClickListener(domainListener);
         wrapKs.setOnClickListener(domainListener);
-        // place the pill once the layout is done
-        wrapKn.post(() -> {
-            android.view.View activeWrapper = "kodanetwork.eu".equals(selectedDomain[0]) ? wrapKn : wrapKs;
-            pill.setTranslationX(activeWrapper.getX());
-            android.view.ViewGroup.LayoutParams params = pill.getLayoutParams();
-            params.width = activeWrapper.getWidth();
-            pill.requestLayout();
-        });
+        updateDomainUi.run();
 
         // --- step views ---
         final android.widget.TextView[] stepIcons = {
@@ -5873,12 +5123,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         OnlineFeatures.dismissOffline(dialog);
         dialog.show();
         eu.kodanetwork.mchost.util.MonoSkinHelper.applyToSheet(this, dialog);
-        android.view.View domainContainer = dialog.findViewById(R.id.container_join_domain);
-        if (domainContainer != null) {
-            domainContainer.post(() -> {
-                if (updateDomainUi[0] != null) updateDomainUi[0].run();
-            });
-        }
     }
 
     // ── guest invite links (share the server with friends) ──────────────
@@ -6037,25 +5281,22 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
         final int[] hours = {168};
         sheet.label(getString(R.string.share_validity_label));
-        android.widget.FrameLayout validityPill = makePillSwitch(
+        sheet.addSlider(
                 new String[]{getString(R.string.share_hours_24), getString(R.string.share_days_7),
                         getString(R.string.share_days_30), getString(R.string.share_unlimited)},
                 1, sel -> hours[0] = new int[]{24, 168, 720, 0}[sel]);
-        sheet.add(validityPill, 44);
 
         final int[] maxUses = {0};
         sheet.label(getString(R.string.share_uses_label));
-        android.widget.FrameLayout usesPill = makePillSwitch(
+        sheet.addSlider(
                 new String[]{getString(R.string.share_unlimited), getString(R.string.share_once)},
                 0, sel -> maxUses[0] = sel == 0 ? 0 : 1);
-        sheet.add(usesPill, 44);
 
         final boolean[] withControl = {false};
         sheet.label(getString(R.string.share_perm_label));
-        android.widget.FrameLayout permPill = makePillSwitch(
+        sheet.addSlider(
                 new String[]{getString(R.string.share_perm_join), getString(R.string.share_perm_control)},
                 0, sel -> withControl[0] = sel == 1);
-        sheet.add(permPill, 44);
 
         final com.google.android.material.button.MaterialButton create = sheet.primary(
                 getString(R.string.share_create_button), null);
@@ -6309,14 +5550,13 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         for (int i = 0; i < typeKeys.length; i++) {
             if (typeKeys[i].equals(job.type)) typeIndex = i;
         }
-        android.widget.FrameLayout typePill = makePillSwitch(typeLabels, typeIndex, sel -> {
+        sheet.addSlider(typeLabels, typeIndex, sel -> {
             chosenType[0] = typeKeys[sel];
             boolean needsValueNow = "announce".equals(chosenType[0]) || "command".equals(chosenType[0]);
             etValue.setVisibility(needsValueNow ? android.view.View.VISIBLE : android.view.View.GONE);
             etValue.setHint("command".equals(chosenType[0])
                     ? R.string.schedule_command_hint : R.string.schedule_announce_hint);
         });
-        sheet.add(typePill, 44);
 
         boolean needsValue = "announce".equals(job.type) || "command".equals(job.type);
         etValue.setVisibility(needsValue ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -6329,7 +5569,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                 String.valueOf(job.intervalMinutes), getString(R.string.schedule_interval), true);
         final android.widget.EditText etTime = sheet.field(job.time, "HH:MM", false);
 
-        android.widget.FrameLayout modePill = makePillSwitch(
+        sheet.addSlider(
                 new String[]{getString(R.string.schedule_mode_interval), getString(R.string.schedule_mode_daily)},
                 "daily".equals(job.mode) ? 1 : 0, sel -> {
                     job.mode = sel == 1 ? "daily" : "interval";
@@ -6337,7 +5577,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                     etTime.setVisibility(daily ? android.view.View.VISIBLE : android.view.View.GONE);
                     etInterval.setVisibility(daily ? android.view.View.GONE : android.view.View.VISIBLE);
                 });
-        sheet.add(modePill, 44);
 
         boolean daily = "daily".equals(job.mode);
         etTime.setVisibility(daily ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -6859,7 +6098,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
         android.widget.TextView name = new android.widget.TextView(this);
         name.setText(title);
-        name.setTextColor(light ? 0xFF241C18 : 0xFFF2EFE9);
+        name.setTextColor(light ? 0xFF1A1A1A : getColor(R.color.txt_primary));
         name.setTextSize(15);
         name.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(this, R.font.font_koda),
                 android.graphics.Typeface.BOLD);
@@ -6867,7 +6106,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
         android.widget.TextView sub = new android.widget.TextView(this);
         sub.setText(description);
-        sub.setTextColor(light ? 0xFF6F6258 : 0xFF9A8B80);
+        sub.setTextColor(getColor(light ? R.color.card_icon_light : R.color.card_icon));
         sub.setTextSize(12);
         sub.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(this, R.font.font_koda));
         texts.addView(sub);
@@ -7149,7 +6388,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         handle.setText("⇕");
         handle.setGravity(android.view.Gravity.CENTER);
         handle.setTextSize(15);
-        handle.setTextColor(0xFFFF6B00);
+        handle.setTextColor(getColor(R.color.card_icon));
         handle.setPadding(0, (int) (4 * d), 0, (int) (4 * d));
         handle.setBackgroundResource(android.R.drawable.list_selector_background);
         parent.addView(handle, parent.indexOfChild(etMotd) + 1);
@@ -7246,14 +6485,13 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         sheet.label(getString(R.string.extras_backup_mode));
         String[] modeValues = {"off", "daily", "on_stop"};
         int modeIndex = "daily".equals(server.getBackupMode()) ? 1 : ("on_stop".equals(server.getBackupMode()) ? 2 : 0);
-        android.widget.FrameLayout modePill = makePillSwitch(
+        sheet.addSlider(
                 new String[]{getString(R.string.extras_backup_off), getString(R.string.extras_backup_daily),
                         getString(R.string.extras_backup_stop)}, modeIndex, sel -> {
                     server.setBackupMode(modeValues[sel]);
                     eu.kodanetwork.mchost.model.ServerRepo.get(this).update(server);
                     updateBackupsSummary();
                 });
-        sheet.add(modePill, 44);
 
         sheet.label(getString(R.string.extras_backup_keep_label));
         int[] keepValues = {1, 2, 3, 5, 10};
@@ -7261,13 +6499,12 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         for (int i = 0; i < keepValues.length; i++) {
             if (keepValues[i] == server.getBackupKeep()) keepIndex = i;
         }
-        android.widget.FrameLayout keepPill = makePillSwitch(
+        sheet.addSlider(
                 new String[]{"1", "2", "3", "5", "10"}, keepIndex, sel -> {
                     server.setBackupKeep(keepValues[sel]);
                     eu.kodanetwork.mchost.model.ServerRepo.get(this).update(server);
                     updateBackupsSummary();
                 });
-        sheet.add(keepPill, 44);
 
         java.util.List<eu.kodanetwork.mchost.util.BackupManager.Backup> backups =
                 eu.kodanetwork.mchost.util.BackupManager.list(this, server.getId());
@@ -7434,33 +6671,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         }
     }
 
-    private void showVoiceOptions(android.widget.CompoundButton toggleSwitch) {
-        if (server.localTest || toggleSwitch == null) return;
-        String fallback = eu.kodanetwork.mchost.security.PraetorSecurity.getBoreIp();
-        eu.kodanetwork.mchost.util.KodaSheet sheet = eu.kodanetwork.mchost.util.KodaSheet.create(
-                this, getString(R.string.tool_voice_host), getString(R.string.tool_voice_hint));
-        if (server.getVoicechatPort() > 0) {
-            String host = server.getVoiceHost().isEmpty() ? fallback : server.getVoiceHost();
-            sheet.label(host + ":" + server.getVoicechatPort());
-        }
-        android.widget.EditText address = sheet.field(server.getVoiceHost(), fallback, false);
-        address.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
-        sheet.primary(getString(R.string.praetor_action_save), v -> {
-            try { server.setVoiceHost(address.getText().toString()); }
-            catch (IllegalArgumentException invalid) {
-                address.setError(getString(R.string.tool_voice_invalid));
-                return;
-            }
-            repo.update(server);
-            sheet.sheet.dismiss();
-        });
-        sheet.secondary(getString(server.isVoicechat() ? R.string.tool_disable_voice : R.string.tool_enable_voice), v -> {
-            sheet.sheet.dismiss();
-            toggleSwitch.performClick();
-        });
-        sheet.showStyled();
-    }
-
     private void showAddonOptions(String addonType, android.widget.CompoundButton toggleSwitch) {
         final com.google.android.material.bottomsheet.BottomSheetDialog dialog =
                 inflateSheet(R.layout.dialog_praetor_addon, false);
@@ -7470,7 +6680,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         tvTitle.setText(android.text.Html.fromHtml(praetorHtml, android.text.Html.FROM_HTML_MODE_LEGACY));
 
         TextView tvSubtitle = dialog.findViewById(R.id.tv_addon_title);
-        tvSubtitle.setText(addonType.equals("bedrock") ? "BEDROCK SUPPORT" : "VOICECHAT SUPPORT");
+        tvSubtitle.setText(getString(addonType.equals("bedrock") ? R.string.bedrock_support : R.string.voicechat_support));
 
         boolean isEnabled = addonType.equals("bedrock") ? server.isBedrockSupport() : server.isVoicechat();
         boolean hasCustomDomain = server.getCustomDomain() != null && !server.getCustomDomain().isEmpty();
@@ -7481,28 +6691,10 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
         btnToggle.setText(isEnabled ? "TURN OFF" : "TURN ON");
         btnToggle.setOnClickListener(v -> {
-            if (!isEnabled) {
-                toggleSwitch.setChecked(true);
-                if (addonType.equals("bedrock")) {
-                    server.setBedrockSupport(true);
-                    updateBedrockDisplay();
-                } else {
-                    server.setVoicechat(true);
-                }
-                repo.update(server);
-                triggerAddonRestart();
-                
-                android.content.Intent intent = new android.content.Intent(ServerDetailActivity.this, CustomDnsWizardActivity.class);
-                intent.putExtra("SERVER_ID", server.getId());
-                intent.putExtra("SERVER_PORT", server.getPort());
-                intent.putExtra("TARGET_RECORD", addonType);
-                startActivity(intent);
-                
-                dialog.dismiss();
-            } else {
-                dialog.dismiss();
-                showAddonWarningDialog(addonType, toggleSwitch);
-            }
+            dialog.dismiss();
+            // The switch owns allocation, persistence and restart. A custom DNS name is optional.
+            if (toggleSwitch != null && toggleSwitch.isEnabled() && toggleSwitch.isChecked() == isEnabled)
+                toggleSwitch.performClick();
         });
 
         if (isEnabled && hasCustomDomain) {
@@ -7553,7 +6745,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         tvTitle.setText(android.text.Html.fromHtml(praetorHtml, android.text.Html.FROM_HTML_MODE_LEGACY));
 
         TextView tvSubtitle = dialog.findViewById(R.id.tv_addon_title);
-        tvSubtitle.setText(addonType.equals("bedrock") ? "BEDROCK SUPPORT" : "VOICECHAT SUPPORT");
+        tvSubtitle.setText(getString(addonType.equals("bedrock") ? R.string.bedrock_support : R.string.voicechat_support));
         
         boolean hasCustomDomain = server.getCustomDomain() != null && !server.getCustomDomain().trim().isEmpty() && !server.getCustomDomain().contains("koda.network");
         
@@ -8073,7 +7265,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
     
     private void showModrinthSearch() {
         if (!OnlineFeatures.available(this)) return;
-        com.google.android.material.bottomsheet.BottomSheetDialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+        com.google.android.material.bottomsheet.BottomSheetDialog dialog = eu.kodanetwork.mchost.util.SheetFix.create(this);
         dialog.setContentView(R.layout.dialog_modrinth_search);
         
         android.view.Window window = dialog.getWindow();
@@ -8374,6 +7566,19 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
     protected void onResume() {
         super.onResume();
+        if (tabs != null && tabs.getSelectedTabPosition() == 2) refreshFiles();
+        android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
+        String currentTheme = prefs.getString("app_theme", "modern");
+        String currentMode = prefs.getString("theme_mode", "dark");
+        boolean currentMonoEnabled = eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(this);
+        if (!currentTheme.equals(lastTheme) || !currentMode.equals(lastThemeMode)
+                || currentMonoEnabled != lastMonoEnabled) {
+            lastTheme = currentTheme;
+            lastThemeMode = currentMode;
+            lastMonoEnabled = currentMonoEnabled;
+            recreate();
+            return;
+        }
         registerNetQualityWatcher();
         startNetworkUsageTicker();
         // re-theme the dynamically built dashboard/tab content for light mode
@@ -8386,23 +7591,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         if (tvJoinAddr != null && server != null) {
             updateJoinAddressDisplay();
         }
-        android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
-        String currentTheme = prefs.getString("app_theme", "modern");
-        String currentMode = prefs.getString("theme_mode", "dark");
-        boolean currentMonoEnabled = eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(this);
-        if (lastTheme.equals("modern") && lastThemeMode.equals("dark")) {
-            // first run init check, onCreate might not have set it up explicitly
-        }
-        
-        if (!currentTheme.equals(lastTheme) || !currentMode.equals(lastThemeMode)
-                || currentMonoEnabled != lastMonoEnabled) {
-            lastTheme = currentTheme;
-            lastThemeMode = currentMode;
-            lastMonoEnabled = currentMonoEnabled;
-            recreate();
-        }
-        
-        
         checkForUpdatesAsync();
         for (TiltEffectHelper helper : tiltHelpers) {
             helper.register();
@@ -8496,7 +7684,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
             card.setOrientation(android.widget.LinearLayout.VERTICAL);
             int cp = (int)(12*dd); card.setPadding(cp, cp, cp, cp);
             android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
-            cardBg.setColor(eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? 0xFFFFFFFF : 0xFF241C18);
+            cardBg.setColor(eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? 0xFFFFFFFF : getColor(R.color.card_surface));
             cardBg.setCornerRadius(getResources().getDimension(R.dimen.koda_corner_radius));
             card.setBackground(cardBg);
             card.setTag(R.id.tag_themed, "BLOCKED");
@@ -8509,7 +7697,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
             TextView cardTitle = new TextView(this);
             cardTitle.setText(R.string.website_network);
             cardTitle.setTextSize(16);
-            cardTitle.setTextColor(0xFFFF6B00);
+            cardTitle.setTextColor(getColor(eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? R.color.card_icon_light : R.color.card_label));
             cardTitle.setTypeface(null, android.graphics.Typeface.BOLD);
             card.addView(cardTitle);
 
@@ -8524,7 +7712,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT, (int)(6*dd)));
 
             netDashExtra = new TextView(this);
-            netDashExtra.setTextColor(0xFFE8E2D6);
+            netDashExtra.setTextColor(getColor(eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this) ? R.color.card_icon_light : R.color.txt_primary));
             netDashExtra.setTextSize(12);
             card.addView(netDashExtra);
             dashHost.addView(card);
@@ -8675,7 +7863,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
     private void showDashUnreachable(int code, String error, final String directUrl) {
         final float d = getResources().getDisplayMetrics().density;
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         setupWindowDecor(sheet.getWindow());
 
         LinearLayout content = new LinearLayout(this);
@@ -8769,12 +7957,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         sheet.setCancelable(true);
         sheet.show();
         eu.kodanetwork.mchost.util.MonoSkinHelper.applyToSheet(this, sheet);
-        if (sheet.getWindow() != null) {
-            sheet.getWindow().setNavigationBarColor(eu.kodanetwork.mchost.util.MonoSkinHelper.sheetNavBarColor(this, 0xFF241C18));
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                sheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
         eu.kodanetwork.mchost.util.KodaSheetMotion.reveal(content);
     }
 
@@ -9535,8 +8717,8 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_FILES_RECOVERY_ZIP) {
-            handleFilesRecoveryZip(resultCode, data);
+        if (requestCode == REQ_FILES_RECOVERY) {
+            if (resultCode == RESULT_OK) wakeOrRestore();
             return;
         }
         if (requestCode == 5005 && resultCode == RESULT_OK) {
@@ -9570,151 +8752,10 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         }
         if (requestCode == 9001 && resultCode == RESULT_OK) {
             refreshFiles();
-        } else if (requestCode == REQ_IMPORT_FILE && resultCode == RESULT_OK && data != null) {
-            java.util.List<android.net.Uri> uris = new java.util.ArrayList<>();
-            if (data.getClipData() != null) {
-                for (int i = 0; i < data.getClipData().getItemCount(); i++) {
-                    uris.add(data.getClipData().getItemAt(i).getUri());
-                }
-            } else if (data.getData() != null) {
-                uris.add(data.getData());
-            }
-            if (!uris.isEmpty()) {
-                importFilesToCurrentDir(uris);
-            }
-        } else if (requestCode == REQ_IMPORT_FOLDER && resultCode == RESULT_OK && data != null) {
-            android.net.Uri treeUri = data.getData();
-            if (treeUri != null && currentDir != null) {
-                importFolderToCurrentDir(treeUri);
-            }
-        } else if (requestCode == REQ_EXPORT_FILE && resultCode == RESULT_OK && data != null) {
-            android.net.Uri uri = data.getData();
-            if (uri != null && pendingExportFile != null && pendingExportFile.exists()) {
-                File src = pendingExportFile;
-                pendingExportFile = null;
-                new Thread(() -> {
-                    boolean ok = false;
-                    try (java.io.InputStream in = new java.io.FileInputStream(src);
-                         java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
-                        byte[] buf = new byte[8192];
-                        int len;
-                        while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
-                        ok = true;
-                    } catch (Exception ignored) {}
-                    final boolean okF = ok;
-                    runOnUiThread(() -> Toast.makeText(this,
-                            okF ? getString(R.string.sd_files_exported, src.getName()) : getString(R.string.sd_files_export_failed),
-                            Toast.LENGTH_SHORT).show());
-                }).start();
-            }
-        }
-    }
-
-    private String getFileNameFromUri(android.net.Uri uri) {
-        String name = "imported_file";
-        android.database.Cursor cursor = getContentResolver().query(uri, null, null, null, null);
-        if (cursor != null && cursor.moveToFirst()) {
-            int idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
-            if (idx != -1) name = cursor.getString(idx);
-            cursor.close();
-        }
-        return name;
-    }
-
-    private void importFilesToCurrentDir(java.util.List<android.net.Uri> uris) {
-        if (currentDir == null) return;
-        // check for duplicates first
-        java.util.List<String> duplicates = new java.util.ArrayList<>();
-        java.util.Map<android.net.Uri, String> uriNames = new java.util.LinkedHashMap<>();
-        for (android.net.Uri uri : uris) {
-            String name = getFileNameFromUri(uri);
-            uriNames.put(uri, name);
-            if (new File(currentDir, name).exists()) {
-                duplicates.add(name);
-            }
-        }
-        if (!duplicates.isEmpty()) {
-            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.sd_dialog_files_exist))
-                .setMessage("The following files already exist:\n\n• " + String.join("\n• ", duplicates) + getString(R.string.sd_dialog_files_exist_msg_2))
-                .setPositiveButton("Overwrite", (d, w) -> doImport(uriNames))
-                .setNegativeButton("Cancel", null)
-                .show();
-        } else {
-            doImport(uriNames);
-        }
-    }
-
-    private void doImport(java.util.Map<android.net.Uri, String> uriNames) {
-        new Thread(() -> {
-            int success = 0;
-            int failed = 0;
-            for (java.util.Map.Entry<android.net.Uri, String> entry : uriNames.entrySet()) {
-                try {
-                    File dest = new File(currentDir, entry.getValue());
-                    java.io.InputStream in = getContentResolver().openInputStream(entry.getKey());
-                    java.io.OutputStream out = new java.io.FileOutputStream(dest);
-                    byte[] buf = new byte[8192];
-                    int len;
-                    while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
-                    in.close();
-                    out.close();
-                    success++;
-                } catch (Exception e) {
-                    failed++;
-                }
-            }
-            final int s = success, f = failed;
-            runOnUiThread(() -> {
-                String msg = "Imported " + s + " file" + (s != 1 ? "s" : "");
-                if (f > 0) msg += " (" + f + " failed)";
-                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
-                refreshFiles();
-            });
-        }).start();
-    }
-
-    private void importFolderToCurrentDir(android.net.Uri treeUri) {
-        androidx.documentfile.provider.DocumentFile rootDoc = androidx.documentfile.provider.DocumentFile.fromTreeUri(this, treeUri);
-        if (rootDoc == null || !rootDoc.isDirectory()) return;
-
-        File destDir = new File(currentDir, rootDoc.getName() != null ? rootDoc.getName() : "ImportedFolder");
-        if (!destDir.exists()) destDir.mkdirs();
-
-        Toast.makeText(this, getString(R.string.sd_toast_importing_folder), Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            int[] counts = new int[]{0, 0};
-            copyDocumentFileRecursive(rootDoc, destDir, counts);
-            runOnUiThread(() -> {
-                String msg = "Imported " + counts[0] + " file(s) into " + destDir.getName();
-                if (counts[1] > 0) msg += " (" + counts[1] + " failed)";
-                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
-                refreshFiles();
-            });
-        }).start();
-    }
-
-    private void copyDocumentFileRecursive(androidx.documentfile.provider.DocumentFile doc, File destDir, int[] counts) {
-        if (!destDir.exists()) destDir.mkdirs();
-        for (androidx.documentfile.provider.DocumentFile file : doc.listFiles()) {
-            if (file.isDirectory()) {
-                File subDir = new File(destDir, file.getName());
-                copyDocumentFileRecursive(file, subDir, counts);
-            } else {
-                try {
-                    File dest = new File(destDir, file.getName());
-                    java.io.InputStream in = getContentResolver().openInputStream(file.getUri());
-                    java.io.OutputStream out = new java.io.FileOutputStream(dest);
-                    byte[] buf = new byte[8192];
-                    int len;
-                    while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
-                    in.close();
-                    out.close();
-                    counts[0]++;
-                } catch (Exception e) {
-                    counts[1]++;
-                }
-            }
+        } else if (requestCode == REQ_IMPORT_FILE) {
+            refreshFiles();
+        } else if (requestCode == REQ_EXPORT_FILE && filesPanel != null) {
+            filesPanel.exportResult(ImportServerActivity.picked(resultCode, data));
         }
     }
 
@@ -9742,7 +8783,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
     private void showNameEditDialog() {
         if (isServerBannedCached()) return; // banned servers have a frozen name
         final com.google.android.material.bottomsheet.BottomSheetDialog dialog =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         setupWindowDecor(dialog.getWindow());
         dialog.setContentView(R.layout.sheet_praetor_input);
         final float nameDensity = getResources().getDisplayMetrics().density;
@@ -9796,12 +8837,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
             }
         });
         dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setNavigationBarColor(eu.kodanetwork.mchost.util.MonoSkinHelper.sheetNavBarColor(this, 0xFF241C18));
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                dialog.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
         eu.kodanetwork.mchost.util.KodaSheetMotion.reveal(dialog.findViewById(R.id.sheet_input_root));
     }
 
@@ -9819,7 +8854,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
      */
     private com.google.android.material.bottomsheet.BottomSheetDialog inflateSheet(int layoutRes, boolean extractFirstChild) {
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet =
-                eu.kodanetwork.mchost.ui.ActionMotion.track(new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.KodaBottomSheetDialog));
+                eu.kodanetwork.mchost.util.SheetFix.create(this);
         setupWindowDecor(sheet.getWindow());
 
         android.view.View content = getLayoutInflater().inflate(layoutRes, null);
@@ -9860,12 +8895,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         sheet.setCancelable(true);
         final android.view.View sheetCard = card;
         sheet.setOnShowListener(d -> eu.kodanetwork.mchost.util.KodaSheetMotion.reveal(sheetCard));
-        if (sheet.getWindow() != null) {
-            sheet.getWindow().setNavigationBarColor(eu.kodanetwork.mchost.util.MonoSkinHelper.sheetNavBarColor(this, 0xFF241C18));
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                sheet.getWindow().setNavigationBarContrastEnforced(false);
-            }
-        }
         return sheet;
     }
 
@@ -10060,13 +9089,12 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         // where the tile goes: sliding pill (Top | Dashboard), like on the join-address wall
         sheet.label(getString(R.string.net_rules_tile_label));
         int selPos = "dash".equals(eu.kodanetwork.mchost.App.getPrefs(this).getString("net_usage_pos", "top")) ? 1 : 0;
-        android.widget.FrameLayout pillPos = makePillSwitch(
+        sheet.addSlider(
                 new String[]{getString(R.string.net_rules_tile_top), "Dashboard"}, selPos, sel -> {
                     eu.kodanetwork.mchost.App.getPrefs(this).edit()
                             .putString("net_usage_pos", sel == 1 ? "dash" : "top").apply();
                     relocateNetUsageTile();
                 });
-        sheet.add(pillPos, 44);
 
         final Runnable refresh = () -> {
             if (sheet.sheet.isShowing()) sheet.sheet.dismiss();
@@ -10115,13 +9143,12 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         return getString(R.string.net_rule_warn);
     }
 
-    /** fullscreen slide-up sheet (the Modrinth-search pattern) with the app-warm background. */
+    /** fullscreen slide-up sheet (the Modrinth-search pattern) with the neutral background. */
     private void styleSheetFullscreen(com.google.android.material.bottomsheet.BottomSheetDialog sheet) {
         int screenH = getResources().getDisplayMetrics().heightPixels;
         // the gray line at the bottom is the dialog WINDOW background showing through
         if (sheet.getWindow() != null) {
             sheet.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-            sheet.getWindow().setNavigationBarColor(eu.kodanetwork.mchost.util.MonoSkinHelper.sheetNavBarColor(this, 0xFF241C18));
         }
         sheet.getBehavior().setPeekHeight((int)(screenH * 0.9f));
         sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
@@ -10129,7 +9156,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         android.view.View sheetBg = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
         if (sheetBg != null) {
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setColor(0xFF1D1714);
+            bg.setColor(getColor(R.color.card_surface));
             bg.setCornerRadius(24f * getResources().getDisplayMetrics().density);
             sheetBg.setBackground(bg);
         }
@@ -10202,7 +9229,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                 | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         etCustom.setVisibility(android.view.View.GONE);
 
-        android.widget.FrameLayout pillLimit = makePillSwitch(limitNames, pickedLimit[0], sel -> {
+        sheet.addSlider(limitNames, pickedLimit[0], sel -> {
             pickedLimit[0] = sel;
             etCustom.setVisibility(sel == limits.length - 1 ? android.view.View.VISIBLE : android.view.View.GONE);
             preview.setText(getString(R.string.net_rule_preview,
@@ -10210,7 +9237,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                             sel == limits.length - 1 ? r.limitBytes : limits[sel]),
                     r.periodDays));
         });
-        sheet.add(pillLimit, 44);
         sheet.add(etCustom, 44);
 
         final com.google.android.material.switchmaterial.SwitchMaterial swMobile =
@@ -10230,7 +9256,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                 r.periodDays == 7 || pickedPeriod != 3 ? "" : String.valueOf(r.periodDays),
                 getString(R.string.net_rule_days), true);
         etDays.setVisibility(periods[pickedPeriod] == -1 ? android.view.View.VISIBLE : android.view.View.GONE);
-        android.widget.FrameLayout pillPeriod = makePillSwitch(periodNames, selPeriod[0], sel -> {
+        sheet.addSlider(periodNames, selPeriod[0], sel -> {
             selPeriod[0] = sel;
             etDays.setVisibility(periods[sel] == -1 ? android.view.View.VISIBLE : android.view.View.GONE);
             preview.setText(getString(R.string.net_rule_preview,
@@ -10238,7 +9264,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
                             pickedLimit[0] == limits.length - 1 ? r.limitBytes : limits[pickedLimit[0]]),
                     periods[sel] == -1 ? r.periodDays : periods[sel]));
         });
-        sheet.add(pillPeriod, 44);
         sheet.add(etDays, 44);
 
         sheet.label(getString(R.string.net_rule_reached_label));
@@ -10257,11 +9282,10 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         actDesc.setTextColor(0xFF8A8A9A);
         actDesc.setTextSize(12.5f);
         actDesc.setPadding(0, (int) (8 * getResources().getDisplayMetrics().density), 0, 0);
-        android.widget.FrameLayout pillAct = makePillSwitch(actionNames, selAct[0], sel -> {
+        sheet.addSlider(actionNames, selAct[0], sel -> {
             selAct[0] = sel;
             actDesc.setText(actionDesc[sel]);
         });
-        sheet.add(pillAct, 44);
         sheet.add(actDesc);
 
         sheet.primary(getString(R.string.net_rule_save), v -> {
@@ -10291,69 +9315,6 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
             }
         });
         sheet.show();
-    }
-
-    /** the segmented sliding-pill switch (like the theme dark/light/auto picker). */
-    private android.widget.FrameLayout makePillSwitch(String[] options, int selected, java.util.function.IntConsumer onPick) {
-        float d = getResources().getDisplayMetrics().density;
-        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
-        android.widget.LinearLayout row = new android.widget.LinearLayout(this);
-        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        final android.view.View[] pill = new android.view.View[1];
-        pill[0] = new android.view.View(this);
-        android.graphics.drawable.GradientDrawable pillBg = new android.graphics.drawable.GradientDrawable();
-        pillBg.setCornerRadius(getResources().getDimension(R.dimen.koda_control_radius)); pillBg.setColor(0xFFFF6B00);
-        pill[0].setBackground(pillBg);
-        TextView[] items = new TextView[options.length];
-        for (int i = 0; i < options.length; i++) {
-            final int fi = i;
-            TextView tv = new TextView(this);
-            tv.setText(options[i]); tv.setTextSize(11); tv.setGravity(android.view.Gravity.CENTER);
-            tv.setSingleLine(true);
-            tv.setPadding((int)(6*d), (int)(12*d), (int)(6*d), (int)(12*d));
-            tv.setOnClickListener(v -> {
-                eu.kodanetwork.mchost.util.HapticUtil.forceVibrate(this, 30);
-                onPick.accept(fi);
-                android.view.View sv = (android.view.View) tv.getParent();
-                int left = tv.getLeft();
-                pill[0].animate().translationX(left).setDuration(200)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                for (int k = 0; k < items.length; k++)
-                    items[k].setTextColor(k == fi ? 0xFF1D1714 : 0xFFE8E2D6);
-            });
-            items[i] = tv; row.addView(tv, new android.widget.LinearLayout.LayoutParams(0,
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        }
-        android.view.View track = new android.view.View(this);
-        android.graphics.drawable.GradientDrawable trackBg = new android.graphics.drawable.GradientDrawable();
-        trackBg.setCornerRadius(getResources().getDimension(R.dimen.koda_control_radius)); trackBg.setColor(0xFF26221E);
-        track.setBackground(trackBg);
-        frame.addView(track, new android.widget.FrameLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
-        frame.addView(pill[0], new android.widget.FrameLayout.LayoutParams(0,
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT));
-        frame.addView(row, new android.widget.FrameLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
-        // initial pill width/position, retry until the layout is measured
-        final int[] tries = {0};
-        Runnable[] init = new Runnable[1];
-        init[0] = () -> {
-            TextView selTv = items[Math.max(0, Math.min(selected, items.length - 1))];
-            if (selTv.getWidth() == 0 && tries[0]++ < 10) { frame.post(init[0]); return; }
-            android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) pill[0].getLayoutParams();
-            lp.width = selTv.getWidth(); lp.leftMargin = 0;
-            pill[0].setLayoutParams(lp);
-            pill[0].setTranslationX(selTv.getLeft());
-            for (int k = 0; k < items.length; k++)
-                items[k].setTextColor(k == selected ? 0xFF1D1714 : 0xFFE8E2D6);
-        };
-        frame.post(init[0]);
-        int h = (int)(44 * d);
-        android.widget.LinearLayout.LayoutParams flp = new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, h);
-        flp.topMargin = (int)(6 * d);
-        frame.setLayoutParams(flp);
-        return frame;
     }
 
     private void etCustom2Sel(View v, boolean show) {
@@ -10412,10 +9373,31 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         return true;
     }
 
-    /**
-     * the P.R.A.E.T.O.R. question screen for hibernated servers without files:
-     * "files still there?" -> import the backup ZIP (then wake) or delete the server.
-     */
+    /** A restored server still needs the ordinary ownership check and cloud wake-up. */
+    private void wakeOrRestore() {
+        if (isFilesHibernatedPlaceholder()) {
+            showFilesRecoveryDialog();
+            return;
+        }
+        if (!server.beginRestore()) return;
+        android.widget.Toast.makeText(this, R.string.sd_toast_waking_up, android.widget.Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                eu.kodanetwork.mchost.utils.HibernationManager.wakeUpServer(this, server, repo);
+                runOnUiThread(() -> {
+                    updateDash();
+                    android.widget.Toast.makeText(this, R.string.sd_toast_server_woken, android.widget.Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                if ("DNS_OCCUPIED".equals(e.getMessage())) runOnUiThread(this::handleDnsOccupied);
+                else runOnUiThread(() -> android.widget.Toast.makeText(this,
+                        getString(R.string.sd_toast_wakeup_error) + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show());
+            } finally {
+                server.endFileWork();
+            }
+        }, "ServerWake").start();
+    }
+
     private void showFilesRecoveryDialog() {
         if (!OnlineFeatures.available(this)) return;
         eu.kodanetwork.mchost.util.PraetorSheet.Shell sheetShell =
@@ -10455,10 +9437,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
 
         btnImport.setOnClickListener(v -> {
             dialog.dismiss();
-            android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
-            intent.setType("application/zip");
-            startActivityForResult(intent, REQ_FILES_RECOVERY_ZIP);
+            startActivityForResult(ImportServerActivity.recovery(this, server.getId(), false), REQ_FILES_RECOVERY);
         });
         btnDelete.setOnClickListener(v -> {
             dialog.dismiss();
@@ -10468,38 +9447,7 @@ public class ServerDetailActivity extends AppCompatActivity implements OnlineFea
         eu.kodanetwork.mchost.util.PraetorSheet.show(this, sheetShell);
     }
 
-    private static final int REQ_FILES_RECOVERY_ZIP = 9107;
-    private android.net.Uri filesRecoveryUri = null;
-
-    private void handleFilesRecoveryZip(int resultCode, android.content.Intent data) {
-        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
-        filesRecoveryUri = data.getData();
-        new Thread(() -> {
-            try {
-                java.io.File dir = server.getServerDir() == null
-                        ? new java.io.File(new java.io.File(getFilesDir(), "servers"), server.getId())
-                        : new java.io.File(server.getServerDir());
-                dir.mkdirs();
-                java.io.File temp = null;
-                try {
-                    temp = eu.kodanetwork.mchost.util.ZipExtract.copyToCache(
-                            ServerDetailActivity.this, filesRecoveryUri, "files_recovery");
-                    eu.kodanetwork.mchost.util.ZipExtract.extractTolerant(temp, dir);
-                } finally {
-                    if (temp != null) temp.delete();
-                }
-                eu.kodanetwork.mchost.utils.HibernationManager.wakeUpServer(ServerDetailActivity.this, server, repo);
-                runOnUiThread(() -> {
-                    updateDash();
-                    android.widget.Toast.makeText(ServerDetailActivity.this, getString(R.string.sd_toast_server_woken), android.widget.Toast.LENGTH_SHORT).show();
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> android.widget.Toast.makeText(ServerDetailActivity.this,
-                        getString(R.string.pr_files_zip_failed) + e.getMessage(), android.widget.Toast.LENGTH_LONG).show());
-            }
-        }).start();
-    }
-
+    private static final int REQ_FILES_RECOVERY = 9107;
 
     /**
      * deletes ONLY the cloud entry of this server (DNS link + DB tombstone +

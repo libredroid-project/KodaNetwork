@@ -63,7 +63,7 @@
                         android:text="0 ONLINE"
                         android:layout_marginEnd="16dp"
                         android:textAppearance="?attr/textAppearanceLabelMedium"
-                        android:textColor="?attr/colorPrimary"/>
+                        android:textColor="?attr/colorOnSurfaceVariant"/>
                         
                     <FrameLayout
                         android:id="@+id/btn_notifications"

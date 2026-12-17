@@ -59,9 +59,9 @@ public class DataRequestActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        ThemeHelper.apply(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_data_requests);
+        ThemeHelper.apply(this);
 
         d = getResources().getDisplayMetrics().density;
         list = findViewById(R.id.layout_requests);
@@ -96,11 +96,12 @@ public class DataRequestActivity extends AppCompatActivity {
             if (i > 0) list.addView(divider());
             list.addView(row(rows.get(i)));
         }
+        ThemeHelper.applyIfLight(list);
     }
 
     private View divider() {
         View line = new View(this);
-        line.setBackgroundColor(0xFF2A2226);
+        line.setBackgroundColor(getColor(R.color.card_divider));
         line.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) d)));
         return line;

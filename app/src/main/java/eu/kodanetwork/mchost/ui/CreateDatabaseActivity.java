@@ -53,7 +53,6 @@ public class CreateDatabaseActivity extends AppCompatActivity {
         }
         
         eu.kodanetwork.mchost.util.ThemeHelper.apply(this);
-        eu.kodanetwork.mchost.util.ThemeHelper.apply(this);
         
         if (android.os.Build.VERSION.SDK_INT >= 23) {
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);

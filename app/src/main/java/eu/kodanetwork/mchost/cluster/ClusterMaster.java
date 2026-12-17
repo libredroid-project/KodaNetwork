@@ -163,7 +163,7 @@ public class ClusterMaster {
                 }
             }
         };
-        int flags = Context.RECEIVER_EXPORTED;
+        final int flags = androidx.core.content.ContextCompat.RECEIVER_EXPORTED;
         androidx.core.content.ContextCompat.registerReceiver(ctx, permReceiver, new IntentFilter(ACTION_USB_PERMISSION), flags);
         androidx.core.content.ContextCompat.registerReceiver(ctx, attachReceiver, new IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED), flags);
         androidx.core.content.ContextCompat.registerReceiver(ctx, detachReceiver, new IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED), flags);

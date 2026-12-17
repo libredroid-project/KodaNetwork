@@ -65,7 +65,7 @@ public class LegacyModeWarningActivity extends Activity {
         if (getWindow() != null) {
             getWindow().setBackgroundDrawable(
                     new android.graphics.drawable.ColorDrawable(0x00000000));
-            getWindow().setNavigationBarColor(0xFF241C18);
+            getWindow().setNavigationBarColor(getColor(R.color.card_surface));
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 getWindow().setNavigationBarContrastEnforced(false);
             }

@@ -59,6 +59,7 @@ public class WizardActionButton extends View {
     private final RectF rect = new RectF();
 
     private final float density;
+    private final SliderPalette palette;
     private int style = STYLE_PRIMARY;
     private CharSequence label = "";
     private float fillProgress = 1f;
@@ -80,6 +81,9 @@ public class WizardActionButton extends View {
     public WizardActionButton(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         density = getResources().getDisplayMetrics().density;
+        palette = eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(context)
+                || eu.kodanetwork.mchost.util.MonoSkinHelper.isMonoEnabled(context)
+                ? new SliderPalette(context) : null;
         setClickable(true);
         setFocusable(true);
         setWillNotDraw(false);
@@ -201,15 +205,16 @@ public class WizardActionButton extends View {
         super.onDraw(canvas);
         if (rect.width() <= 0f || rect.height() <= 0f) return;
         boolean light = ThemeHelper.isLightMode(getContext());
-        int accent = accent();
+        int accent = palette == null ? accent() : palette.active;
         int bg;
         int ink;
         if (style == STYLE_OUTLINE) {
-            bg = light ? 0xFFEEEEEE : 0xFF241C18;
-            ink = light ? 0xFFAD4700 : 0xFFE8E2D6;
+            bg = palette != null ? palette.track : light ? 0xFFEEEEEE : getContext().getColor(R.color.card_control);
+            ink = palette != null ? palette.label : light ? 0xFF303035 : getContext().getColor(R.color.txt_primary);
         } else {
             bg = accent;
-            ink = 0xFFFFFFFF;
+            ink = androidx.core.graphics.ColorUtils.calculateContrast(Color.BLACK, bg | 0xFF000000) >= 4.5
+                    ? Color.BLACK : Color.WHITE;
         }
         float radius = Math.min(14f * density, rect.height() / 2f);
         paint.setStyle(Paint.Style.FILL);

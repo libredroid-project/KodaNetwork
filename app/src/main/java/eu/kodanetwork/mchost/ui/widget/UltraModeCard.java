@@ -50,16 +50,7 @@ import androidx.core.content.res.ResourcesCompat;
 import eu.kodanetwork.mchost.R;
 import eu.kodanetwork.mchost.util.VibrationRamp;
 
-/**
- * The custom Ultra Performance Mode panel.
- *
- * Background: the React Bits Aurora shader rendered by {@link AuroraBackgroundView}.
- * Foreground: the React Bits HoldButton behaviour (reactbits.dev/micro/hold-button)
- * implemented natively: holding fills the button from left to right with a wavy crest,
- * haptics accelerate while the fill grows, and when it is full the card asks the
- * activity to explode it into a full screen Light Tunnel + Stroke Text sequence.
- * The comet line keeps travelling around the rounded border all the time.
- */
+/** Draws the Ultra panel and tracks press duration, charge and vibration. */
 public class UltraModeCard extends FrameLayout {
 
     public interface Listener {
@@ -653,7 +644,7 @@ public class UltraModeCard extends FrameLayout {
             canvas.save();
             canvas.clipPath(buttonClip);
 
-            // base surface (dark, like the React Bits hold button default)
+            // Button surface
             LinearGradient baseGrad = new LinearGradient(0, buttonRect.top, 0, buttonRect.bottom,
                     new int[]{0xFF232737, 0xFF141824}, null, Shader.TileMode.CLAMP);
             buttonBasePaint.setShader(baseGrad);
@@ -665,7 +656,7 @@ public class UltraModeCard extends FrameLayout {
                     buttonRect.right - d * 2f, buttonRect.top + d * 13f);
             canvas.drawRoundRect(insetRect, buttonRadius * 0.7f, buttonRadius * 0.7f, buttonBasePaint);
 
-            // wavy fill from left to right (HoldButton crest)
+            // Fill position follows the elapsed hold duration.
             float waveAmp = d * 5.5f;
             float cycles = HOLD_MS / 1100f;
             float edgeX = buttonRect.left + p * (buttonRect.width() + waveAmp) - 0.75f * waveAmp;

@@ -1,0 +1,34 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="bio_cold_start">Beim ersten Öffnen der App</string>
+    <string name="bio_create_server">Vor dem Erstellen eines Servers</string>
+    <string name="bio_resume">Bei Rückkehr zur App oder nach dem Entsperren</string>
+    <string name="bio_server_click">Vor dem Öffnen eines Servers</string>
+    <string name="biometrics">Biometrie</string>
+    <string name="enable_biometric">Biometrisches Entsperren aktivieren</string>
+    <string name="status_header">Status</string>
+    <string name="no_servers_yet">Noch keine Server</string>
+    <string name="create_first_server_desc">Tippe unten auf die Schaltfläche, um deinen ersten Server zu erstellen.</string>
+    <string name="plugin_installed_restart_needed">Plugin installiert. Starte den Server neu.</string>
+    <string name="login_warning_desc">Melde dich unter Konto an, um Support-Tickets zu erstellen oder anzusehen.</string>
+    <string name="cdns_open_app">%1$s öffnen</string>
+    <string name="cdns_open_settings">Einstellungen für %1$s</string>
+    <string name="dev_options">Entwickleroptionen</string>
+    <string name="dev_liquid_glass">LiquidGlass-Overdrive</string>
+    <string name="pm_action_toast">Spieleraktion ausgeführt</string>
+    <string name="pm_hours_played">Spielstunden</string>
+    <string name="pm_offline">(Offline)</string>
+    <string name="pm_online">(Online)</string>
+    <string name="pm_whitelisted">Auf der Freigabeliste</string>
+    <string name="pm_wipe_desc">Der Spieler wird vom Server getrennt. Inventar und Statistik werden gelöscht. Fortfahren?</string>
+    <string name="pm_wipe_title">Spielerdaten löschen</string>
+    <string name="pm_wiped_toast">Spielerdaten gelöscht</string>
+    <string name="mao_brand_subtitle">Server auf dem Handy hosten</string>
+    <string name="license_overview">KodaHosting ist freie Software unter der GNU General Public License Version 3 (GPLv3). Du darfst die App nutzen, verändern und weitergeben. Bei der Weitergabe einer geänderten Version gelten die Bedingungen der GPLv3. Den vollständigen Text findest du in der App und im Quellcode.</string>
+    <string name="license_gpl">GNU General Public License Version 3\n\nDie GPLv3 erlaubt die private und gewerbliche Nutzung, Änderung und Weitergabe. Wenn du eine veränderte Version weitergibst, musst du sie unter der GPLv3 lizenzieren und den zugehörigen Quellcode gemäß den Lizenzbedingungen zugänglich machen.\n\nhttps://www.gnu.org/licenses/gpl-3.0.html</string>
+    <string name="license_source">Quellcode\n\nhttps://github.com/libredroid-project/KodaNetwork\n\nDie GPLv3 liegt im Repository als LICENSE und in der App vor.</string>
+    <string name="license_donate">Spenden\n\nDie App ist kostenlos. Freiwillige Spenden schalten keine zusätzlichen Funktionen frei und bringen keine bevorzugte Behandlung. Danke für deine Unterstützung.\n\nhttps://ko-fi.com/kodahosting</string>
+    <string name="license_libs">Bibliotheken\n\nFür die verwendeten Bibliotheken gelten ihre jeweiligen Lizenzen, etwa Apache 2.0 oder MIT. Die Liste findest du unter Rechtliches und Lizenzen.</string>
+    <string name="license_disclaimer">Haftungshinweis\n\nSoweit gesetzlich zulässig, wird die App ohne Gewähr bereitgestellt. Für Schäden durch die Nutzung haftet der Entwickler nur, soweit dies gesetzlich vorgeschrieben ist. Fehlerfreiheit und Eignung für einen bestimmten Zweck werden nicht garantiert.</string>
+    <string name="license_contact">Kontakt\n\nBei Fragen zur Lizenz, zu Spenden oder bei Fehlern erreichst du uns unter support@kodaserv.eu oder auf GitHub unter libredroid-project.</string>
+</resources>

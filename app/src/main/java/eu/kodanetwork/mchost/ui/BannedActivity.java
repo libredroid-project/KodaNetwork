@@ -72,6 +72,11 @@ public class BannedActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                // This screen has its own exit flow.
+            }
+        });
         setContentView(R.layout.activity_banned);
 
         TextView mark = findViewById(R.id.bannedWordmark);
@@ -465,8 +470,5 @@ public class BannedActivity extends AppCompatActivity {
         if (pollRunnable != null) pollHandler.removeCallbacks(pollRunnable);
     }
 
-    @Override
-    public void onBackPressed() {
-        // a ban is meant to stick, so back leads nowhere
-    }
+
 }

@@ -51,9 +51,9 @@
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:background="@drawable/pill_address_bg"
-                    android:backgroundTint="#26221E"
+                    android:backgroundTint="@color/card_control"
                     android:paddingHorizontal="10dp" android:paddingVertical="4dp"
-                    android:text="PAPER 1.21" android:textColor="#B7AE9F"
+                    android:text="PAPER 1.21" android:textColor="@color/card_icon"
                     android:textSize="9sp" android:fontFamily="@font/font_koda"
                     android:textStyle="bold" android:letterSpacing="0.08"
                     android:maxLines="1" android:ellipsize="end" />
@@ -72,7 +72,7 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:background="@drawable/pill_address_bg"
-                    android:backgroundTint="#26221E"
+                    android:backgroundTint="@color/card_control"
                     android:paddingHorizontal="10dp" android:paddingVertical="4dp">
 
                     <View android:id="@+id/dot"
@@ -92,7 +92,7 @@
                     android:layout_weight="1"
                     android:layout_marginStart="12dp"
                     android:gravity="end"
-                    android:text="address.kodaserv.eu" android:textColor="#B7AE9F"
+                    android:text="address.kodaserv.eu" android:textColor="@color/card_icon"
                     android:textSize="11sp" android:fontFamily="@font/font_koda"
                     android:maxLines="1" android:ellipsize="end" />
             </LinearLayout>
@@ -116,7 +116,7 @@
                         android:gravity="center_vertical">
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="TPS" android:textColor="#8A8075"
+                            android:text="TPS" android:textColor="@color/card_icon"
                             android:textSize="9sp" android:fontFamily="@font/font_koda"
                             android:textStyle="bold" android:letterSpacing="0.1" />
 
@@ -124,7 +124,7 @@
                             android:layout_width="0dp" android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="end"
-                            android:text="20.0" android:textColor="#F2EFE9"
+                            android:text="20.0" android:textColor="@color/txt_primary"
                             android:textSize="12sp" android:fontFamily="@font/font_koda"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -148,7 +148,7 @@
                         android:gravity="center_vertical">
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="RAM" android:textColor="#8A8075"
+                            android:text="RAM" android:textColor="@color/card_icon"
                             android:textSize="9sp" android:fontFamily="@font/font_koda"
                             android:textStyle="bold" android:letterSpacing="0.1" />
 
@@ -156,7 +156,7 @@
                             android:layout_width="0dp" android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="end"
-                            android:text="0.8/2.0GB" android:textColor="#F2EFE9"
+                            android:text="0.8/2.0GB" android:textColor="@color/txt_primary"
                             android:textSize="12sp" android:fontFamily="@font/font_koda"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -186,10 +186,10 @@
                     android:minWidth="108dp"
                     android:paddingHorizontal="18dp"
                     android:text="START"
-                    android:textColor="#F2EFE9" android:textSize="12sp"
+                    android:textColor="@color/txt_primary" android:textSize="12sp"
                     android:fontFamily="@font/font_koda" android:textStyle="bold"
                     android:letterSpacing="0.06"
-                    app:backgroundTint="#241207" app:cornerRadius="19dp"
+                    app:backgroundTint="@color/card_inset" app:cornerRadius="19dp"
                     android:insetTop="0dp" android:insetBottom="0dp"
                     app:elevation="0dp" />
             </LinearLayout>
@@ -214,6 +214,6 @@
         android:max="100" />
     <TextView android:id="@+id/tv_battery" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
     <View android:id="@+id/divider" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
-    <LinearLayout android:id="@+id/left_panel" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
+    <LinearLayout android:orientation="horizontal" android:id="@+id/left_panel" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
 
 </FrameLayout>

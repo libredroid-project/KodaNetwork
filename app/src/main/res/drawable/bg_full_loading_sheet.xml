@@ -3,7 +3,7 @@
      SPDX-License-Identifier: GPL-3.0-only -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#0A0807" />
+    <solid android:color="@color/bg_void" />
     <corners
         android:topLeftRadius="26dp"
         android:topRightRadius="26dp" />

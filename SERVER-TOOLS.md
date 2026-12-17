@@ -1,6 +1,6 @@
 # Serverwerkzeuge und Koda AI testen
 
-In v0.153beta öffnest du die Serverwerkzeuge über **…** rechts oben im Server-Dashboard. **Koda AI** ist der erste Menüpunkt und verwendet den Kontext dieses Servers. Zum Ausprobieren reichen bei vielen Funktionen die Vorschau oder eine lokale Testkopie.
+In v0.149beta öffnest du die Serverwerkzeuge über **…** rechts oben im Server-Dashboard. **Koda AI** ist der erste Menüpunkt und verwendet den Kontext dieses Servers. Zum Ausprobieren reichen bei vielen Funktionen die Vorschau oder eine lokale Testkopie.
 
 ## Hauptmenü, Support und Spenden testen
 
@@ -55,7 +55,14 @@ Zum Testen sollte ein Spieler einen Block abbauen und sich einmal abmelden. Die 
 | Schnellzugriff → Verknüpfung zum Startbildschirm | Bestätige das Anheften in einem unterstützten Launcher. Tippe auf die Verknüpfung eines gestoppten Servers. | Das richtige Dashboard öffnet sich. Der Server bleibt gestoppt. |
 | 60-Sekunden-Profil mit spark | Öffne die Bestätigung auf einem laufenden Paper-Server. Brich zum Testen ohne Upload ab. Für ein echtes Profil muss spark installiert sein. | Nach dem bestätigten Start lädt spark das Profil zum Viewer hoch. Nach etwa einer Minute erscheint der Link in der Konsole. |
 
+## Simple Voice Chat
+
+Öffne **Einstellungen → Netzwerk & Automatisierung → Simple Voice Chat** auf einem unterstützten gehosteten Testserver. Aktiviere die Funktion und prüfe den zugewiesenen UDP-Port. Lass das Relay-Feld für die automatische Einrichtung leer. Starte den Testserver neu und prüfe mit zwei Spielern und passender Client-Mod, ob sich beide hören. Ein fehlgeschlagener Abruf des Ports muss den Schalter zurücksetzen.
+
 ## Chats, Tickets und Anhänge
+
+- Öffne eine Frage und vergleiche sie mit einem Fehlerbericht. Nur beim Fehlerbericht solltest du eine zunächst leere Checkbox mit der Diagnosevorschau sehen. Für diesen Vergleich musst du kein Ticket absenden.
+- Öffne in einem Testticket die Büroklammer. **Galerie** öffnet die Android-Auswahl für Fotos und Videos. **Datei** öffnet die Dokumentauswahl. Beide lassen sich abbrechen. Bei einem Serverlog solltest du vor dem Senden prüfen, ob der Inhalt vertrauliche Daten enthält.
 
 **Chats** zeigt Aktionen und frühere Unterhaltungen. Der Verlauf liegt auf dem Gerät. Beim Senden verarbeitet OpenRouter die Frage und den aktuellen Kontext. Prüfe eingefügte Logs auf vertrauliche Angaben.
 

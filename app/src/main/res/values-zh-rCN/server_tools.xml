@@ -72,11 +72,8 @@
     <string name="tool_retry">重试</string>
     <string name="tool_consent">发送消息时，近期消息、服务器及设备信息和附加的崩溃日志会交由 OpenRouter 处理。记录保存在本机。向客服发送副本需要单独确认。</string>
     <string name="tool_ai_local">历史记录保存在本机。OpenRouter 处理消息以生成 AI 回复。仅在你确认后才会将副本发送给客服。</string>
-    <string name="tool_picker">选择照片或视频</string>
-    <string name="tool_picker_info">无需授权访问整个相册即可选择单个文件。</string>
-    <string name="tool_open_settings">打开应用设置</string>
-    <string name="tool_voice_host">语音聊天地址</string>
-    <string name="tool_voice_hint">输入指向语音代理的主机名。留空使用默认值。下次启动时生效，不更改 DNS。</string>
+    <string name="tool_voice_host">自定义中继主机（可选）</string>
+    <string name="tool_voice_hint">启用 Simple Voice Chat 后启动或重启服务器。KodaHosting 会自动配置 UDP 端口。玩家需要安装匹配的客户端模组。</string>
     <string name="tool_voice_invalid">请输入主机名，不要添加端口或网址。</string>
     <string name="tool_enable_voice">启用语音聊天</string>
     <string name="tool_disable_voice">停用语音聊天</string>

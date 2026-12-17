@@ -16,6 +16,8 @@ import com.google.android.material.tabs.TabLayout;
 
 import eu.kodanetwork.mchost.R;
 import eu.kodanetwork.mchost.model.ServerInstance;
+import eu.kodanetwork.mchost.ui.widget.KodaSeekBar;
+import eu.kodanetwork.mchost.ui.widget.SegmentedSlider;
 import eu.kodanetwork.mchost.util.*;
 
 import org.junit.Test;
@@ -55,7 +57,7 @@ public class MainLayoutTest {
         }
     }
 
-    void screens(String mode, int width, String prefix) throws Exception {
+    private android.content.SharedPreferences prepare(String mode) throws Exception {
         a = Robolectric.buildActivity(AppCompatActivity.class).setup().get();
         a.setTheme(R.style.Theme_KodaNetwork);
         java.lang.reflect.Field field =
@@ -64,6 +66,11 @@ public class MainLayoutTest {
         android.content.SharedPreferences prefs = a.getSharedPreferences("tabs-test", 0);
         field.set(null, prefs);
         prefs.edit().clear().putString("app_theme", "modern").putString("theme_mode", mode).apply();
+        return prefs;
+    }
+
+    void screens(String mode, int width, String prefix) throws Exception {
+        prepare(mode);
         for (int id :
                 new int[] {
                     R.layout.activity_main,
@@ -157,6 +164,9 @@ public class MainLayoutTest {
                 text(R.id.tv_java_info, "OpenJDK 21");
                 text(R.id.tv_players, "4 / 20");
                 text(R.id.tv_uptime, "10:34:17");
+                ServerActionStyle.setLoading(a.findViewById(R.id.btn_start), a.findViewById(R.id.pb_start_spin), false);
+                ServerActionStyle.setLoading(a.findViewById(R.id.btn_restart), a.findViewById(R.id.pb_restart_spin), false);
+                ServerActionStyle.setLoading(a.findViewById(R.id.btn_stop), a.findViewById(R.id.pb_stop_spin), false);
                 a.findViewById(R.id.btn_start).setEnabled(false);
                 for (int b : new int[] {R.id.btn_restart, R.id.btn_stop})
                     a.findViewById(b).setEnabled(true);
@@ -170,6 +180,10 @@ public class MainLayoutTest {
             if (id == R.layout.activity_server_detail) {
                 ((TextView) a.findViewById(R.id.tv_players))
                         .setText(a.getString(R.string.players_count_format, 4, 20));
+            }
+            if (id == R.layout.activity_settings) {
+                SegmentedSlider theme = a.findViewById(R.id.container_theme);
+                theme.select(mode.equals("light") ? 1 : 0, false);
             }
             ThemeHelper.apply(a);
             Shadows.shadowOf(android.os.Looper.getMainLooper())
@@ -280,6 +294,220 @@ public class MainLayoutTest {
         }
     }
 
+    private static void assertNeutral(int color) {
+        int max = Math.max(Color.red(color), Math.max(Color.green(color), Color.blue(color)));
+        int min = Math.min(Color.red(color), Math.min(Color.green(color), Color.blue(color)));
+        assertTrue("Unexpected tint #" + Integer.toHexString(color), max - min <= 10);
+    }
+
+    private static Bitmap drawSlider(View slider, int width) {
+        assertEquals(34, slider.getLayoutParams().height);
+        slider.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(34, View.MeasureSpec.EXACTLY));
+        slider.layout(0, 0, width, 34);
+        Bitmap bitmap = Bitmap.createBitmap(width, 34, Bitmap.Config.ARGB_8888);
+        slider.draw(new Canvas(bitmap));
+        return bitmap;
+    }
+
+    @Test public void slidersUseTheSameHeightAndReadableSelectionAfterResize() throws Exception {
+        for (String mode : new String[]{"dark", "light"}) {
+            for (String skin : new String[]{"classic", "dev_material3_enabled", "dev_mono_skin_enabled"}) {
+                prepare(mode).edit().putBoolean(skin, true).putString("m3_color_mode", "custom")
+                        .putInt("m3_custom_color", 0xFF0099DD).apply();
+                boolean m3 = "dev_material3_enabled".equals(skin);
+                if (m3) Material3ThemeHelper.applyTheme(a);
+                a.setContentView(m3 ? R.layout.activity_settings_m3 : R.layout.activity_settings);
+                ThemeHelper.apply(a);
+                Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(260));
+                for (int id : new int[]{R.id.container_theme, R.id.container_style, R.id.container_timeout,
+                        R.id.container_m3_color_mode}) {
+                    SegmentedSlider slider = a.findViewById(id);
+                    slider.select(1, false);
+                    for (int width : new int[]{313, 238}) {
+                        Bitmap pixels = drawSlider(slider, width);
+                        for (int i = 0; i < slider.getChildCount(); i++) {
+                            TextView item = (TextView) slider.getChildAt(i);
+                            int background = pixels.getPixel((item.getLeft() + item.getRight()) / 2, 4);
+                            assertEquals(i == 1, item.isSelected());
+                            if (i != 1) assertNeutral(background);
+                            assertTrue(mode + " " + skin + " " + item.getText(),
+                                    androidx.core.graphics.ColorUtils.calculateContrast(
+                                            item.getCurrentTextColor(), background) >= 4.5);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test public void ordinarySheetsKeepSliderAndFieldBackgroundsDistinctInBothModes() throws Exception {
+        for (String mode : new String[]{"dark", "light"}) {
+            prepare(mode);
+            boolean light = mode.equals("light");
+            KodaSheet sheet = KodaSheet.create(a, "Backups");
+            int[] choice = {-1};
+            SegmentedSlider slider = sheet.addSlider(new String[]{"Off", "Daily", "On stop"}, 1, i -> choice[0] = i);
+            EditText field = sheet.field("5", "Keep", true);
+            sheet.add(field, 44);
+            sheet.show();
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(610));
+            assertEquals(34, slider.getHeight());
+            assertEquals(44, field.getHeight());
+            int surface = shapeColor(sheet.root);
+            assertEquals(light ? Color.WHITE : a.getColor(R.color.card_surface), surface);
+            assertEquals(a.getColor(light ? R.color.card_inset_light : R.color.card_inset), shapeColor(slider));
+            assertEquals(shapeColor(field), shapeColor(slider));
+            assertNotEquals(surface, shapeColor(slider));
+            assertTrue(slider.getChildAt(1).isSelected());
+            assertEquals(-1, choice[0]);
+            assertTrue(slider.getChildAt(2).performClick());
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
+            assertEquals(2, choice[0]);
+            assertTrue(slider.getChildAt(2).isSelected());
+            assertFalse(slider.getChildAt(1).isSelected());
+            save(sheet.sheet.getWindow().getDecorView(), 390, 810, "slider-sheet-" + mode);
+            sheet.sheet.dismiss();
+        }
+    }
+
+    private static int shapeColor(View view) {
+        return ((android.graphics.drawable.GradientDrawable) view.getBackground()).getColor().getDefaultColor();
+    }
+
+    @Test public void continuousSlidersAndWizardControlsShareTheAppDimensions() throws Exception {
+        for (String mode : new String[]{"dark", "light"}) {
+            prepare(mode);
+            for (int layout : new int[]{R.layout.activity_create_server, R.layout.activity_server_detail,
+                    R.layout.activity_server_detail_terminal, R.layout.activity_server_detail_m3}) {
+                boolean m3 = layout == R.layout.activity_server_detail_m3;
+                eu.kodanetwork.mchost.App.getPrefs(a).edit().putBoolean("dev_material3_enabled", m3).apply();
+                if (m3) Material3ThemeHelper.applyTheme(a);
+                a.setContentView(layout);
+                boolean create = layout == R.layout.activity_create_server;
+                if (create) {
+                    SegmentedSlider domain = a.findViewById(R.id.container_domain);
+                    SegmentedSlider backup = a.findViewById(R.id.backup_slider);
+                    drawSlider(domain, 324);
+                    backup.select(1, false);
+                    Bitmap fill = drawSlider(backup, 324);
+                    assertEquals(fill.getPixel(54, 4), fill.getPixel(162, 4));
+                    assertNotEquals(fill.getPixel(54, 4), fill.getPixel(270, 4));
+                }
+                int[] ids = create
+                        ? new int[]{R.id.sb_pregen_inline, R.id.seek_ram, R.id.sb_backup_keep,
+                                R.id.sb_max_players, R.id.sb_view_distance}
+                        : new int[]{R.id.seek_settings_ram, R.id.sb_view_distance, R.id.sb_sim_distance};
+                for (int id : ids) {
+                    KodaSeekBar bar = a.findViewById(id);
+                    bar.setProgress(bar.getMax() / 2);
+                    Bitmap rendered = drawSlider(bar, 300);
+                    assertNeutral(rendered.getPixel(50, 5));
+                    assertEquals(bar.getProgressTintList().getDefaultColor(), rendered.getPixel(70, 17));
+                    assertEquals(bar.getProgressBackgroundTintList().getDefaultColor(), rendered.getPixel(230, 17));
+                    assertEquals(bar.getMax() / 2, bar.getProgress());
+                    int rail = bar.getProgressBackgroundTintList().getDefaultColor();
+                    assertNeutral(rail);
+                    assertEquals(a.getColor(mode.equals("dark") ? R.color.slider_rail : R.color.slider_rail_light), rail);
+                    assertNotEquals(rail, bar.getProgressTintList().getDefaultColor());
+                }
+            }
+        }
+    }
+
+    @Test public void serverCardsKeepNeutralSurfacesAndReadableActionsOnRebind() throws Exception {
+        for (String mode : new String[]{"dark", "light"}) {
+            prepare(mode).edit().putString("theme_color", "#FF00DD").apply();
+            boolean light = mode.equals("light");
+            ServerInstance server = new ServerInstance("fixture", "Willow", ServerInstance.Type.PAPER,
+                    "1.21.8", 1536, 25565, a.getFilesDir().toString());
+            ServerCardAdapter adapter = new ServerCardAdapter(a, (s, origin) -> {});
+            adapter.setData(java.util.List.of(server));
+            RecyclerView list = new RecyclerView(a);
+            list.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(a));
+            var holder = adapter.onCreateViewHolder(list, 0);
+            View row = holder.itemView;
+            TextView start = row.findViewById(R.id.btn_start_action);
+            ProgressBar spinner = row.findViewById(R.id.pb_start_spin);
+            for (var state : new ServerInstance.State[]{ServerInstance.State.STARTING, ServerInstance.State.OFFLINE}) {
+                server.state = state;
+                adapter.onBindViewHolder(holder, 0);
+                assertEquals(state == ServerInstance.State.STARTING ? View.VISIBLE : View.GONE, spinner.getVisibility());
+                int fill = ((android.graphics.drawable.ColorDrawable) row.findViewById(R.id.container_main)
+                        .getBackground()).getColor();
+                assertEquals(light ? Color.WHITE : a.getColor(R.color.card_surface), fill);
+                assertNeutral(fill);
+                ImageView icon = row.findViewById(R.id.iv_server_icon);
+                int tint = a.getColor(light ? R.color.card_icon_light : R.color.card_icon);
+                assertNeutral(tint);
+                assertEquals(new PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_ATOP), icon.getColorFilter());
+            }
+            int fill = ((android.graphics.drawable.GradientDrawable) start.getBackground()).getColor().getDefaultColor();
+            int base = light ? Color.WHITE : a.getColor(R.color.card_surface);
+            int background = androidx.core.graphics.ColorUtils.compositeColors(fill, base);
+            assertTrue(androidx.core.graphics.ColorUtils.calculateContrast(start.getCurrentTextColor(), background) >= 4.5);
+            assertEquals(start.getCurrentTextColor(), spinner.getIndeterminateTintList().getDefaultColor());
+            assertEquals(0xFFA1A1AA, ((android.graphics.drawable.ColorDrawable) row.findViewById(R.id.status_line)
+                    .getBackground()).getColor());
+        }
+    }
+
+    @Test public void alternateServerCardsUseNeutralDefaults() throws Exception {
+        for (String design : new String[]{"dev_v2_cards_dark", "dev_material3_enabled", "dev_website_design"}) {
+            prepare("dark").edit().putBoolean(design, true).putString("m3_color_mode", "custom")
+                    .putInt("m3_custom_color", 0xFFFF6B00).apply();
+            if (design.equals("dev_material3_enabled")) Material3ThemeHelper.applyTheme(a);
+            var servers = java.util.List.of(new ServerInstance("fixture", "Willow", ServerInstance.Type.PAPER,
+                    "1.21.8", 1536, 25565, a.getFilesDir().toString()));
+            RecyclerView list = new RecyclerView(a);
+            list.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(a));
+            View row;
+            if (design.equals("dev_website_design")) {
+                var adapter = new WebsiteServerAdapter(a, servers, s -> {});
+                var holder = adapter.onCreateViewHolder(list, 0);
+                adapter.onBindViewHolder(holder, 0);
+                row = holder.itemView;
+                ImageView icon = row.findViewById(R.id.iv_server_icon);
+                assertEquals(new PorterDuffColorFilter(a.getColor(R.color.card_icon), PorterDuff.Mode.SRC_ATOP),
+                        icon.getColorFilter());
+            } else {
+                var adapter = new ServerCardAdapter(a, (s, origin) -> {});
+                adapter.setData(servers);
+                var holder = adapter.onCreateViewHolder(list, 0);
+                adapter.onBindViewHolder(holder, 0);
+                row = holder.itemView;
+                var face = row.findViewById(R.id.container_main).getBackground();
+                assertNeutral(face instanceof android.graphics.drawable.ColorDrawable flat
+                        ? flat.getColor() : ((android.graphics.drawable.GradientDrawable) face).getColor().getDefaultColor());
+                TextView start = row.findViewById(R.id.btn_action);
+                assertNeutral(start.getBackgroundTintList().getDefaultColor());
+            }
+            row.animate().cancel();
+            row.setAlpha(1f);
+            row.setTranslationY(0);
+            save(row, 390, 288, "card-" + design);
+        }
+    }
+
+    @Test public void customMaterialSeedsChangeActionsAndLeaveCardsNeutral() throws Exception {
+        for (String mode : new String[]{"dark", "light"}) {
+            var prefs = prepare(mode);
+            prefs.edit().putBoolean("dev_material3_enabled", true).putString("m3_color_mode", "custom")
+                    .putInt("m3_custom_color", 0xFFFF6B00).apply();
+            var orange = Material3ThemeHelper.resolveRoles(a);
+            prefs.edit().putInt("m3_custom_color", 0xFF006874).apply();
+            var blue = Material3ThemeHelper.resolveRoles(a);
+            assertNotEquals(orange.primary, blue.primary);
+            assertEquals(orange.surfaceContainer, blue.surfaceContainer);
+            assertNeutral(blue.surfaceContainer);
+            assertNeutral(blue.surfaceContainerHigh);
+            var card = new androidx.cardview.widget.CardView(a);
+            Material3ThemeHelper.styleTree(card, blue);
+            assertEquals(blue.surfaceContainer, card.getCardBackgroundColor().getDefaultColor());
+            assertTrue(androidx.core.graphics.ColorUtils.calculateContrast(blue.onSurfaceVariant, blue.surfaceContainer) >= 4.5);
+        }
+    }
+
     @Test
     @Config(qualifiers = "pl-w360dp-h800dp-mdpi")
     public void pl() throws Exception {
@@ -307,5 +535,54 @@ public class MainLayoutTest {
     public void german() throws Exception {
         RuntimeEnvironment.setFontScale(1.25f);
         screens("dark", 320, "ger");
+    }
+
+    @Test public void filledInputsStayBorderlessOnFocus() throws Exception {
+        for (String mode : new String[]{"light", "dark"}) {
+            prepare(mode);
+            for (int id : new int[]{R.drawable.input_bg, R.drawable.input_bg_active, R.drawable.input_field,
+                    R.drawable.input_console_bg, R.drawable.console_input_bg, R.drawable.bg_input,
+                    R.drawable.bg_input_field, R.drawable.bg_koda_field, R.drawable.bg_personal_input,
+                    R.drawable.bg_chat_input_bar, R.drawable.sleek_input}) {
+                EditText field = new EditText(a);
+                field.setBackgroundResource(id);
+                if (mode.equals("light")) ThemeHelper.applyLightSurface(field);
+                for (boolean focused : new boolean[]{false, true}) {
+                    if (focused) field.requestFocus();
+                    var bg = field.getBackground();
+                    Bitmap image = Bitmap.createBitmap(260, 56, Bitmap.Config.ARGB_8888);
+                    bg.setBounds(0, 0, 260, 56);
+                    bg.draw(new Canvas(image));
+                    int fill = image.getPixel(130, 28);
+                    String name = mode + " " + a.getResources().getResourceEntryName(id);
+                    assertEquals(name, fill, image.getPixel(130, 0));
+                    assertEquals(name, fill, image.getPixel(130, 55));
+                    assertEquals(name, fill, image.getPixel(0, 28));
+                    assertEquals(name, fill, image.getPixel(259, 28));
+                }
+            }
+            eu.kodanetwork.mchost.App.getPrefs(a).edit().putBoolean("dev_material3_enabled", true).apply();
+            Material3ThemeHelper.applyTheme(a);
+            for (int layout : new int[]{R.layout.activity_create_db_m3, R.layout.activity_transfer_receiver}) {
+                a.setContentView(layout);
+                int boxes = checkMaterialFields(a.findViewById(android.R.id.content));
+                assertEquals(layout == R.layout.activity_create_db_m3 ? 4 : 1, boxes);
+            }
+        }
+    }
+
+    private int checkMaterialFields(View view) {
+        if (view instanceof com.google.android.material.textfield.TextInputLayout input) {
+            assertEquals(com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_FILLED,
+                    input.getBoxBackgroundMode());
+            assertEquals(0, input.getBoxStrokeWidth());
+            input.getEditText().requestFocus();
+            assertEquals(0, input.getBoxStrokeWidthFocused());
+            return 1;
+        }
+        int total = 0;
+        if (view instanceof ViewGroup group)
+            for (int i = 0; i < group.getChildCount(); i++) total += checkMaterialFields(group.getChildAt(i));
+        return total;
     }
 }

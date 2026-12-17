@@ -39,15 +39,15 @@ final class DatabaseCreationNotice {
 
     static void show(Activity activity) {
         boolean light = ThemeHelper.isLightMode(activity);
-        BottomSheetDialog dialog = eu.kodanetwork.mchost.ui.ActionMotion.track(new BottomSheetDialog(activity, R.style.KodaBottomSheetDialog));
+        BottomSheetDialog dialog = SheetFix.create(activity);
         dialog.setContentView(R.layout.sheet_database_disabled);
         View sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        int surface = light ? 0xFFFFFFFF : 0xFF241C18;
+        int surface = light ? 0xFFFFFFFF : activity.getColor(R.color.card_surface);
         sheet.setBackgroundTintList(ColorStateList.valueOf(surface));
         TextView title = dialog.findViewById(R.id.database_notice_title);
         TextView message = dialog.findViewById(R.id.database_notice_message);
         title.setTextColor(light ? 0xFF1A1A1A : 0xFFF0F0F0);
-        message.setTextColor(light ? 0xFF555555 : 0xFFBEB9B5);
+        message.setTextColor(light ? 0xFF555555 : activity.getColor(R.color.card_icon));
         dialog.findViewById(R.id.database_notice_close).setOnClickListener(v -> dialog.dismiss());
         KodaSheet.applyInsets(dialog.findViewById(R.id.database_notice), 20);
         SheetFix.apply(dialog);

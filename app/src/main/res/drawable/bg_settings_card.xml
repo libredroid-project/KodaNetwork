@@ -17,8 +17,8 @@
   SPDX-FileCopyrightText: 2026 KodaHosting
   SPDX-License-Identifier: GPL-3.0-only
 -->
-<!-- the settings tab card look: one warm surface, 12dp, no border -->
+<!-- the settings tab card look: one neutral surface, 12dp, no border -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#241C18"/>
+    <solid android:color="@color/card_surface"/>
     <corners android:radius="@dimen/koda_corner_radius"/>
 </shape>

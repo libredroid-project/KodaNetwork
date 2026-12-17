@@ -47,6 +47,7 @@ import java.util.List;
 import eu.kodanetwork.mchost.R;
 import eu.kodanetwork.mchost.network.supabase.SupportApi;
 import eu.kodanetwork.mchost.util.Material3ThemeHelper;
+import eu.kodanetwork.mchost.util.ThemeHelper;
 
 /**
  * the private chat with libredroid, opened from the crisis support screen.
@@ -91,6 +92,7 @@ public class PersonalChatActivity extends AppCompatActivity implements OnlineFea
         super.onCreate(savedInstanceState);
         Material3ThemeHelper.applyTheme(this);
         setContentView(R.layout.activity_personal_chat);
+        ThemeHelper.applyIfLight(this);
 
         ticketId = getIntent().getStringExtra("TICKET_ID");
         myUuid = eu.kodanetwork.mchost.App.getPrefs(this).getString("app_uuid", null);
@@ -275,6 +277,11 @@ public class PersonalChatActivity extends AppCompatActivity implements OnlineFea
             holder.message.setTextColor(mine ? 0xFF1B1613 : 0xFFE8E2D6);
             holder.time.setTextColor(mine ? 0xFF6B5E56 : 0xFF8A8A9A);
             holder.time.setText(time);
+            if (ThemeHelper.isLightMode(bubble.getContext())) {
+                ThemeHelper.applyLightSurface(bubble);
+                ThemeHelper.applyLightText(holder.message);
+                ThemeHelper.applyLightText(holder.time);
+            }
         }
 
         @Override

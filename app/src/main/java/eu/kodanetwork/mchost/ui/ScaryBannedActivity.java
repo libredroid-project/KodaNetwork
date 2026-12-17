@@ -40,6 +40,11 @@ public class ScaryBannedActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         eu.kodanetwork.mchost.util.Material3ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                // This screen has its own exit flow.
+            }
+        });
         
         // crank the brightness, this screen is meant to be unpleasant
         Window window = getWindow();
@@ -126,8 +131,5 @@ public class ScaryBannedActivity extends AppCompatActivity {
         }
     }
 
-    @Override
-    public void onBackPressed() {
-        // a ban is meant to stick, so back leads nowhere
-    }
+
 }

@@ -89,7 +89,7 @@ public class SleekServerAdapter extends RecyclerView.Adapter<SleekServerAdapter.
                 case ONLINE: dotColor = 0xFF69781D; break;
                 case STARTING: case RESTARTING: dotColor = 0xFFF5A623; break;
                 case CRASHED: dotColor = 0xFFE8442E; break;
-                default: dotColor = 0xFF5C5852; break;
+                default: dotColor = holder.itemView.getContext().getColor(R.color.sleek_on_dark_faint); break;
             }
         }
         holder.dotStatus.setBackgroundTintList(

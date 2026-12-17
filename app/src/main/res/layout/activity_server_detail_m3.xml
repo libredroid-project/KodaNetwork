@@ -32,7 +32,7 @@
             android:layout_width="40dp" android:layout_height="40dp"
             android:src="@android:drawable/ic_media_previous"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:tint="#FF6B00"/>
+            app:tint="?attr/colorOnSurfaceVariant"/>
         
         <LinearLayout android:id="@+id/layout_header_normal"
             android:layout_width="0dp" android:layout_height="match_parent"
@@ -56,13 +56,13 @@
         </LinearLayout>
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="2dp"
-        android:background="#FF6B00" android:alpha="0.6"/>
+        android:background="?attr/colorOutlineVariant" android:alpha="0.6"/>
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/layout_header_restart"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_margin="12dp"
-        app:cardBackgroundColor="#221100"
+        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
         app:cardCornerRadius="8dp"
         android:visibility="gone"
         app:strokeWidth="0dp">
@@ -119,7 +119,7 @@
                     android:orientation="vertical" android:padding="16dp">
 
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/status_info" android:textColor="?attr/colorPrimary"
+                        android:text="@string/status_info" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
                         android:letterSpacing="0.1" android:textStyle="bold"
                         android:layout_marginBottom="14dp"/>
@@ -155,7 +155,7 @@
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#2E241E" android:layout_marginTop="14dp"
+                        android:background="@color/card_divider" android:layout_marginTop="14dp"
                         android:layout_marginBottom="14dp"/>
 
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -193,7 +193,7 @@
                     android:orientation="vertical" android:padding="16dp">
 
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/connection" android:textColor="?attr/colorPrimary"
+                        android:text="@string/connection" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
                         android:letterSpacing="0.1" android:textStyle="bold"
                         android:layout_marginBottom="14dp"/>
@@ -222,7 +222,7 @@
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="vertical" android:visibility="gone">
                         <View android:layout_width="match_parent" android:layout_height="1dp"
-                            android:background="#2E241E" android:layout_marginBottom="12dp"/>
+                            android:background="@color/card_divider" android:layout_marginBottom="12dp"/>
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="@string/bedrock_port" android:textColor="#888899"
@@ -291,7 +291,7 @@
                 android:textSize="16sp"
                 android:fontFamily="@font/font_koda"
                 android:textStyle="bold"
-                app:backgroundTint="#1B1512"
+                app:backgroundTint="@color/card_inset"
                 app:cornerRadius="12dp"
                 android:visibility="gone"
                 android:layout_marginBottom="8dp"/>
@@ -320,7 +320,7 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="16dp" android:gravity="center">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/controls" android:textColor="?attr/colorPrimary"
+                        android:text="@string/controls" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
                         android:letterSpacing="0.12" android:textStyle="bold"
                         android:layout_marginBottom="14dp" android:layout_gravity="start"/>
@@ -464,7 +464,7 @@
             
             <LinearLayout android:layout_width="0dp" android:layout_height="64dp"
                 android:layout_weight="1" android:orientation="horizontal"
-                android:gravity="center_vertical" android:background="@drawable/server_card_bg"
+                android:gravity="center_vertical" android:background="@drawable/input_console_bg"
                 android:paddingStart="16dp" android:paddingEnd="8dp"
                 android:elevation="8dp">
                 
@@ -486,47 +486,7 @@
     </FrameLayout>
 
     <!-- ══════════ FILES ══════════ -->
-    <LinearLayout android:id="@+id/panel_files"
-        android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:orientation="vertical" android:visibility="gone"
-        android:padding="12dp">
-        <LinearLayout android:id="@+id/files_path_container"
-            android:layout_width="match_parent" android:layout_height="36dp"
-            android:orientation="horizontal" android:gravity="center_vertical"
-            android:background="@drawable/files_path_bg"
-            android:paddingStart="16dp" android:paddingEnd="8dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="~/servers/" android:textColor="?attr/colorPrimary"
-                android:textSize="12sp" android:fontFamily="@font/font_koda"/>
-            <TextView android:id="@+id/tv_files_root"
-                android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp"
-                android:fontFamily="@font/font_koda"         android:ellipsize="middle"/>
-            <ImageButton android:id="@+id/btn_files_trash"
-                android:layout_width="32dp" android:layout_height="32dp"
-                android:layout_marginEnd="4dp"
-                android:src="@android:drawable/ic_menu_delete"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                app:tint="#8A8A9A"/>
-            <ImageButton android:id="@+id/btn_import_file"
-                android:layout_width="32dp" android:layout_height="32dp"
-                android:src="@android:drawable/ic_menu_add"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                app:tint="#FF6B00"/>
-        </LinearLayout>
-        <View android:layout_width="match_parent" android:layout_height="1dp"
-            android:background="#1A1A24"/>
-        <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:background="#0E0E14">
-            <LinearLayout android:id="@+id/layout_files"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="4dp"/>
-        </ScrollView>
-    </LinearLayout>
+    <include layout="@layout/server_files_panel"/>
     <!-- ══════════ PLUGINS/MODS ══════════ -->
     <LinearLayout android:id="@+id/panel_plugins"
         android:layout_width="match_parent" android:layout_height="0dp"
@@ -546,7 +506,7 @@
                 android:layout_width="48dp" android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_search"
-                app:tint="#FF6B00"/>
+                app:tint="?attr/colorOnSurfaceVariant"/>
         </LinearLayout>
         
         <ProgressBar android:id="@+id/pb_plugins"
@@ -580,15 +540,15 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="16dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="DATABASE CONFIG" android:textColor="?attr/colorPrimary"
+                        android:text="DATABASE CONFIG" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="12dp"/>
 
                     <!-- database name -->
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="DATABASE NAME" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="10sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="6dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="6dp"/>
                     <EditText android:id="@+id/et_db_name"
                         android:layout_width="match_parent" android:layout_height="52dp"
                         android:background="@drawable/input_field"
@@ -605,7 +565,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="USERNAME" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="10sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="6dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="6dp"/>
                     <EditText android:id="@+id/et_db_user"
                         android:layout_width="match_parent" android:layout_height="52dp"
                         android:background="@drawable/input_field"
@@ -619,7 +579,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="PASSWORD" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="10sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="6dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="6dp"/>
                     <LinearLayout android:layout_width="match_parent" android:layout_height="52dp"
                         android:orientation="horizontal" android:gravity="center_vertical"
                         android:layout_marginBottom="16dp">
@@ -654,9 +614,9 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="16dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/server_info" android:textColor="?attr/colorPrimary"
+                        android:text="@string/server_info" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="12dp"/>
                     <TextView android:id="@+id/tv_settings_info"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp"
@@ -675,10 +635,10 @@
                             android:textAppearance="?attr/textAppearanceBodyMedium"/>
                         <TextView android:id="@+id/tv_java_runtime"
                             android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:textColor="?attr/colorPrimary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textAppearance="?attr/textAppearanceBodyMedium"/>
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text=" ▾" android:textColor="?attr/colorPrimary" android:textSize="13sp"/>
+                            android:text=" ▾" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="13sp"/>
                     </LinearLayout>
 
                     <LinearLayout android:id="@+id/layout_start_jar"
@@ -695,10 +655,10 @@
                             android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:maxWidth="180dp" android:maxLines="1" android:ellipsize="middle"
                             android:layout_marginStart="8dp"
-                            android:textColor="?attr/colorPrimary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textAppearance="?attr/textAppearanceBodyMedium"/>
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text=" ▾" android:textColor="?attr/colorPrimary" android:textSize="13sp"/>
+                            android:text=" ▾" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="13sp"/>
                     </LinearLayout>
 
                     <LinearLayout android:id="@+id/layout_run_script"
@@ -715,10 +675,10 @@
                             android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:maxWidth="180dp" android:maxLines="1" android:ellipsize="middle"
                             android:layout_marginStart="8dp"
-                            android:textColor="?attr/colorPrimary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textAppearance="?attr/textAppearanceBodyMedium"/>
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text=" ▾" android:textColor="?attr/colorPrimary" android:textSize="13sp"/>
+                            android:text=" ▾" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="13sp"/>
                     </LinearLayout>
 
                     <com.google.android.material.button.MaterialButton
@@ -727,11 +687,11 @@
                         android:layout_width="match_parent" android:layout_height="48dp"
                         android:layout_marginTop="16dp"
                         android:text="Check for Updates"
-                        android:textColor="?attr/colorPrimary"
+                        android:textColor="?attr/colorOnSurface"
                         app:cornerRadius="8dp"/>
                         
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#332A24" android:layout_marginTop="16dp" android:layout_marginBottom="16dp"/>
+                        android:background="@color/card_divider" android:layout_marginTop="16dp" android:layout_marginBottom="16dp"/>
 
                     <TextView android:id="@+id/tv_icon_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Server Icon (MOTD)" android:textColor="?attr/colorOnSurface"
@@ -752,7 +712,7 @@
                                 android:id="@+id/btn_upload_icon"
                                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                                 android:layout_width="match_parent" android:layout_height="40dp"
-                                android:text="Upload Icon" android:textColor="?attr/colorPrimary"
+                                android:text="Upload Icon" android:textColor="?attr/colorOnSurface"
                                 android:textSize="12sp" android:fontFamily="@font/font_koda"
                                 android:insetTop="0dp" android:insetBottom="0dp"/>
                             
@@ -779,9 +739,9 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="16dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/ram_allocation" android:textColor="?attr/colorPrimary"
+                        android:text="@string/ram_allocation" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="12dp"/>
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:gravity="center_vertical"
                         android:layout_marginBottom="12dp">
@@ -789,11 +749,10 @@
                             android:layout_weight="1" android:text="@string/allocated_ram"
                             android:textColor="?attr/colorOnSurface" android:textSize="13sp" android:fontFamily="@font/font_koda"/>
                         <TextView android:id="@+id/tv_settings_ram" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="1024MB" android:textColor="?attr/colorPrimary" android:textSize="14sp" android:fontFamily="@font/font_koda" android:textStyle="bold"/>
+                            android:text="1024MB" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="14sp" android:fontFamily="@font/font_koda" android:textStyle="bold"/>
                     </LinearLayout>
-                    <SeekBar android:id="@+id/seek_settings_ram"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:progressTint="#FF6B00" android:thumbTint="#FF6B00"/>
+                    <eu.kodanetwork.mchost.ui.widget.KodaSeekBar android:id="@+id/seek_settings_ram"
+                        android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height"/>
                     <TextView android:id="@+id/tv_settings_ram_details"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="10dp" android:textColor="?attr/colorOnSurfaceVariant"
@@ -827,9 +786,9 @@
                 <LinearLayout android:id="@+id/layout_network" android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:padding="16dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/network_automation" android:textColor="?attr/colorPrimary"
+                        android:text="@string/network_automation" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="12dp"/>
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:text="@string/network_automation_desc"
                         android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp"
@@ -854,8 +813,8 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_link_domain"
                             android:layout_width="match_parent" android:layout_height="50dp"
-                            android:text="@string/change_join_address" android:textColor="?attr/colorOnPrimary"
-                            app:backgroundTint="?attr/colorPrimary" app:cornerRadius="6dp"
+                            android:text="@string/change_join_address" android:textColor="@color/txt_primary"
+                            app:backgroundTint="@color/card_control" app:cornerRadius="6dp"
                             android:textAllCaps="true"
                             android:textSize="14sp" android:fontFamily="@font/font_koda"/>
 
@@ -863,8 +822,8 @@
                             android:id="@+id/btn_custom_dns_wizard"
                             android:layout_width="match_parent" android:layout_height="50dp"
                             android:layout_marginTop="8dp"
-                            android:text="@string/link_custom_domain" android:textColor="?attr/colorOnPrimary"
-                            app:backgroundTint="?attr/colorPrimary" app:cornerRadius="6dp"
+                            android:text="@string/link_custom_domain" android:textColor="@color/txt_primary"
+                            app:backgroundTint="@color/card_control" app:cornerRadius="6dp"
                             android:textAllCaps="true"
                             android:textSize="14sp" android:fontFamily="@font/font_koda"/>
 
@@ -872,8 +831,8 @@
                             android:id="@+id/btn_change_name"
                             android:layout_width="match_parent" android:layout_height="50dp"
                             android:layout_marginTop="8dp"
-                            android:text="@string/change_server_name" android:textColor="?attr/colorOnPrimary"
-                            app:backgroundTint="?attr/colorPrimary" app:cornerRadius="6dp"
+                            android:text="@string/change_server_name" android:textColor="@color/txt_primary"
+                            app:backgroundTint="@color/card_control" app:cornerRadius="6dp"
                             android:textAllCaps="true"
                             android:textSize="14sp" android:fontFamily="@font/font_koda"/>
                     </LinearLayout>
@@ -913,7 +872,7 @@
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#332A24" android:layout_marginTop="16dp" android:layout_marginBottom="16dp"/>
+                        android:background="@color/card_divider" android:layout_marginTop="16dp" android:layout_marginBottom="16dp"/>
 
                     <LinearLayout android:id="@+id/row_bedrock" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:gravity="center_vertical">
@@ -934,7 +893,7 @@
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#332A24" android:layout_marginTop="12dp" android:layout_marginBottom="12dp"/>
+                        android:background="@color/card_divider" android:layout_marginTop="12dp" android:layout_marginBottom="12dp"/>
 
                     <LinearLayout android:id="@+id/row_voicechat" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:gravity="center_vertical">
@@ -955,7 +914,7 @@
                     </LinearLayout>
 
                     <View android:id="@+id/divider_kodadash" android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#332A24" android:layout_marginTop="12dp" android:layout_marginBottom="12dp"
+                        android:background="@color/card_divider" android:layout_marginTop="12dp" android:layout_marginBottom="12dp"
                         android:visibility="gone"/>
 
                     <LinearLayout android:id="@+id/row_kodadash" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -965,7 +924,7 @@
                             android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                                 android:text="KodaDash Web Control"
-                                android:textColor="?attr/colorPrimary" android:textSize="13sp" android:fontFamily="@font/font_koda"/>
+                                android:textColor="?attr/colorOnSurfaceVariant" android:textSize="13sp" android:fontFamily="@font/font_koda"/>
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                                 android:text="⚠️ Beta: High RAM (~50MB), PaperMC/Purpur"
                                 android:textColor="?attr/colorError" android:textSize="11sp" android:fontFamily="@font/font_koda"
@@ -1010,9 +969,9 @@
                     android:orientation="vertical" android:padding="16dp">
                     
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/gameplay_settings" android:textColor="?attr/colorPrimary"
+                        android:text="@string/gameplay_settings" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="16dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="16dp"/>
                         
                     <!-- motd -->
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="16dp">
@@ -1052,14 +1011,14 @@
                         </LinearLayout>
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="8dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Gamemode" android:textColor="?attr/colorOnSurface" android:textSize="13sp" android:layout_marginBottom="4dp"/>
-                            <Spinner android:id="@+id/spinner_gamemode" android:layout_width="match_parent" android:layout_height="40dp" android:background="?attr/colorSurfaceContainerHighest" android:popupBackground="#241C18"/>
+                            <Spinner android:id="@+id/spinner_gamemode" android:layout_width="match_parent" android:layout_height="40dp" android:background="?attr/colorSurfaceContainerHighest" android:popupBackground="@color/card_surface"/>
                         </LinearLayout>
                     </LinearLayout>
 
                     <!-- difficulty -->
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="16dp">
                         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/difficulty" android:textColor="?attr/colorOnSurface" android:textSize="13sp"/>
-                        <Spinner android:id="@+id/spinner_difficulty" android:layout_width="120dp" android:layout_height="40dp" android:background="?attr/colorSurfaceContainerHighest" android:popupBackground="#241C18" />
+                        <Spinner android:id="@+id/spinner_difficulty" android:layout_width="120dp" android:layout_height="40dp" android:background="?attr/colorSurfaceContainerHighest" android:popupBackground="@color/card_surface" />
                     </LinearLayout>
 
                     <!-- view distance -->
@@ -1069,9 +1028,9 @@
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                                 android:text="@string/view_distance" android:textColor="?attr/colorOnSurface" android:textSize="13sp"/>
                             <TextView android:id="@+id/tv_view_distance_val" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                android:text="10" android:textColor="?attr/colorPrimary" android:textSize="13sp"/>
+                                android:text="10" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="13sp"/>
                         </LinearLayout>
-                        <SeekBar android:id="@+id/sb_view_distance" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        <eu.kodanetwork.mchost.ui.widget.KodaSeekBar android:id="@+id/sb_view_distance" android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height"
                             android:max="27" android:progress="5" android:layout_marginTop="8dp"/>
                     </LinearLayout>
 
@@ -1082,9 +1041,9 @@
                             <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                                 android:text="@string/simulation_distance" android:textColor="?attr/colorOnSurface" android:textSize="13sp"/>
                             <TextView android:id="@+id/tv_sim_distance_val" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                android:text="10" android:textColor="?attr/colorPrimary" android:textSize="13sp"/>
+                                android:text="10" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="13sp"/>
                         </LinearLayout>
-                        <SeekBar android:id="@+id/sb_sim_distance" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        <eu.kodanetwork.mchost.ui.widget.KodaSeekBar android:id="@+id/sb_sim_distance" android:layout_width="match_parent" android:layout_height="@dimen/koda_slider_height"
                             android:max="27" android:progress="5" android:layout_marginTop="8dp"/>
                     </LinearLayout>
                     
@@ -1161,7 +1120,7 @@
                     </LinearLayout>
 
                     <!-- resource pack section -->
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Resource Pack" android:textColor="?attr/colorPrimary" android:textSize="11sp" android:fontFamily="@font/font_koda" android:letterSpacing="0.1" android:layout_marginBottom="8dp"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Resource Pack" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="11sp" android:fontFamily="@font/font_koda" android:letterSpacing="0" android:layout_marginBottom="8dp"/>
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="?attr/colorSurfaceContainerHighest" android:padding="12dp" android:layout_marginBottom="8dp">
                         <TextView android:id="@+id/tv_resource_pack_url" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="No resource pack active." android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp" android:layout_marginBottom="12dp" android:maxLines="2" android:ellipsize="end"/>
                         
@@ -1171,8 +1130,8 @@
                         </LinearLayout>
 
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:weightSum="2" android:layout_marginBottom="8dp">
-                            <com.google.android.material.button.MaterialButton android:id="@+id/btn_clear_resource_pack" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="CLEAR" android:textSize="12sp" android:textColor="?attr/colorPrimary" android:layout_marginEnd="4dp" app:cornerRadius="8dp" style="@style/Widget.MaterialComponents.Button.OutlinedButton"/>
-                            <com.google.android.material.button.MaterialButton android:id="@+id/btn_upload_resource_pack" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="UPLOAD .ZIP" android:textSize="12sp" android:textColor="#000000" app:backgroundTint="?attr/colorPrimary" android:layout_marginStart="4dp" app:cornerRadius="8dp"/>
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btn_clear_resource_pack" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="CLEAR" android:textSize="12sp" android:textColor="?attr/colorOnSurface" android:layout_marginEnd="4dp" app:cornerRadius="8dp" style="@style/Widget.MaterialComponents.Button.OutlinedButton"/>
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btn_upload_resource_pack" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="UPLOAD .ZIP" android:textSize="12sp" android:textColor="@color/txt_primary" app:backgroundTint="@color/card_control" android:layout_marginStart="4dp" app:cornerRadius="8dp"/>
                         </LinearLayout>
                         
                         <com.google.android.material.button.MaterialButton android:id="@+id/btn_search_modrinth" android:layout_width="match_parent" android:layout_height="40dp" android:text="SEARCH ON MODRINTH" android:textSize="12sp" android:textColor="#FFFFFF" app:backgroundTint="#1BD96A" app:cornerRadius="8dp"/>
@@ -1195,9 +1154,9 @@
                     android:orientation="vertical" android:padding="16dp">
 
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/share_card_title" android:textColor="?attr/colorPrimary"
+                        android:text="@string/share_card_title" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1" android:layout_marginBottom="12dp"/>
+                        android:letterSpacing="0" android:layout_marginBottom="12dp"/>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_create_invite" style="@style/KodaButton"
@@ -1233,14 +1192,14 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="@string/danger_zone" android:textColor="#FF8A80"
                         android:textSize="11sp" android:fontFamily="@font/font_koda"
-                        android:letterSpacing="0.1"/>
+                        android:letterSpacing="0"/>
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="@string/danger_zone_desc" android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" android:fontFamily="@font/font_koda"
                         android:layout_marginTop="4dp" android:layout_marginBottom="10dp"/>
 
 <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#2A2226" android:layout_marginTop="12dp"/>
+                        android:background="@color/card_divider" android:layout_marginTop="12dp"/>
 
                     <LinearLayout android:id="@+id/btn_kill"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -1263,7 +1222,7 @@
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#2A2226"/>
+                        android:background="@color/card_divider"/>
                     <LinearLayout android:id="@+id/btn_dl_jar"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:gravity="center_vertical"
@@ -1285,7 +1244,7 @@
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#2A2226"/>
+                        android:background="@color/card_divider"/>
                     <LinearLayout android:id="@+id/btn_export_zip"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:gravity="center_vertical"
@@ -1307,7 +1266,7 @@
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#2A2226"/>
+                        android:background="@color/card_divider"/>
                     <LinearLayout android:id="@+id/btn_transfer_device"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:gravity="center_vertical"
@@ -1329,7 +1288,7 @@
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#2A2226"/>
+                        android:background="@color/card_divider"/>
                     <LinearLayout android:id="@+id/btn_hibernate"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:gravity="center_vertical"
@@ -1351,7 +1310,7 @@
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:background="#2A2226"/>
+                        android:background="@color/card_divider"/>
                     <LinearLayout android:id="@+id/btn_del_server"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:gravity="center_vertical"
@@ -1462,7 +1421,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginBottom="32dp"
-                app:cardBackgroundColor="#2A1010"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
                 app:cardCornerRadius="8dp" app:cardElevation="0dp"
         app:strokeWidth="0dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"

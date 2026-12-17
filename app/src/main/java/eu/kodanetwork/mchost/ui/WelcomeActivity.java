@@ -27,8 +27,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
@@ -70,20 +68,15 @@ public class WelcomeActivity extends AppCompatActivity {
 
     private List<JSONObject> cloudServers = new ArrayList<>();
     private boolean recoveryChecked = false;
-    private JSONObject pendingZipServer;
-    private List<JSONObject> imported = new ArrayList<>();
-
-    private ActivityResultLauncher<String[]> setupMediaLauncher;
-    private boolean setupPermissionPromptShown;
+    private boolean awaitingImport;
+    private final java.util.ArrayDeque<String> imported = new java.util.ArrayDeque<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Material3ThemeHelper.applyTheme(this);
         setContentView(R.layout.activity_welcome);
-        setupMediaLauncher = registerForActivityResult(
-                new ActivityResultContracts.RequestMultiplePermissions(),
-                result -> startMainNow());
+        eu.kodanetwork.mchost.util.ThemeHelper.applyIfLight(this);
 
         setupWelcomeStep();
         setupLegalStep();
@@ -91,6 +84,16 @@ public class WelcomeActivity extends AppCompatActivity {
         setupRecoveryStep();
         setupAccountStep();
         setupDoneStep();
+        if (savedInstanceState != null && savedInstanceState.containsKey("pendingImports")) {
+            imported.addAll(savedInstanceState.getStringArrayList("pendingImports"));
+            awaitingImport = recoveryChecked = true;
+            showStep(R.id.step_recovery);
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (awaitingImport) out.putStringArrayList("pendingImports", new ArrayList<>(imported));
     }
 
     // ---------------------------------------------------------------- helpers
@@ -130,10 +133,20 @@ public class WelcomeActivity extends AppCompatActivity {
         c.setRequestProperty("apikey", apiKey());
         c.setRequestProperty("Authorization", "Bearer " + apiKey());
         c.setDoOutput(true);
-        c.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
-        int code = c.getResponseCode();
-        java.util.Scanner sc = new java.util.Scanner(code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream()).useDelimiter("\\A");
-        return sc.hasNext() ? sc.next() : "";
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(15000);
+        try {
+            try (java.io.OutputStream out = c.getOutputStream()) {
+                out.write(body.getBytes(StandardCharsets.UTF_8));
+            }
+            int code = c.getResponseCode();
+            if (code < 200 || code >= 300) throw new java.io.IOException("RPC failed with HTTP " + code);
+            try (java.util.Scanner sc = new java.util.Scanner(c.getInputStream()).useDelimiter("\\A")) {
+                return sc.hasNext() ? sc.next() : "";
+            }
+        } finally {
+            c.disconnect();
+        }
     }
 
     /** bootstraps the device token; the first rpc_get_is_banned creates it server-side. */
@@ -179,9 +192,21 @@ public class WelcomeActivity extends AppCompatActivity {
 
     private void setupLegalStep() {
         TextView legal = findViewById(R.id.tv_legal_text);
-        // Short summary with links, nobody reads a wall of legal text in a setup wizard
-        legal.setText(android.text.Html.fromHtml(getString(R.string.welcome_legal_summary),
-                android.text.Html.FROM_HTML_MODE_LEGACY));
+        // Show the exact documents bundled with this build, even before an account exists.
+        android.text.SpannableString text = new android.text.SpannableString(android.text.Html.fromHtml(
+                getString(R.string.welcome_legal_summary), android.text.Html.FROM_HTML_MODE_LEGACY));
+        for (android.text.style.URLSpan link : text.getSpans(0, text.length(), android.text.style.URLSpan.class)) {
+            int start = text.getSpanStart(link), end = text.getSpanEnd(link);
+            String document = link.getURL();
+            text.removeSpan(link);
+            text.setSpan(new android.text.style.ClickableSpan() {
+                @Override public void onClick(android.view.View view) {
+                    startActivity(new Intent(WelcomeActivity.this, LicensesActivity.class)
+                            .putExtra(LicensesActivity.EXTRA_DOCUMENT, document));
+                }
+            }, start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        legal.setText(text);
         legal.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
 
         MaterialCheckBox cb = findViewById(R.id.cb_legal_accept);
@@ -310,12 +335,17 @@ public class WelcomeActivity extends AppCompatActivity {
         findViewById(R.id.ll_recovery_actions).setVisibility(View.GONE);
         new Thread(() -> {
             boolean adopted = adoptServers();
-            // local placeholders, so the ZIP import has something to write into
-            for (JSONObject row : cloudServers) {
-                createPlaceholder(row);
-            }
-            imported = new ArrayList<>(cloudServers);
             runOnUiThread(() -> {
+                if (!adopted) {
+                    status.setText(R.string.iw_adopt_error);
+                    findViewById(R.id.ll_recovery_actions).setVisibility(View.VISIBLE);
+                    return;
+                }
+                imported.clear();
+                for (JSONObject row : cloudServers) {
+                    var server = ServerCreation.recoveryTarget(this, row);
+                    if (server != null) imported.add(server.getId());
+                }
                 eu.kodanetwork.mchost.App.getPrefs(this).edit()
                         .putBoolean("recovery_flow_done_v1", true).apply();
                 Toast.makeText(this, getString(R.string.welcome_recovery_adopted, cloudServers.size()), Toast.LENGTH_LONG).show();
@@ -347,67 +377,20 @@ public class WelcomeActivity extends AppCompatActivity {
         }
     }
 
-    private void createPlaceholder(JSONObject row) {
-        try {
-            String host = row.optString("host", "server");
-            String id = UUID.randomUUID().toString();
-            java.io.File dir = new java.io.File(getFilesDir(), "servers/" + id);
-            if (!dir.exists()) dir.mkdirs();
-
-            JSONObject s = new JSONObject();
-            s.put("id", id);
-            s.put("name", host);
-            s.put("type", "PAPER");
-            s.put("version", row.optString("server_version", "").replace("OFFLINE|", ""));
-            s.put("ramMB", 2048);
-            s.put("port", 30000 + new java.util.Random().nextInt(9999));
-            s.put("serverDir", dir.getAbsolutePath());
-            s.put("state", "HIBERNATED");
-
-            // append to the server list (same storage the MainActivity reads)
-            String raw = getSharedPreferences("koda_v3", MODE_PRIVATE).getString("servers", "[]");
-            JSONArray arr = new JSONArray(raw);
-            arr.put(s);
-            getSharedPreferences("koda_v3", MODE_PRIVATE).edit().putString("servers", arr.toString()).apply();
-        } catch (Exception ignored) {
-        }
-    }
-
-    /** one SAF picker per imported server, until each got its ZIP or was skipped. */
     private void promptNextZip() {
-        JSONObject next = null;
-        for (JSONObject row : imported) {
-            if (row != null) {
-                next = row;
-                break;
-            }
-        }
-        if (next == null) {
-            finishRecovery(getString(R.string.welcome_recovery_done));
+        String id = imported.pollFirst();
+        awaitingImport = id != null;
+        if (awaitingImport) {
+            startActivityForResult(ImportServerActivity.recovery(this, id, true), REQ_RECOVERY_ZIP);
             return;
         }
-        pendingZipServer = next;
-        imported.remove(next);
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("application/zip");
-        String host = next.optString("host", "server");
-        Toast.makeText(this, getString(R.string.welcome_recovery_zip_hint, host), Toast.LENGTH_LONG).show();
-        try {
-            startActivityForResult(intent, REQ_RECOVERY_ZIP);
-        } catch (Exception e) {
-            finishRecovery(getString(R.string.welcome_recovery_done));
-        }
+        finishRecovery(getString(R.string.welcome_recovery_done));
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_RECOVERY_ZIP) {
-            if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingZipServer != null) {
-                // now really unpack the picked ZIP into the server directory
-                extractZipToServer(data.getData(), pendingZipServer);
-            }
             promptNextZip();
             return;
         }
@@ -439,77 +422,6 @@ public class WelcomeActivity extends AppCompatActivity {
                 finishRecovery(getString(R.string.welcome_recovery_deleted, cloudServers.size()));
             });
         }, "KodaWelcomeDelete").start();
-    }
-
-    /**
-      * extracts the picked ZIP into the server directory and flips the placeholder to OFFLINE,
-     * so the server is actually playable after the setup (not a dead HIBERNATED stub).
-     */
-    private void extractZipToServer(android.net.Uri uri, JSONObject serverRow) {
-        final String host = serverRow.optString("host", "server");
-        final String targetId = findOrCreateLocalId(host);
-        if (targetId == null) return;
-        final java.io.File targetDir = new java.io.File(new java.io.File(getFilesDir(), "servers"), targetId);
-
-        new Thread(() -> {
-            boolean ok = false;
-            java.io.File temp = null;
-            try {
-                // copy first and read the central directory; the old two-pass
-                // ZipInputStream failed on valid ZIP64 backups with a ZLIB EOF.
-                temp = eu.kodanetwork.mchost.util.ZipExtract.copyToCache(
-                        this, uri, "welcome_zip");
-                eu.kodanetwork.mchost.util.ZipExtract.extractStrippingRootTolerant(temp, targetDir);
-                ok = true;
-            } catch (Exception e) {
-                android.util.Log.e("Welcome", "zip extract failed", e);
-            } finally {
-                if (temp != null) temp.delete();
-            }
-
-            // state becomes OFFLINE, not HIBERNATED, so the server can actually start
-            final boolean success = ok;
-            runOnUiThread(() -> {
-                updateLocalServerState(targetId, success ? "OFFLINE" : "HIBERNATED");
-                Toast.makeText(this, success
-                        ? getString(R.string.welcome_recovery_zip_ok, host)
-                        : getString(R.string.welcome_recovery_zip_fail, host),
-                        Toast.LENGTH_SHORT).show();
-            });
-        }, "KodaWelcomeZip").start();
-    }
-
-    /** finds the local server id for a host name, or null. */
-    private String findOrCreateLocalId(String host) {
-        try {
-            String raw = getSharedPreferences("koda_v3", MODE_PRIVATE).getString("servers", "[]");
-            JSONArray arr = new JSONArray(raw);
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject s = arr.getJSONObject(i);
-                if (host.equals(s.optString("name", "")) || host.equals(s.optString("subdomain", ""))) {
-                    return s.optString("id", null);
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return null;
-    }
-
-    /** sets the state of a local server entry by its id. */
-    private void updateLocalServerState(String id, String state) {
-        try {
-            String raw = getSharedPreferences("koda_v3", MODE_PRIVATE).getString("servers", "[]");
-            JSONArray arr = new JSONArray(raw);
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject s = arr.getJSONObject(i);
-                if (id.equals(s.optString("id", ""))) {
-                    s.put("state", state);
-                    break;
-                }
-            }
-            getSharedPreferences("koda_v3", MODE_PRIVATE).edit().putString("servers", arr.toString()).apply();
-        } catch (Exception ignored) {
-        }
     }
 
     private void finishRecovery(String message) {
@@ -617,26 +529,6 @@ public class WelcomeActivity extends AppCompatActivity {
     }
 
     private void finishSetup() {
-        android.content.SharedPreferences prefs = eu.kodanetwork.mchost.App.getPrefs(this);
-        boolean asked = prefs.getBoolean("attach_perm_setup_done", false);
-        if (!asked && !hasMediaPermission()) {
-            setupPermissionPromptShown = true;
-            prefs.edit().putBoolean("attach_perm_setup_done", true).apply();
-            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                    .setTitle(getString(R.string.attach_perm_title))
-                    .setMessage(getString(R.string.attach_perm_message))
-                    .setPositiveButton(getString(R.string.attach_perm_allow),
-                            (d, w) -> setupMediaLauncher.launch(mediaPermissionArray()))
-                    .setNegativeButton(getString(R.string.attach_perm_later),
-                            (d, w) -> startMainNow())
-                    .setCancelable(false)
-                    .show();
-            return;
-        }
-        startMainNow();
-    }
-
-    private void startMainNow() {
         if (isFinishing()) return;
         eu.kodanetwork.mchost.App.getPrefs(this).edit()
                 .putBoolean("onboarding_v2_done", true)
@@ -646,32 +538,6 @@ public class WelcomeActivity extends AppCompatActivity {
                 .apply();
         startActivity(new Intent(this, MainActivity.class));
         finish();
-    }
-
-    private boolean hasMediaPermission() {
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            return checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES)
-                    == android.content.pm.PackageManager.PERMISSION_GRANTED
-                    || checkSelfPermission(android.Manifest.permission.READ_MEDIA_VIDEO)
-                    == android.content.pm.PackageManager.PERMISSION_GRANTED;
-        }
-        return checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)
-                == android.content.pm.PackageManager.PERMISSION_GRANTED;
-    }
-
-    private String[] mediaPermissionArray() {
-        if (android.os.Build.VERSION.SDK_INT >= 34) {
-            return new String[]{
-                    android.Manifest.permission.READ_MEDIA_IMAGES,
-                    android.Manifest.permission.READ_MEDIA_VIDEO,
-                    android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED};
-        }
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            return new String[]{
-                    android.Manifest.permission.READ_MEDIA_IMAGES,
-                    android.Manifest.permission.READ_MEDIA_VIDEO};
-        }
-        return new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE};
     }
 
     // ---------------------------------------------------------------- onResume bridge

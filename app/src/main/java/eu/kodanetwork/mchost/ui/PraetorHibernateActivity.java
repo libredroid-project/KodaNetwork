@@ -40,7 +40,7 @@ public class PraetorHibernateActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_praetor_hibernate);
         if (getWindow() != null) {
-            getWindow().setNavigationBarColor(0xFF241C18);
+            getWindow().setNavigationBarColor(getColor(R.color.card_surface));
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 getWindow().setNavigationBarContrastEnforced(false);
             }

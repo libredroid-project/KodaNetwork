@@ -45,7 +45,7 @@ Think of it as a full server control panel in your pocket: create a server, pres
 ## Features
 
 - **All major server software**: Paper, Purpur, Folia, Vanilla, Forge, Fabric, NeoForge, plus PumpkinMC (native Rust server that boots in under a second with built-in Bedrock support)
-- **Bedrock crossplay**: Geyser/Floodgate auto-installed for Java servers, built into Pumpkin
+- **Bedrock crossplay (beta)** via managed Geyser and Floodgate plugins on Paper, Purpur and Folia. Pumpkin uses its own Bedrock implementation.
 - **Modpacks made easy**: search Modrinth in-app and install Fabric modpacks with dependency and checksum handling
 - **Per-server Java**: JRE 8/17/21/25 downloaded on demand, auto-selected per software
 - **Live console**: colored log output, real command input, quick commands
@@ -73,9 +73,12 @@ Open the [mobile design guide](design/README.md) for an editable, offline HTML p
 
 ## Building from source
 
+See [v0.149beta sources and checksums](distribution/v0.149beta/) for the native libraries, patches and additional downloads.
+
 ```bash
 # requires JDK 21 (Gradle 8.9) and Android SDK with NDK r27
-cp app/src/main/cpp/secrets_local.h.example app/src/main/cpp/secrets_local.h
+python3 distribution/v0.149beta/restore_native.py
+cp -n app/src/main/cpp/secrets_local.h.example app/src/main/cpp/secrets_local.h
 ./gradlew :app:assembleDebug
 # signed release bundle (store credentials required):
 ./gradlew :app:bundleRelease -PKEYSTORE_PW=... -PKEY_PW=...

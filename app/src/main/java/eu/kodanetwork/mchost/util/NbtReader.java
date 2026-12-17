@@ -47,7 +47,9 @@ public final class NbtReader {
     public static boolean isNbtFile(String name) {
         if (name == null) return false;
         String n = name.toLowerCase(Locale.US);
-        return n.endsWith(".dat") || n.endsWith(".dat_old") || n.endsWith(".nbt");
+        return n.endsWith(".dat") || n.endsWith(".dat_old") || n.endsWith(".nbt") || n.endsWith(".nbt.gz")
+                || n.endsWith(".schem") || n.endsWith(".schematic") || n.endsWith(".litematic")
+                || n.endsWith(".dat.gz");
     }
 
     /** parses the file (gzip or raw NBT) and returns an indented text tree. */

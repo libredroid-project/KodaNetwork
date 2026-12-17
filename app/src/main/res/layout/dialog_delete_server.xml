@@ -55,7 +55,7 @@
 
     <View
         android:layout_width="40dp" android:layout_height="2dp"
-        android:background="#FF6B00" android:layout_gravity="center_horizontal"
+        android:background="@color/card_divider" android:layout_gravity="center_horizontal"
         android:layout_marginTop="20dp" android:layout_marginBottom="20dp"/>
 
     <TextView

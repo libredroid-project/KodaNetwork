@@ -17,7 +17,7 @@
   SPDX-FileCopyrightText: 2026 KodaHosting
   SPDX-License-Identifier: GPL-3.0-only
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <dimen name="mao_space_xs">4dp</dimen>
     <dimen name="mao_space_sm">8dp</dimen>
     <dimen name="mao_space_md">12dp</dimen>
@@ -32,6 +32,6 @@
 
     <dimen name="mao_btn_height">48dp</dimen>
 
-    <string name="mao_brand_title">KODAHOSTING</string>
+    <string name="mao_brand_title" translatable="false">KODAHOSTING</string>
     <string name="mao_brand_subtitle">MOBILE SERVER HOSTING</string>
 </resources>

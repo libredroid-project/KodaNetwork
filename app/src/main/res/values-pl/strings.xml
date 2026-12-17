@@ -190,10 +190,10 @@
     <string name="dns_record_desc">Ustaw następujący rekord DNS:</string>
     <string name="verify_configuration">Zweryfikuj konfigurację</string>
     <string name="unverified">Niezweryfikowany</string>
-    <string name="bedrock_support">Obsługa Bedrock</string>
-    <string name="geyser_floodgate">Geyser i Floodgate (autoinstalacja)</string>
-    <string name="voicechat_support">Obsługa czatu głosowego</string>
-    <string name="simple_voice_chat">Simple Voice Chat (autoinstalacja)</string>
+    <string name="bedrock_support">Bedrock (beta)</string>
+    <string name="geyser_floodgate">Geyser i Floodgate korzystają z portu Bedrock przez TCP i UDP.</string>
+    <string name="voicechat_support">Simple Voice Chat</string>
+    <string name="simple_voice_chat">KodaHosting przydzieli port UDP i zainstaluje dodatek przy następnym uruchomieniu serwera.</string>
     <string name="gameplay_settings">Ustawienia rozgrywki</string>
     <string name="max_players">Maksymalna liczba graczy</string>
     <string name="difficulty">Poziom trudności</string>
@@ -452,9 +452,9 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="first_server_voice_yes_desc">Dodaje czat głosowy w grze.</string>
     <string name="first_server_voice_no">Nie, tylko tekst</string>
     <string name="first_server_bedrock_title">Gracze Bedrock?</string>
-    <string name="first_server_bedrock_desc">Działa tylko z Paper. Zainstaluję Geyser i Floodgate.</string>
+    <string name="first_server_bedrock_desc">Wypróbuj Bedrock na Paper z Geyser i Floodgate.</string>
     <string name="first_server_bedrock_yes">Tak, także Bedrock</string>
-    <string name="first_server_bedrock_yes_desc">Gracze Java i Bedrock mogą dołączyć.</string>
+    <string name="first_server_bedrock_yes_desc">Spróbuj dołączyć z klienta Bedrock.</string>
     <string name="first_server_bedrock_no">Nie, tylko Java</string>
     <string name="first_server_name_title">Nazwij serwer</string>
     <string name="first_server_name_step">Ostatni krok</string>
@@ -470,7 +470,7 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="auto_status_type">Typ: %1$s</string>
     <string name="auto_status_voice">Czat głosowy: %1$s</string>
     <string name="auto_status_bedrock">Bedrock: %1$s</string>
-    <string name="auto_status_bedrock_paper">Bedrock: wymaga Paper</string>
+    <string name="auto_status_bedrock_paper">Bedrock wymaga Paper, Purpur lub Folia</string>
     <string name="auto_status_online">Tryb online · %1$s RAM</string>
     <string name="wizard_back">Wstecz</string>
     <string name="wizard_summary_label">Podsumowanie</string>
@@ -757,7 +757,7 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="tutorial_welcome_body">Hostuj własny serwer Minecraft bezpośrednio na telefonie. Za darmo. Bez komputera, bez serwera VPS, bez miesięcznych opłat.</string>
     <string name="tutorial_ack">Zaczynamy</string>
     <string name="tutorial_tos_title">Dokumenty prawne</string>
-    <string name="tutorial_tos_confirm">Przeczytałem i akceptuję wszystkie dokumenty prawne</string>
+    <string name="tutorial_tos_confirm">Akceptuję regulamin i znam politykę prywatności.</string>
     <string name="tutorial_tos_accept">Akceptuję i kontynuuj</string>
     <string name="tutorial_tos_close">Zamknij</string>
     <string name="tutorial_hint_new_server_title">Utwórz swój pierwszy serwer</string>
@@ -836,8 +836,8 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="praetor_recovery_zip_failed">Nie udało się rozpakować ZIP. Serwer pozostaje uśpiony.</string>
     <string name="praetor_recovery_deleting">Usuwanie serwerów z chmury…</string>
     <string name="praetor_recovery_deleted_done">Serwery usunięte z chmury.</string>
-    <string name="pr_files_missing_msg">Serwer \"%1$s\" jest uśpiony, ale jego pliki zniknęły z tego urządzenia (np. po reinstalacji).</string>
-    <string name="pr_files_import">MAM KOPIĘ ZIP</string>
+    <string name="pr_files_missing_msg">Na tym urządzeniu brakuje plików serwera %1$s. Wybierz folder serwera lub kopię ZIP.</string>
+    <string name="pr_files_import">Przywróć kopię</string>
     <string name="pr_files_delete">PLIKI ZNIKNĘŁY</string>
     <string name="pr_files_cancel">ZOSTAW UŚPIONY</string>
     <string name="pr_files_zip_failed">Import ZIP nie powiódł się: </string>
@@ -1078,8 +1078,8 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="welcome_title">Witamy</string>
     <string name="welcome_intro">KodaHosting zamienia Twój telefon w serwer Minecraft. Serwer działa na Twoim urządzeniu, połączenie zapewnia tunel.</string>
     <string name="welcome_continue">Kontynuuj</string>
-    <string name="welcome_legal_title">WARUNKI I PRYWATNOŚĆ</string>
-    <string name="welcome_legal_checkbox">Mam co najmniej 16 lat (lub zgodę opiekuna prawnego) i akceptuję Warunki korzystania oraz Politykę prywatności.</string>
+    <string name="welcome_legal_title">Regulamin i prywatność</string>
+    <string name="welcome_legal_checkbox">Mam co najmniej 16 lat lub zgodę opiekuna prawnego. Akceptuję regulamin i znam politykę prywatności.</string>
     <string name="welcome_legal_accept">Akceptuję i kontynuuj</string>
     <string name="welcome_background_title">PRACA W TLE</string>
     <string name="welcome_background_text">Aby serwer działał przy wyłączonym ekranie, zezwól na wyjątki baterii i powiadomienia.</string>
@@ -1089,7 +1089,7 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="welcome_skip">Pomiń na razie</string>
     <string name="welcome_recovery_title">STARE SERWERY</string>
     <string name="welcome_recovery_checking">Sprawdzanie, czy na tym urządzeniu były już serwery…</string>
-    <string name="welcome_recovery_found">Znaleziono %1$d serwer(ów) z poprzedniej instalacji: %2$s. Możesz je zaimportować.</string>
+    <string name="welcome_recovery_found">Znaleziono serwery z poprzedniej instalacji (%1$d) – %2$s. Wybierz folder lub plik ZIP dla każdego serwera albo trwale usuń wpisy.</string>
     <string name="welcome_recovery_import">Importuj moje serwery</string>
     <string name="welcome_recovery_delete">Usuń je na dobre</string>
     <string name="welcome_recovery_importing">Łączenie serwerów z tym urządzeniem…</string>
@@ -1186,7 +1186,7 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="auth_loading">Logowanie…</string>
     <string name="auth_registering">Tworzenie konta…</string>
     <string name="auth_error_empty">Podaj e-mail i hasło</string>
-    <string name="auth_error_legal">Najpierw zaakceptuj Warunki korzystania i Politykę prywatności</string>
+    <string name="auth_error_legal">Przeczytaj politykę prywatności i zaakceptuj regulamin.</string>
     <string name="auth_error_generic">Nie udało się: %1$s</string>
     <string name="export_saved_to">Zapisano w Pobranych: %1$s</string>
     <string name="welcome_recovery_zip_ok">Świat dla %1$s zaimportowany</string>
@@ -1271,7 +1271,6 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="sd_toast_unpacking">Rozpakowywanie %1$s…</string>
     <string name="sd_toast_unpacked">%1$s rozpakowano</string>
     <string name="sd_toast_unpack_failed">Nie udało się rozpakować %1$s: %2$s</string>
-    <string name="sd_toast_rar_password">To archiwum RAR jest chronione hasłem i nie można go tutaj rozpakować.</string>
     <string name="nbt_readonly">Widok NBT, tylko odczyt</string>
     <string name="nbt_parse_failed">Nieczytelne dane NBT: %1$s</string>
     <string name="fe_blocked_type">Nie można otworzyć tego typu pliku</string>
@@ -1939,10 +1938,6 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="website_donate">Wesprzyj</string>
     <string name="website_more">Więcej</string>
     <string name="attach_perm_title">Zdjęcia i pliki</string>
-    <string name="attach_perm_message">Aby dołączyć zrzuty ekranu, logi lub pliki do zgłoszenia, Koda musi czytać Twoje zdjęcia i pliki. Nic nie jest wysyłane, dopóki nie naciśniesz wyślij.</string>
-    <string name="attach_perm_allow">Zezwól</string>
-    <string name="attach_perm_later">Nie teraz</string>
-    <string name="attach_perm_settings">Otwórz ustawienia</string>
     <string name="attach_viewer_error">Nie udało się otworzyć tego pliku</string>
     <string name="attach_viewer_loading">Ładowanie…</string>
     <string name="chat_browse_files">Przeglądaj pliki…</string>
@@ -1970,4 +1965,6 @@ Jeśli chcesz usunąć także swoje dane, użyj "Poproś o pełne usunięcie dan
     <string name="ultra_warning_arming">Tryb wyłączny się włącza…</string>
     <string name="praetor_ram_reduced">RAM zmniejszony do %1$s</string>
     <string name="ram_details_with_max">Urządzenie razem %1$s · przydzielono %2$d%% · teraz wolne %3$s\nMaksimum w tym trybie: %4$s</string>
+    <string name="bedrock_download_failed">Nie udało się zainstalować wtyczek Bedrock. Sprawdź połączenie i uruchom serwer ponownie.</string>
+    <string name="bedrock_port_unavailable">Brak wolnego portu Bedrock. Spróbuj ponownie później.</string>
 </resources>

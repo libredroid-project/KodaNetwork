@@ -47,8 +47,8 @@ android {
         applicationId "eu.kodanetwork.mchost"
         minSdk 26
         targetSdk 36
-        versionCode 8533
-        versionName "v0.153beta"
+        versionCode 8535
+        versionName "v0.149beta"
         buildConfigField "String", "CURSEFORGE_API_KEY", "\"${curseForgeKeyEscaped}\""
         ndkVersion "27.0.12077973"
         ndk {
@@ -102,7 +102,7 @@ android {
     if (xiaomiCatalog) {
         androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
             variant.outputs.each { output ->
-                output.versionCode.set(8534)
+                output.versionCode.set(android.defaultConfig.versionCode + 1)
             }
         }
     }
@@ -122,6 +122,13 @@ android {
         noCompress 'gz', 'xz', 'tar', 'proot', 'zip'
     }
 
+    // The app language can be changed independently of Android, including offline.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     packagingOptions {
         jniLibs {
             useLegacyPackaging = true
@@ -129,7 +136,7 @@ android {
     }
 
     lint {
-        abortOnError false
+        abortOnError true
     }
 }
 
@@ -154,8 +161,6 @@ dependencies {
     implementation 'com.google.zxing:core:3.5.3'
     implementation 'org.tukaani:xz:1.9'
     implementation 'org.apache.commons:commons-compress:1.27.1'
-    // RAR extraction in the file browser (UnRAR license, see assets/licenses/unrar_license.txt)
-    implementation 'com.github.junrar:junrar:8.1.1'
     implementation 'com.google.android.gms:play-services-auth:20.7.0'
     implementation 'com.google.android.play:app-update:2.1.0'
     implementation 'androidx.biometric:biometric:1.1.0'

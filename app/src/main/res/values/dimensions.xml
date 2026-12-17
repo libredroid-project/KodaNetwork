@@ -2,4 +2,6 @@
 <resources>
     <dimen name="koda_corner_radius">20dp</dimen>
     <dimen name="koda_control_radius">10dp</dimen>
+    <dimen name="koda_slider_height">34dp</dimen>
+    <dimen name="koda_slider_inset">2dp</dimen>
 </resources>

@@ -17,7 +17,7 @@
   SPDX-FileCopyrightText: 2026 KodaHosting
   SPDX-License-Identifier: GPL-3.0-only
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- dark scheme for the material 3 theme. the actual colors live in
          values/colors_m3.xml, this file only points the roles at them. -->
     <style name="Theme.KodaNetwork.Material3" parent="Theme.Material3.DayNight.NoActionBar">
@@ -58,7 +58,7 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
         <!-- koda dialog form, also in M3 night: 12dp corners and the koda font -->
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.KodaNetwork.M3.MaterialAlertDialog</item>
     </style>

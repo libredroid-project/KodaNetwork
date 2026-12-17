@@ -33,7 +33,7 @@
         android:id="@+id/iv_ext_store_icon"
         android:layout_width="56dp"
         android:layout_height="56dp"
-        android:background="#26221E"
+        android:background="@color/card_control"
         android:scaleType="centerCrop"
         android:layout_marginEnd="12dp" />
 
@@ -47,7 +47,7 @@
             android:id="@+id/tv_ext_store_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#F2EFE9"
+            android:textColor="@color/txt_primary"
             android:textSize="15sp"
             android:fontFamily="@font/font_koda"
             android:textStyle="bold"
@@ -59,7 +59,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="#B7AE9F"
+            android:textColor="@color/card_icon"
             android:textSize="12sp"
             android:fontFamily="@font/font_koda"
             android:maxLines="2"
@@ -89,6 +89,6 @@
         android:fontFamily="@font/font_koda"
         android:textAllCaps="false"
         android:textColor="#FFFFFF"
-        app:backgroundTint="#FF6B00"
+        app:backgroundTint="@color/card_control"
         android:text="@string/ext_store_install" />
 </LinearLayout>

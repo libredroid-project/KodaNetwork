@@ -7,7 +7,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="16dp"
-    app:cardBackgroundColor="#241C18"
+    app:cardBackgroundColor="@color/card_surface"
     app:cardCornerRadius="@dimen/koda_corner_radius"
     app:cardElevation="0dp"
     app:strokeWidth="0dp">
@@ -29,7 +29,7 @@
             android:fontFamily="@font/font_koda"
             android:saveEnabled="false"
             android:text="@string/tool_recover"
-            android:textColor="#F2EFE9"
+            android:textColor="@color/txt_primary"
             android:textSize="14sp"
             app:switchPadding="12dp"
             app:thumbTint="@color/switch_thumb"
@@ -40,7 +40,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/tool_safety"
-            android:textColor="#B7B0AA"
+            android:textColor="@color/card_icon"
             android:textSize="12sp"/>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

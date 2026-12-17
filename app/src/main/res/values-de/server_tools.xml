@@ -72,11 +72,8 @@
     <string name="tool_retry">Erneut versuchen</string>
     <string name="tool_consent">Beim Senden gehen die letzten Nachrichten, Server- und Geräteinfos sowie ggf. Absturzprotokolle zur Verarbeitung an OpenRouter. Der Verlauf wird lokal gespeichert. Eine Kopie für den Support musst du extra bestätigen.</string>
     <string name="tool_ai_local">Der Verlauf liegt auf diesem Gerät. OpenRouter verarbeitet Nachrichten für die KI-Antworten. Der Support erhält nur nach deiner Bestätigung eine Kopie.</string>
-    <string name="tool_picker">Fotos oder Videos auswählen</string>
-    <string name="tool_picker_info">Du kannst einzelne Dateien auswählen, ohne die ganze Galerie freizugeben.</string>
-    <string name="tool_open_settings">App-Einstellungen öffnen</string>
-    <string name="tool_voice_host">Sprachchat-Adresse</string>
-    <string name="tool_voice_hint">Trage einen Host ein, der auf den Sprachchat-Proxy zeigt. Leer lassen für die Standardadresse. Gilt ab dem nächsten Start. DNS bleibt unverändert.</string>
+    <string name="tool_voice_host">Eigener Relay-Host (optional)</string>
+    <string name="tool_voice_hint">Aktiviere Simple Voice Chat und starte den Server neu. KodaHosting richtet den UDP-Port für dich ein. Spieler brauchen die passende Mod im Spiel.</string>
     <string name="tool_voice_invalid">Gib einen Hostnamen ohne Port oder URL ein.</string>
     <string name="tool_enable_voice">Sprachchat aktivieren</string>
     <string name="tool_disable_voice">Sprachchat deaktivieren</string>

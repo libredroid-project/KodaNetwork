@@ -29,4 +29,9 @@
     <string name="preview_security">Sicherheitswarnung</string>
     <string name="preview_overload">Infrastruktur überlastet</string>
     <string name="preview_version">Serverversion ändern</string>
+    <string name="update_ready">Update bereit</string>
+    <string name="update_restart_info">Bei der Installation startet KodaHosting neu. Deine Server müssen vorher gestoppt sein.</string>
+    <string name="update_install">Installieren und neu starten</string>
+    <string name="update_stop_servers">Stoppe alle Server und warte, bis die Einrichtung abgeschlossen ist.</string>
+    <string name="update_store_missing">Google Play konnte nicht geöffnet werden.</string>
 </resources>

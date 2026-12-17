@@ -116,6 +116,7 @@ public class CustomDnsWizardActivity extends AppCompatActivity {
         }
         setContentView(eu.kodanetwork.mchost.util.Material3ThemeHelper.isM3Enabled(this)
                 ? R.layout.activity_custom_dns_wizard_m3 : R.layout.activity_custom_dns_wizard);
+        eu.kodanetwork.mchost.util.ThemeHelper.applyIfLight(this);
 
         serverId = getIntent().getStringExtra("SERVER_ID");
         if (serverId == null || serverId.isEmpty()) {
@@ -190,11 +191,6 @@ public class CustomDnsWizardActivity extends AppCompatActivity {
         setupAnimatedButton(btnVerify);
         setupAnimatedButton(btnFinish);
         setupAnimatedButton(btnGotoProvider);
-
-        AnimatedBorderLayout btnNextWrapper = findViewById(R.id.layout_btn_next_wrapper);
-        if (btnNextWrapper != null) {
-            btnNextWrapper.setDrawBorder(false);
-        }
 
         layoutGuideContent = findViewById(R.id.layout_guide_content);
         animatedTutorialView = findViewById(R.id.animated_tutorial_view);
@@ -391,14 +387,14 @@ public class CustomDnsWizardActivity extends AppCompatActivity {
             // the size change is animated too
             int targetSizeDp = active ? 8 : 6;
             float px = targetSizeDp * getResources().getDisplayMetrics().density;
-            ObjectAnimator sizeW = ObjectAnimator.ofInt(dot.getLayoutParams(), "width", (int) px);
-            sizeW.setDuration(250);
-            sizeW.addUpdateListener(a -> dot.requestLayout());
-            ObjectAnimator sizeH = ObjectAnimator.ofInt(dot.getLayoutParams(), "height", (int) px);
-            sizeH.setDuration(250);
-            sizeH.addUpdateListener(a -> dot.requestLayout());
-            sizeW.start();
-            sizeH.start();
+            android.view.ViewGroup.LayoutParams params = dot.getLayoutParams();
+            android.animation.ValueAnimator size = android.animation.ValueAnimator.ofInt(params.width, Math.round(px));
+            size.setDuration(250);
+            size.addUpdateListener(animation -> {
+                params.width = params.height = (int) animation.getAnimatedValue();
+                dot.requestLayout();
+            });
+            size.start();
         }
     }
 
@@ -496,6 +492,8 @@ public class CustomDnsWizardActivity extends AppCompatActivity {
                     shake.setDuration(500);
                     shake.start();
                 }
+                if (eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this))
+                    eu.kodanetwork.mchost.util.ThemeHelper.applyLightText(tvStep3Title);
             });
         }).start();
     }
@@ -609,6 +607,8 @@ public class CustomDnsWizardActivity extends AppCompatActivity {
                     btnGotoProvider.setTextColor(Color.WHITE);
                     btnGotoProvider.setIconResource(icon);
                     btnGotoProvider.setIconTint(ColorStateList.valueOf(Color.WHITE));
+                    if (eu.kodanetwork.mchost.util.ThemeHelper.isLightMode(this))
+                        eu.kodanetwork.mchost.util.ThemeHelper.applyLightText(btnGotoProvider);
 
                     detectedProvider = name;
                     animatedTutorialView.setProvider(name);

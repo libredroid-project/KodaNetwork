@@ -26,14 +26,14 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
     android:orientation="vertical"
-    android:background="#0A0807">
+    android:background="@color/bg_void">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="#0A0807"
+        android:background="@color/bg_void"
         android:paddingStart="8dp"
         android:paddingEnd="16dp">
 
@@ -60,7 +60,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#241C18" />
+        android:background="@color/card_divider" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -130,6 +130,20 @@
                 android:fontFamily="@font/font_koda"
                 android:gravity="top|start"
                 android:inputType="textMultiLine|textCapSentences" />
+
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/ticket_diagnostics"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="48dp"
+                android:visibility="gone"
+                android:checked="false"
+                android:background="@null"
+                android:textColor="@color/txt_primary"
+                android:fontFamily="@font/font_koda"
+                android:textSize="13sp"
+                android:letterSpacing="0" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_create_ticket"

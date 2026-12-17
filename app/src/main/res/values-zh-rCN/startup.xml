@@ -29,4 +29,9 @@
     <string name="preview_security">安全警告</string>
     <string name="preview_overload">基础设施过载</string>
     <string name="preview_version">更改服务器版本</string>
+    <string name="update_ready">更新已就绪</string>
+    <string name="update_restart_info">安装更新会重启 KodaHosting。请先停止所有服务器。</string>
+    <string name="update_install">安装并重启</string>
+    <string name="update_stop_servers">请先停止所有服务器并等待配置完成，然后再更新。</string>
+    <string name="update_store_missing">无法打开 Google Play。</string>
 </resources>

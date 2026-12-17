@@ -611,7 +611,12 @@ public class ModrinthHelper {
      * modrinth gets asked for.
      */
     public static boolean isPluginServer(ServerInstance server) {
-        switch (server.getType()) {
+        return supportsPlugins(server.getType());
+    }
+
+    public static boolean supportsPlugins(ServerInstance.Type type) {
+        if (type == null) return false;
+        switch (type) {
             case PAPER:
             case PURPUR:
             case FOLIA:
@@ -685,6 +690,8 @@ public class ModrinthHelper {
                 
                 String u = API_BASE + "/project/" + projectId + "/version?loaders=" + qL + "&game_versions=" + qG;
                 HttpURLConnection conn = (HttpURLConnection) new URL(u).openConnection();
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(15000);
                 conn.setRequestProperty("User-Agent", "KodaNetwork/3.0");
                 if (conn.getResponseCode() == 200) {
                     InputStream is = conn.getInputStream();
@@ -813,6 +820,8 @@ public class ModrinthHelper {
 
             String urlStr = API_BASE + "/version_file/" + hash + "?algorithm=sha1";
             HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(15000);
             conn.setRequestProperty("User-Agent", "KodaNetwork/3.0");
             
             if (conn.getResponseCode() == 200) {

@@ -1,0 +1,30 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="fe_edit_nbt">Edytuj NBT</string>
+    <string name="fe_invalid_nbt">Sprawdź wartości, zakresy liczb i strukturę. Zachowaj klucze, ich kolejność i długości list.</string>
+    <string name="fe_nbt_warning">Zmiany w %1$s mogą uszkodzić dane świata lub graczy. Najpierw zatrzymaj serwer. Edytuj tylko wartości. Zachowaj klucze, kolejność i długości list. Przy każdym zapisie powstaje kopia .bak w tym folderze.</string>
+    <string name="fe_nbt_accept">Włącz edycję</string>
+    <string name="fe_nbt_saved">Zapisano. Kopia w tym folderze · %1$s</string>
+    <string name="ft_import_rar">Importuj RAR</string>
+    <string name="ft_import_archive">Rozpakuj ZIP lub RAR</string>
+    <string name="ft_browse">Nie widzisz archiwum? Przeglądaj wszystkie pliki</string>
+    <string name="ft_rar_encrypted">Archiwa RAR chronione hasłem nie są obsługiwane. Wybierz niezaszyfrowaną kopię.</string>
+    <string name="ft_rar_error">Nie można rozpakować pliku RAR. Wybierz nieuszkodzone archiwum w jednym pliku bez dowiązań.</string>
+    <string name="ft_no_space">Za mało miejsca, aby rozpakować archiwum.</string>
+    <string name="ft_archive_error">Nie można rozpakować archiwum. Sprawdź, czy jest uszkodzone, zaszyfrowane lub zawiera nieobsługiwane wpisy.</string>
+    <string name="ft_add">Dodaj do folderu</string>
+    <string name="ft_selected">Wybrano · %1$d</string>
+    <string name="ft_select">Wybierz elementy</string>
+    <string name="ft_none">Odznacz wszystko</string>
+    <string name="ft_name">Nazwa</string>
+    <string name="ft_search">Szukaj w tym folderze</string>
+    <string name="ft_no_match">Brak wyników</string>
+    <string name="ft_trash">Przenieś do kosza</string>
+    <string name="ft_removed">Przeniesiono do kosza · %1$d</string>
+    <string name="ft_export_zip">Eksportuj jako ZIP</string>
+    <string name="ft_error">Nie udało się dokończyć operacji. Sprawdź nazwy, cel i wolne miejsce.</string>
+    <string name="ft_busy">Trwa operacja na plikach.</string>
+    <string name="ft_clipboard">Wybierz miejsce i stuknij Wklej · %1$d</string>
+    <string name="ft_paste">Wklej · %1$d</string>
+    <string name="ft_folder">Folder</string>
+</resources>

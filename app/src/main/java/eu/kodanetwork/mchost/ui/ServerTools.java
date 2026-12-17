@@ -47,7 +47,7 @@ final class ServerTools {
         help.setId(R.id.tool_help);
         help.setBackground(null);
         help.setImageResource(R.drawable.ic_tool_help);
-        help.setColorFilter(ThemeHelper.isLightMode(host) ? 0xFFAB4700 : 0xFFFFA35C);
+        help.setColorFilter(host.getColor(ThemeHelper.isLightMode(host) ? R.color.card_icon_light : R.color.card_icon));
         int size=Math.round(host.getResources().getDisplayMetrics().density*48);
         help.setMinimumWidth(size);
         help.setMinimumHeight(size);
@@ -319,7 +319,8 @@ final class ServerTools {
     private static final class Timeline extends View {
         private final List<ServerHealth.Sample> data;
         private final long start,end;
-        private final int[] colors={0xFF64D5AB,0xFFFBA55B,0xFF99B5FF};
+        private final int[] colors;
+        private final boolean light;
         private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final TextView label;
         private final ServerInstance server;
@@ -327,6 +328,9 @@ final class ServerTools {
 
         Timeline(Activity host,ServerInstance server,List<ServerHealth.Sample> data,long start,long end,TextView label) {
             super(host);
+            light = ThemeHelper.isLightMode(host);
+            colors = light ? new int[]{0xFF146346, 0xFF963A00, 0xFF2D4690}
+                    : new int[]{0xFF64D5AB, 0xFFFBA55B, 0xFF99B5FF};
             this.data=data; this.server=server; this.start=start; this.end=end; this.label=label;
             setClickable(true);
             select(data.size()-1);
@@ -376,12 +380,12 @@ final class ServerTools {
             float[] last={-1,-1,-1};
             long time=0;
             pen.setStrokeWidth(1);
-            pen.setColor(0x33FFFFFF);
+            pen.setColor(light ? 0x26000000 : 0x33FFFFFF);
             for (int n=0;n<5;n++) canvas.drawLine(0,h*n/4,getWidth(),h*n/4,pen);
             for(ServerHealth.Sample p:data) {
                 float x=x(p.at);
                 if (p.events!=0) {
-                    pen.setColor(0x99FFFFFF);
+                    pen.setColor(light ? 0x99000000 : 0x99FFFFFF);
                     pen.setStrokeWidth(density);
                     canvas.drawLine(x,0,x,h,pen);
                 }
@@ -396,7 +400,7 @@ final class ServerTools {
                 }
                 lastX=x;time=p.at;
             }
-            pen.setColor(Color.WHITE);
+            pen.setColor(light ? Color.BLACK : Color.WHITE);
             float focus=x(data.get(index).at);
             canvas.drawLine(focus,0,focus,h,pen);
         }
